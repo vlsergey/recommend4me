@@ -56,10 +56,6 @@ class AnalysedPictures(private val db: DSLContext) {
             }
             .associate { it.value1()!! to it.value2()!! }
 
-    /** How many screenshots (not the cover) of the source's items are analysed in all: counted, no row read. */
-    fun screenshotTotal(encoder: String): Long =
-        db.fetchCount(PICTURE, PICTURE.POSITION.gt(0), analyzedBy(encoder)).toLong()
-
     /** Every analysed screenshot (not the cover) of the items, one vector each. */
     fun screenshots(itemIds: List<Long>, encoder: String): Map<Long, List<FloatArray>> {
         val out = HashMap<Long, MutableList<FloatArray>>()
@@ -75,12 +71,6 @@ class AnalysedPictures(private val db: DSLContext) {
         }
         return out
     }
-
-    /** [n] analysed pictures of the catalogue drawn at random. */
-    fun sample(n: Int, encoder: String): List<FloatArray> =
-        db.select(PICTURE.VEC).from(PICTURE).where(analyzedBy(encoder)).orderBy(DSL.rand()).limit(n).fetch {
-            Vectors.fromHalf(it.value1()!!)
-        }
 
     /** Every analysed picture of the catalogue, streamed item by item: (item, its pictures by position). */
     fun forEachItem(encoder: String, action: (itemId: Long, pictures: List<Pair<Int, FloatArray>>) -> Unit) {

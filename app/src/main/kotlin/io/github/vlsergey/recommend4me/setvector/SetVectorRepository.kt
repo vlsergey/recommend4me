@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.setvector
 
 import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.SET_VECTOR
+import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.vector.Vectors
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import org.jooq.DSLContext
@@ -17,7 +18,16 @@ enum class SetKind(val key: String, val datum: WorkDatum) {
     SCREENS("set:screens", WorkDatum.ITEM_PICTURE_ANALYSES),
 
     /** What other people write, opinion by opinion, each read whole. */
-    REVIEWS("set:reviews", WorkDatum.ITEM_REVIEWS),
+    REVIEWS("set:reviews", WorkDatum.ITEM_REVIEWS);
+
+    /**
+     * What the members of the sets of this kind are encoded by, of the [plugins]: the image encoder, the text encoder.
+     */
+    fun encoderIn(plugins: Plugins): String? =
+        when (this) {
+            SCREENS -> plugins.imageEncoder()?.id
+            REVIEWS -> plugins.textEncoder()?.id
+        }
 }
 
 /**

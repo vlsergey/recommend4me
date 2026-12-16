@@ -10,7 +10,6 @@
 | `held_out` | the prediction of every graded work by a model that had not seen it |
 | `held_out_explained` | what a model that had not seen a graded work says of it — score, where the grade stands, what moves it — worked out in the queue once the work is opened, gone with every training and every word on the work; when a page last asked for it (`asked_at`) and when it was worked out (`explained_at`), waiting between the two (`explaining_waits`): what the work of the site takes, the one asked last first |
 | `comparison` | the comparison of the plugins of a kind last started on the page of the models — the scorers of the grades or of interest, the plugins of the pairs of works or of authors, the methods of a site's field, the ways a site's fandom is read — of what it compares (the site and the field, or nothing), as the page shows it (its JSON of the API), written after every plugin measured: the last measuring outlives a restart (#75); of the methods of a site's field, when the user asked for it (`asked_at`) and when it was compared (`compared_at`), waiting between the two (`comparing_waits`): what the work of the site compares, the one asked longest ago first |
-| `set_embedding` | the directions the sets of the works are embedded by |
 | `fandom_likeness` | the likeness of the names of the sites' fandoms learnt of the user's word on the universes: a weight of every dimension of their vectors, of how many universes it was learnt, how many of the pairs of the universes held out it put in the user's order beside the encoder's own, and the changes of no word of the user's counted since (learnt again at a hundredth of the universes); kept in the model database of the first content type of universes |
 | `model_auto_changes` | the changes of no word of the user's counted beside a model since it was fitted — the models of the grades (`grades`), of the fields of a source (`fields:<source>`): a chapter of a rated work, its texts' or sets' vectors, its pictures — with of how many works it learnt; fitted again at a hundredth of them, the count let go by the fitting that read it; of the fields of a source, when what they learn of last changed (`changed_at`) and when they were last fitted (`fitted_at`), the source waiting between the two (`fitting_waits`): the sources the refresh of the type's fields takes |
 | `mark_likeness` | how every work is alike what the user marked |
@@ -167,14 +166,6 @@ erDiagram
         DOUBLE mean
         DOUBLE scale
         TIMESTAMPTZ fitted_at
-    }
-    set_embedding {
-        VARCHAR kind PK
-        BIGINT embedding_id
-        VARCHAR encoder
-        TIMESTAMPTZ fitted_at
-        BLOB content
-        INTEGER members "null"
     }
     work_size_model {
         TIMESTAMPTZ fitted_at

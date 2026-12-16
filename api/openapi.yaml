@@ -7382,7 +7382,6 @@ components:
           - fitGradeModels
           - fitHeldOutModel
           - fitSearchWeights
-          - fitSetDirections
           - fitTagTextModel
           - indexWorkTexts
           - keepOutWorks

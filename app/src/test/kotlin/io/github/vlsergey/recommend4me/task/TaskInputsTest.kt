@@ -34,7 +34,7 @@ class TaskInputsTest {
     fun `what reads whole is a whole work's alone, for its time`() {
         val tasks = Tasks(HeldBackground(), QueuedTasks(AppDatabase(DataFolder(folder.toString())), emptyList()))
         var kept: WholeReads? = null
-        tasks.run(Task(WholeKind.FIT_SET_DIRECTIONS, type = "t")) { whole ->
+        tasks.run(Task(WholeKind.FIT_SEARCH_WEIGHTS, type = "t")) { whole ->
             whole.check("every item")
             kept = whole
             // A work by keys inside it: what the work around it was given reads nothing whole there

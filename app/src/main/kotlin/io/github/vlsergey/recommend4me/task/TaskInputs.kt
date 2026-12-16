@@ -135,7 +135,6 @@ class WholeKind private constructor(what: TaskKind, input: TaskInput, scope: Tas
         @JvmField val FIT_FANDOM_LIKENESS = fit(TaskKind.FIT_FANDOM_LIKENESS, TaskScope.COMMON)
         @JvmField val FIT_TAG_TEXT_MODEL = fit(TaskKind.FIT_TAG_TEXT_MODEL, TaskScope.COMMON)
         @JvmField val FIT_SEARCH_WEIGHTS = fit(TaskKind.FIT_SEARCH_WEIGHTS, TaskScope.TYPE)
-        @JvmField val FIT_SET_DIRECTIONS = fit(TaskKind.FIT_SET_DIRECTIONS, TaskScope.TYPE)
         @JvmField val FIT_HELD_OUT_MODEL = fit(TaskKind.FIT_HELD_OUT_MODEL, TaskScope.SOURCE)
         @JvmField val MAKE_LANGUAGE_TOPS = fit(TaskKind.MAKE_LANGUAGE_TOPS, TaskScope.TYPE)
         @JvmField val MEASURE_WORK_SIZES = fit(TaskKind.MEASURE_WORK_SIZES, TaskScope.TYPE)

@@ -59,7 +59,8 @@ import io.github.vlsergey.recommend4me.search.SearchWeightRepository
 import io.github.vlsergey.recommend4me.series.NormalizedSeriesRepository
 import io.github.vlsergey.recommend4me.series.SeriesGroups
 import io.github.vlsergey.recommend4me.series.SiteSeriesRepository
-import io.github.vlsergey.recommend4me.setvector.SetEmbeddingRepository
+import io.github.vlsergey.recommend4me.setvector.SetDirectionSettings
+import io.github.vlsergey.recommend4me.setvector.SetDirections
 import io.github.vlsergey.recommend4me.setvector.SetVectorRepository
 import io.github.vlsergey.recommend4me.signal.SignalRepository
 import io.github.vlsergey.recommend4me.size.WorkSizeRepository
@@ -373,6 +374,8 @@ class TypeStore(
     databases: Databases,
     languages: List<String>,
     events: ApplicationEventPublisher,
+    /** The directions of the type's sets as the configuration keeps them, of the encoders in use. */
+    val setDirections: SetDirections,
 ) {
     val id: String
         get() = type.id
@@ -421,7 +424,6 @@ class TypeStore(
     /** Where the sweep of the scores over every work stands. */
     val sweep = ScoreSweepRepository(databases.model(type.id))
     val heldOut = HeldOutRepository(databases.model(type.id))
-    val embeddings = SetEmbeddingRepository(databases.model(type.id))
 
     /** The tops of the words of the type's works and of its languages ([MannerTops]). */
     val mannerTops: MannerTops = databases.type(type.id).manners
@@ -466,6 +468,8 @@ class Stores(
     events: ApplicationEventPublisher,
     /** The user's languages, their first first: what the texts of the dictionaries are shown in. */
     @Value("\${recommend4me.languages:ru,en}") languages: List<String>,
+    /** The directions of the sets of every type, constants of the application. */
+    setDirections: SetDirectionSettings,
 ) {
 
     val sources: List<SourceStore> =
@@ -475,7 +479,14 @@ class Stores(
 
     val types: List<TypeStore> =
         plugins.types.map { t ->
-            TypeStore(t, sources.filter { it.type == t.id }, databases, languages, events)
+            TypeStore(
+                t,
+                sources.filter { it.type == t.id },
+                databases,
+                languages,
+                events,
+                SetDirections(t.id, setDirections, plugins),
+            )
         }
 
     fun source(id: String): SourceStore? = sources.firstOrNull { it.id == id }

@@ -22,7 +22,6 @@
   "fitGradeModels": "Obučavanje modela ocene i interesovanja",
   "fitHeldOutModel": "Obučavanje modela bez ocene dela",
   "fitSearchWeights": "Podešavanje težina pretrage po vašim ocenama",
-  "fitSetDirections": "Obučavanje pravaca skupova",
   "fitTagTextModel": "Obučavanje modela oznaka po tekstu",
   "indexWorkTexts": "Ažuriranje indeksa punog teksta",
   "keepOutWorks": "Skrivanje dela po isključujućim tagovima",

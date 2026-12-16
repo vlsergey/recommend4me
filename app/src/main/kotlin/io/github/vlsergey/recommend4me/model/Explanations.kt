@@ -159,7 +159,7 @@ class Explanations(
         val encoder = plugins.imageEncoder()
         val pictures = encoder?.let { type.source(key.source)!!.pictures.analysed.positioned(key.id, it.id) }.orEmpty()
         if (pictures.isEmpty()) return emptyMap()
-        val screenSet = type.embeddings.find(SetKind.SCREENS)?.takeIf { it.encoder == encoder!!.id }?.embedding
+        val screenSet = type.setDirections.find(SetKind.SCREENS)?.takeIf { it.encoder == encoder!!.id }?.embedding
         val others =
             input.vectors -
                 PictureRepository.COVER -
@@ -201,7 +201,7 @@ class Explanations(
     ): List<Pair<StoredReview, Double?>>? {
         val embedding =
             plugins.textEncoder()?.let { encoder ->
-                type.embeddings.find(SetKind.REVIEWS)?.takeIf { it.encoder == encoder.id }?.embedding
+                type.setDirections.find(SetKind.REVIEWS)?.takeIf { it.encoder == encoder.id }?.embedding
             }
         return when {
             embedding == null -> null

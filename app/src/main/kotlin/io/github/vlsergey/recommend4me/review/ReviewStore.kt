@@ -18,8 +18,8 @@ import org.rocksdb.WriteOptions
  * - [vectors]: a review's vector by the encoder, its item and its id ([vectorKey]) — the key of the text it was made of
  *   and the vector a byte a number ([io.github.vlsergey.recommend4me.vector.ByteVectors]): the review's own, never
  *   shared with another of the same words;
- * - the counts: how many reviews there are ([REVIEWS]) and how many vectors of every encoder ([encodedCount]), told by
- *   the writes that change them, under one lock ([writing]) — never counted at a reading.
+ * - the counts: how many vectors of every encoder there are ([encodedCount]), told by the writes that change them,
+ *   under one lock ([writing]) — never counted at a reading.
  *
  * A value written goes to the store's log first: a stop between keeps it, or loses it whole.
  */
@@ -78,9 +78,6 @@ internal constructor(
     override fun close() = writeOptions.close()
 
     internal companion object {
-        /** The count of the reviews kept. */
-        const val REVIEWS = "reviews"
-
         /** The count of the vectors kept of the [encoder]. */
         fun encodedCount(encoder: String) = "encoded:$encoder"
 

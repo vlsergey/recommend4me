@@ -4,7 +4,6 @@ import io.github.vlsergey.recommend4me.source.ReviewData
 import io.github.vlsergey.recommend4me.vector.Vectors
 import java.time.Instant
 import kotlin.concurrent.withLock
-import kotlin.random.Random
 import org.rocksdb.WriteBatch
 
 data class StoredReview(
@@ -48,7 +47,6 @@ class ReviewRepository(private val store: ReviewStore) {
                     val bytes = ReviewRecord.bytesOf(author, r.stars, was?.postedAt ?: r.postedAt, r.content)
                     batch.put(store.reviews, ReviewStore.reviewKey(itemId, id), bytes)
                 }
-                store.addTo(batch, ReviewStore.REVIEWS, written.keys.count { it !in kept }.toLong())
                 store.write(batch)
             }
             other
@@ -93,42 +91,17 @@ class ReviewRepository(private val store: ReviewStore) {
     fun countsOf(ids: Collection<Long>): Map<Long, Int> =
         ids.distinct().associateWith(::countOf).filterValues { it > 0 }
 
-    /** How many reviews the source's items have in all, as the writes told it: nothing counted. */
-    fun total(): Long = store.count(ReviewStore.REVIEWS)
-
     fun countOf(itemId: Long): Int {
         var n = 0
         store.forEachIn(store.reviews, ReviewStore.itemKey(itemId), ReviewStore.afterItem(itemId)) { _, _ -> n++ }
         return n
     }
 
-    /** [n] reviews of the catalogue drawn at random, in one pass over them all: those with a text. */
-    fun sample(n: Int, random: Random = Random.Default): List<StoredReview> {
-        val drawn = ArrayList<StoredReview>(n)
-        var seen = 0L
-        store.db.newIterator(store.reviews).use { cursor ->
-            cursor.seekToFirst()
-            while (cursor.isValid) {
-                val at = if (drawn.size < n) drawn.size.toLong() else random.nextLong(seen + 1)
-                if (at < n) {
-                    val (item, review) = ReviewStore.ofReviewKey(cursor.key())
-                    val r = ReviewRecord.of(item, review, cursor.value())
-                    if (at == drawn.size.toLong()) drawn += r else drawn[at.toInt()] = r
-                }
-                seen++
-                cursor.next()
-            }
-        }
-        return drawn.filter { it.text.isNotEmpty() }
-    }
-
     /** Every review of the item gone, as the work is removed. */
     fun forget(itemId: Long) =
         store.writing.withLock {
-            val n = countOf(itemId)
             WriteBatch().use { batch ->
                 batch.deleteRange(store.reviews, ReviewStore.itemKey(itemId), ReviewStore.afterItem(itemId))
-                store.addTo(batch, ReviewStore.REVIEWS, -n.toLong())
                 store.write(batch)
             }
         }

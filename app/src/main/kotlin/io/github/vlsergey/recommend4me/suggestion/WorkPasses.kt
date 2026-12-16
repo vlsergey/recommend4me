@@ -51,7 +51,7 @@ internal class WorkPasses(
             store,
             encoder,
             plugins.imageEncoder()?.id,
-            stores.typeOf(store.id).embeddings.ids(),
+            stores.typeOf(store.id).setDirections.ids(),
             ids,
             characters,
             if (card && inputs) cards.getIfAvailable()?.cublas() else null,
@@ -75,7 +75,7 @@ internal class WorkPasses(
             ids,
             encoder,
             plugins.imageEncoder()?.id,
-            stores.typeOf(store.id).embeddings.ids(),
+            stores.typeOf(store.id).setDirections.ids(),
             cards.getIfAvailable()?.cublas(),
         )
     }

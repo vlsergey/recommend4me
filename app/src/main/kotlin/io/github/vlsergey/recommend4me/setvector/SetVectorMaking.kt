@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
@@ -32,9 +33,10 @@ private val log = LoggerFactory.getLogger(SetVectorMaking::class.java)
  * ([io.github.vlsergey.recommend4me.worklist.WorkDatum.SET_VECTORS]) — the index of the list brings it in, and the
  * fields and the expectations read them.
  *
- * THE DIRECTIONS ARE FITTED per content type, on a sample of its catalogue, and kept, by a work of their own
- * ([SetDirections]); fitted anew, every item's set is made again by them ([directionsFitted]). The members of the sets
- * are read by [SetMembers].
+ * THE DIRECTIONS ARE A CONSTANT of every content type and kind of set ([SetDirections]): the sets made by those of
+ * before are asked to be made again by the migration of the version of the application bringing others, and every
+ * item's set by those of another encoder of the members chosen ([typeOpened]). The members of the sets are read by
+ * [SetMembers].
  */
 @Service
 class SetVectorMaking(
@@ -67,14 +69,23 @@ class SetVectorMaking(
     /** The pictures of items analysed: their sets of screenshots made. */
     @EventListener fun picturesAnalysed(event: SiteItemPictureAnalysisEvent) = plan(event.source, "pictures")
 
-    /** The directions of the type's sets fitted anew — the catalogue grew, another encoder —: every set made again. */
+    /**
+     * Of a type opened whose sets were made by encoders of their members other than those in use — a model of the
+     * pictures or the texts chosen since —: every set made again, by the directions of the encoders in use. What the
+     * data say, nothing for the start itself.
+     */
     @EventListener
-    fun directionsFitted(event: SetDirectionsFitEvent) {
+    fun typeOpened(event: TypeStoreOpenEvent) {
         val type = stores.type(event.type) ?: return
+        val encoders = SetKind.entries.joinToString("|") { sets.encoderOf(it).orEmpty() }
         val index = lists.of(type.id)
-        index.stages.changed(SETS_SINCE, Instant.now())
+        val since = index.stages.since(SETS_SINCE)
+        if (since != null && index.stages.since(setsBy(encoders)) == since) return
+        val now = Instant.now()
+        index.stages.changed(SETS_SINCE, now)
+        index.stages.changed(setsBy(encoders), now)
         index.commit()
-        type.sources.forEach { plan(it.id, "setsGrew") }
+        type.sources.forEach { plan(it.id, "encoder") }
     }
 
     /** The sets of the items of the [source] planned, for the [reason]. */
@@ -100,7 +111,7 @@ class SetVectorMaking(
         return due.size >= PORTION
     }
 
-    /** The date the sets of the [type] are to be made after: since the directions are of the encoders in use. */
+    /** The date the sets of the [type] are to be made after: since the encoders of the members are those in use. */
     private fun required(type: TypeStore): Instant = lists.of(type.id).stages.since(SETS_SINCE) ?: Instant.EPOCH
 
     /**
@@ -115,7 +126,7 @@ class SetVectorMaking(
         SetKind.entries.forEach { kind ->
             val encoder = sets.encoderOf(kind) ?: return@forEach
             // The directions kept of the encoder in use; the sizes of the items asked read by their keys
-            val embedding = type.embeddings.find(kind)?.takeIf { it.encoder == encoder } ?: return@forEach
+            val embedding = type.setDirections.find(kind)?.takeIf { it.encoder == encoder } ?: return@forEach
             val asked =
                 due.filter { d ->
                         val done = d.done
@@ -141,7 +152,7 @@ class SetVectorMaking(
     private fun made(
         s: SourceStore,
         kind: SetKind,
-        embedding: StoredEmbedding,
+        embedding: KeptDirections,
         all: Map<Long, Int>,
         ids: List<Long>,
     ): Set<Long> {
@@ -156,7 +167,7 @@ class SetVectorMaking(
     private fun save(
         s: SourceStore,
         kind: SetKind,
-        embedding: StoredEmbedding,
+        embedding: KeptDirections,
         have: Map<Long, Int>,
         ids: List<Long>,
     ): List<Long> {
@@ -180,8 +191,11 @@ class SetVectorMaking(
         /** What it is of a site's item, by the dates of its row. */
         private val STAGE = SiteItemStage.SET_VECTOR_MAKING
 
-        /** What the index of the list tells of since when the sets are to be made by the directions in use. */
+        /** What the index of the list tells of since when the sets are to be made by the encoders in use. */
         private const val SETS_SINCE = "sets"
+
+        /** What the index of the list tells of since when the sets were made by the [encoders], when last told. */
+        private fun setsBy(encoders: String) = "setsBy:$encoders"
 
         private fun task(source: String) = Task(KIND, source = source)
     }

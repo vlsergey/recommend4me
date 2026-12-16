@@ -49,7 +49,6 @@ class ReviewsIntoPartsTest {
                 )
             Database("test/source", file, "source", code = code).close()
             val reviews = ReviewRepository(store)
-            assertEquals(2, reviews.total())
             val read = reviews.ofItem(ITEM)
             assertEquals(listOf("a", "b"), read.map { it.reviewId })
             with(read.first()) {
@@ -87,7 +86,6 @@ class ReviewsIntoPartsTest {
                         ReviewStore.vectorKey(BIG, ITEM, "a"),
                         long(Vectors.keyOf(TEXT)) + ByteVectors.pack(vector),
                     )
-                    db.put(counts, ReviewStore.REVIEWS.toByteArray(), long(2))
                     db.put(counts, ReviewStore.encodedCount(BIG).toByteArray(), long(1))
                     handles.forEach(ColumnFamilyHandle::close)
                 }

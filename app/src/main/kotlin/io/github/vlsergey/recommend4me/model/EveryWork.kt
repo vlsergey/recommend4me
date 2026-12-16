@@ -69,7 +69,7 @@ class EveryWork(
     private fun gradedAverage(type: TypeStore): AverageWork {
         tasks.progress(0.0, TaskStep.AVERAGE)
         val started = System.currentTimeMillis()
-        val count = AverageCount(plugins.textEncoder(), plugins.imageEncoder(), type.embeddings.ids())
+        val count = AverageCount(plugins.textEncoder(), plugins.imageEncoder(), type.setDirections.ids())
         val rated = ratingsOf(type)
         val clusters = works.ofKeys(type, rated.map { it.key })
         val graded = rated.map { clusters.representative(it.key) }.distinct()

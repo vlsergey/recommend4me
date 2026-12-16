@@ -8,7 +8,6 @@
   "GradeModelFitEvent": "Modeli ocena obučeni",
   "RatedWorkValueFillEvent": "Polja ocenjenih radova izračunata",
   "SearchJudgmentEvent": "Dat odgovor o pronađenom u pretrazi",
-  "SetDirectionsFitEvent": "Pravci skupova obučeni",
   "SiteFandomBindingChangeEvent": "Fandomi sajta povezani",
   "SiteFandomParentChangeEvent": "Sajt je javio ugnežđenost fandoma",
   "SiteFandomSynonymChangeEvent": "Sajt je javio sinonime fandoma",

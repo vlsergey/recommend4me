@@ -139,17 +139,17 @@ class TasksTest {
         try {
             val refused =
                 assertFailsWith<IllegalStateException> {
-                    tasks.run(Task(WholeKind.FIT_SET_DIRECTIONS, type = "t"), emptyMap()) {
+                    tasks.run(Task(WholeKind.FIT_SEARCH_WEIGHTS, type = "t"), emptyMap()) {
                         ran.incrementAndGet()
                     }
                 }
             // The refusal names the work by its kind as the API words it
-            assertTrue(TaskKind.FIT_SET_DIRECTIONS.value in refused.message.orEmpty(), refused.message)
+            assertTrue(TaskKind.FIT_SEARCH_WEIGHTS.value in refused.message.orEmpty(), refused.message)
             assertEquals(0, ran.get())
             assertTrue(tasks.waiting.isEmpty())
             // The request's attributes are not passed to a thread it starts: the background runs it
             inBackground {
-                tasks.run(Task(WholeKind.FIT_SET_DIRECTIONS, type = "t"), emptyMap()) {
+                tasks.run(Task(WholeKind.FIT_SEARCH_WEIGHTS, type = "t"), emptyMap()) {
                     ran.incrementAndGet()
                 }
             }
@@ -157,7 +157,7 @@ class TasksTest {
         } finally {
             RequestContextHolder.resetRequestAttributes()
         }
-        tasks.run(Task(WholeKind.FIT_SET_DIRECTIONS, type = "t"), emptyMap()) { ran.incrementAndGet() }
+        tasks.run(Task(WholeKind.FIT_SEARCH_WEIGHTS, type = "t"), emptyMap()) { ran.incrementAndGet() }
         assertEquals(2, ran.get())
     }
 
@@ -187,7 +187,7 @@ class TasksTest {
     @Test
     fun `the row of a work keeps how long its last five runs took, the last first, and what its last run made`() {
         val tasks = tasks()
-        val work = Task(WholeKind.FIT_SET_DIRECTIONS, type = "t")
+        val work = Task(WholeKind.FIT_SEARCH_WEIGHTS, type = "t")
         repeat(6) { i ->
             tasks.run(work, emptyMap()) {
                 Thread.sleep(10L * i)
@@ -199,7 +199,7 @@ class TasksTest {
         assertEquals(5, took.size)
         assertTrue(took.first() >= 50 && took.zipWithNext().all { (later, before) -> later >= before }, "$took")
         assertEquals(mapOf(TaskResultKey.WORKS.value to 6L), records.lastRun(work)!!.results)
-        assertEquals(emptyList(), durations(Task(WholeKind.FIT_SET_DIRECTIONS, type = "other")))
+        assertEquals(emptyList(), durations(Task(WholeKind.FIT_SEARCH_WEIGHTS, type = "other")))
     }
 
     /** How long the last runs of the [work] took, as its row keeps them; none of a work never run. */
@@ -295,13 +295,13 @@ class TasksTest {
             // Works of the background waiting: the one running is not asked to give way
             assertFalse(tasks.outranked)
             val all =
-                background + listOf(ask(KeyedKind.PREDICT_WORKS, true, 3), ask(WholeKind.FIT_SET_DIRECTIONS, true, 4))
+                background + listOf(ask(KeyedKind.PREDICT_WORKS, true, 3), ask(WholeKind.FIT_SEARCH_WEIGHTS, true, 4))
             // A work the user asked for waiting: the one running, of the background, is asked to give way — and gives
             // it only if it can stop (owner, 2026-11-20)
             assertTrue(tasks.outranked)
             // The page of the queue tells the order they will run in, the asked ones marked
             assertEquals(
-                listOf("predictWorks", "fitSetDirections", "makeWorkManners", "measureWorkSizes"),
+                listOf("predictWorks", "fitSearchWeights", "makeWorkManners", "measureWorkSizes"),
                 tasks.waiting.map { it.work.what.value },
             )
             assertEquals(listOf(true, true, false, false), tasks.waiting.map { it.priority == TaskPriority.ASKED })
@@ -313,7 +313,7 @@ class TasksTest {
             all.forEach { it.get(5, TimeUnit.SECONDS) }
             blocker.join()
             assertEquals(
-                listOf("fitGradeModels", "predictWorks", "fitSetDirections", "makeWorkManners", "measureWorkSizes"),
+                listOf("fitGradeModels", "predictWorks", "fitSearchWeights", "makeWorkManners", "measureWorkSizes"),
                 order,
             )
         } finally {

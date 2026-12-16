@@ -82,7 +82,7 @@ class AverageWork(val averages: Averages, val pictureCenter: FloatArray?) {
             listOf(
                     plugins.textEncoder()?.id,
                     plugins.imageEncoder()?.id,
-                    type.embeddings.ids().toSortedMap().toString(),
+                    type.setDirections.ids().toSortedMap().toString(),
                 )
                 .joinToString("|")
     }

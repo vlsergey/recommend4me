@@ -47,7 +47,6 @@ flowchart LR
     e_GradeModelFitEvent["GradeModelFitEvent"]
     e_RatedWorkValueFillEvent["RatedWorkValueFillEvent"]
     e_SearchJudgmentEvent["SearchJudgmentEvent"]
-    e_SetDirectionsFitEvent["SetDirectionsFitEvent"]
     e_SiteFandomBindingChangeEvent["SiteFandomBindingChangeEvent"]
     e_SiteFandomParentChangeEvent["SiteFandomParentChangeEvent"]
     e_SiteFandomSynonymChangeEvent["SiteFandomSynonymChangeEvent"]
@@ -107,7 +106,6 @@ flowchart LR
     w_fitGradeModels{{"fitGradeModels"}}
     w_fitHeldOutModel{{"fitHeldOutModel"}}
     w_fitSearchWeights{{"fitSearchWeights"}}
-    w_fitSetDirections{{"fitSetDirections"}}
     w_fitTagTextModel{{"fitTagTextModel"}}
     w_indexWorkTexts{{"indexWorkTexts"}}
     w_keepOutWorks{{"keepOutWorks"}}
@@ -202,7 +200,6 @@ flowchart LR
     e_GradeModelFitEvent --> w_predictWorks
     e_RatedWorkValueFillEvent --> w_fitGradeModels
     e_SearchJudgmentEvent --> w_fitSearchWeights
-    e_SetDirectionsFitEvent --> w_makeSiteItemSetVectors
     e_SiteFandomBindingChangeEvent --> e_FandomRelationChangeEvent
     e_SiteFandomBindingChangeEvent --> e_UniverseChangeEvent
     e_SiteFandomBindingChangeEvent --> w_nameFandoms
@@ -223,7 +220,6 @@ flowchart LR
     e_SiteItemMannerChangeEvent --> w_makeLanguageTops
     e_SiteItemMarkChangeEvent --> w_fitGradeModels
     e_SiteItemPictureAnalysisEvent --> w_fitGradeModels
-    e_SiteItemPictureAnalysisEvent --> w_fitSetDirections
     e_SiteItemPictureAnalysisEvent --> w_makeSiteItemSetVectors
     e_SiteItemPictureAnalysisEvent --> w_writeListIndex
     e_SiteItemPictureDownloadEvent --> w_analyseSiteItemPictures
@@ -252,7 +248,6 @@ flowchart LR
     e_SiteItemWriteEvent --> w_encodeSiteItemCasts
     e_SiteItemWriteEvent --> w_encodeSiteItemTexts
     e_SiteItemWriteEvent --> w_fitFieldModels
-    e_SiteItemWriteEvent --> w_fitSetDirections
     e_SiteItemWriteEvent --> w_indexWorkTexts
     e_SiteItemWriteEvent --> w_keyNamedValues
     e_SiteItemWriteEvent --> w_letGoUnusedFandoms
@@ -292,11 +287,11 @@ flowchart LR
     e_TypeStoreOpenEvent --> w_encodeSiteItemChapters
     e_TypeStoreOpenEvent --> w_encodeSiteItemTexts
     e_TypeStoreOpenEvent --> w_fitGradeModels
-    e_TypeStoreOpenEvent --> w_fitSetDirections
     e_TypeStoreOpenEvent --> w_indexWorkTexts
     e_TypeStoreOpenEvent --> w_makeAuthorManners
     e_TypeStoreOpenEvent --> w_makeLanguageTops
     e_TypeStoreOpenEvent --> w_makeSeriesManners
+    e_TypeStoreOpenEvent --> w_makeSiteItemSetVectors
     e_TypeStoreOpenEvent --> w_measureWorkSizes
     e_TypeStoreOpenEvent --> w_relistChangedWorks
     e_TypeStoreOpenEvent --> w_searchAuthorDuplicates
@@ -338,7 +333,6 @@ flowchart LR
     w_fillWorkFields --> e_WorkFieldFillEvent
     w_fitFieldModels --> e_FieldModelFitEvent
     w_fitGradeModels --> e_GradeModelFitEvent
-    w_fitSetDirections --> e_SetDirectionsFitEvent
     w_keepOutWorks --> e_SiteItemRemovalAskEvent
     w_makeAuthorManners --> e_AuthorMannerChangeEvent
     w_makeAuthorManners --> e_WorkMannerChangeEvent

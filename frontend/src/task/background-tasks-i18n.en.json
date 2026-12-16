@@ -22,7 +22,6 @@
   "fitGradeModels": "Fitting the models of grade and interest",
   "fitHeldOutModel": "Fitting the model that has not seen a graded work",
   "fitSearchWeights": "Fitting the search's weights by your judgments",
-  "fitSetDirections": "Fitting the directions of sets",
   "fitTagTextModel": "Fitting the model of tags by the text",
   "indexWorkTexts": "Updating the full-text index",
   "keepOutWorks": "Keeping out works by excluding tags",

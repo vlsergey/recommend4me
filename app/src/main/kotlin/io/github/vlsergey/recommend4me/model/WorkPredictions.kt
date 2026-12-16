@@ -160,7 +160,7 @@ class WorkPredictions(
 
     /** The sums of the average work counted so far by the pass [state] of the [type]. */
     private fun counted(type: TypeStore, state: SweepState) =
-        AverageCount(plugins.textEncoder(), plugins.imageEncoder(), type.embeddings.ids()).also { c ->
+        AverageCount(plugins.textEncoder(), plugins.imageEncoder(), type.setDirections.ids()).also { c ->
             state.counted?.let(c::resume)
         }
 

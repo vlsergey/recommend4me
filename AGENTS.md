@@ -161,7 +161,10 @@ import of a dump. Either one's code goes when it is done; a migration stays by i
 the one thing of the owner's data shipped to every user (owner, 2026-12-16: "the site is not added out of nowhere: it is
 a constant of the SITE, not of the user's data"): computed by a tool of `tools` that stays — the centres of the full-text
 vectors (`tools/full-text-centres`) — and kept in the configuration the site's plugin carries (`recommend4me/*.yaml` among its
-resources, read with every plugin's as the application's own and bound typed by Spring: `plugin.PluginConfiguration`),
+resources, read with every plugin's as the application's own and bound typed by Spring: `plugin.PluginConfiguration`); so
+is **a constant of a content type**, of every site of it, kept in the application's own configuration — the directions
+of the sets of its reviews and screenshots (`tools/set-directions`, `recommend4me/set-directions.yaml`; owner,
+2026-12-16: "a constant of the type and the field"), one space for every site, as the model of the grade is one of the type —,
 what it was computed of and when told in it — a constant changed comes with a version of the application, and what was
 made of it is made anew by that version's migration, no work of the queue watching for it (owner, 2026-12-16), computed again a month later at the soonest; nothing of the user's own works is so. What the
 application keeps of the data it wrote is described where that data is read.

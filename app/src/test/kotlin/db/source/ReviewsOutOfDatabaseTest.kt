@@ -50,7 +50,6 @@ class ReviewsOutOfDatabaseTest {
                 listOf(V53__texts_not_encoded_dropped(parts, emptySet()), V58__reviews_out_of_database(lazyOf(store)))
             Database("test/source", file, "source", code = code).use { db ->
                 val reviews = ReviewRepository(store)
-                assertEquals(3, reviews.total())
                 val ofFirst = reviews.ofItem(first)
                 assertEquals(listOf("a", "b"), ofFirst.map { it.reviewId })
                 with(ofFirst.first()) {

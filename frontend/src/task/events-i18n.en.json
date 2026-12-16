@@ -8,7 +8,6 @@
   "GradeModelFitEvent": "Grade models trained",
   "RatedWorkValueFillEvent": "Rated works' fields computed",
   "SearchJudgmentEvent": "A search's find answered on",
-  "SetDirectionsFitEvent": "Sets' directions fitted",
   "SiteFandomBindingChangeEvent": "A site's fandoms bound",
   "SiteFandomParentChangeEvent": "A site told fandoms under others",
   "SiteFandomSynonymChangeEvent": "A site told fandoms' synonyms",

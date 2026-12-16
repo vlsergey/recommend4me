@@ -364,7 +364,7 @@ class CatalogueReader(
         seen: VectorSeen? = null,
     ): Map<ItemKey, Map<String, FloatArray>> {
         val out = HashMap<ItemKey, HashMap<String, FloatArray>>()
-        val embeddings = type.embeddings.ids()
+        val embeddings = type.setDirections.ids()
         keys.groupBy({ it.source }, { it.id }).forEach { (source, ids) ->
             type.source(source)?.let { s ->
                 vectorsOf(s, ids, embeddings) { id, block, v, picture ->

@@ -21,7 +21,7 @@ class SetVectors(private val sets: SetMembers) {
         val out = List(works.size) { HashMap<String, FloatArray>() }
         SetKind.entries.forEach { kind ->
             val encoder = sets.encoderOf(kind)
-            val used = encoder?.let { e -> type.embeddings.find(kind)?.takeIf { it.encoder == e } } ?: return@forEach
+            val used = encoder?.let { e -> type.setDirections.find(kind)?.takeIf { it.encoder == e } } ?: return@forEach
             val members = bySource.mapValues { (source, ids) ->
                 type.source(source)?.let { s -> sets.members(s, kind, used.encoder, ids) }.orEmpty()
             }

@@ -8,7 +8,6 @@
   "GradeModelFitEvent": "Модели оценок обучены",
   "RatedWorkValueFillEvent": "Поля оценённых работ посчитаны",
   "SearchJudgmentEvent": "Дан ответ о найденном в поиске",
-  "SetDirectionsFitEvent": "Направления наборов обучены",
   "SiteFandomBindingChangeEvent": "Фандомы сайта привязаны",
   "SiteFandomParentChangeEvent": "Сайт сообщил вложенность фандомов",
   "SiteFandomSynonymChangeEvent": "Сайт сообщил синонимы фандомов",
