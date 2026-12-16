@@ -122,11 +122,11 @@ class SetDirections(
         return if (sample.size < 2) null else sample to count
     }
 
-    private companion object {
+    companion object {
         /** The members of the catalogue held at once to fit directions on: memory, not meaning. */
-        const val SAMPLE = 20_000
+        private const val SAMPLE = 20_000
 
         /** The work of the queue fitting the directions. */
-        val KIND = WholeKind.FIT_SET_DIRECTIONS
+        private val KIND = WholeKind.FIT_SET_DIRECTIONS
     }
 }
