@@ -20,7 +20,7 @@ class TextEncoding(private val centres: Map<String, SiteCentres>) {
     companion object {
         /** What the texts searched by meaning of the [type] are made of now. */
         fun of(type: TypeStore, centres: FullTextCentres) =
-            TextEncoding(type.sources.associate { it.id to centres.of(it) })
+            TextEncoding(type.sources.associate { it.id to centres.of(it.id) })
     }
 }
 

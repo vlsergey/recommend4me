@@ -162,7 +162,8 @@ the one thing of the owner's data shipped to every user (owner, 2026-12-16: "the
 a constant of the SITE, not of the user's data"): computed by a tool of `tools` that stays — the centres of the full-text
 vectors (`tools/full-text-centres`) — and kept in the configuration the site's plugin carries (`recommend4me/*.yaml` among its
 resources, read with every plugin's as the application's own and bound typed by Spring: `plugin.PluginConfiguration`),
-what it was computed of and when told in it, computed again a month later at the soonest; nothing of the user's own works is so. What the
+what it was computed of and when told in it — a constant changed comes with a version of the application, and what was
+made of it is made anew by that version's migration, no work of the queue watching for it (owner, 2026-12-16), computed again a month later at the soonest; nothing of the user's own works is so. What the
 application keeps of the data it wrote is described where that data is read.
 
 **The code of a migration is in the package of the migrations, and nothing else is** (owner, 2026-12-03: "everything

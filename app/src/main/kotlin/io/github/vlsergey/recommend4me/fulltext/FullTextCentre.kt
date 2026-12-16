@@ -9,11 +9,9 @@ import kotlin.math.sqrt
 /**
  * The centre of one kind of a site's full-text vectors — of its chapters' windows, or of one of its texts searched by
  * meaning — by the encoder of the windows ([FullTextCentres]): its [key], kept with every text whose full-text vectors
- * it made, the [centre] itself — none of a site whose centres were never computed, its vectors turned as they are — and
- * the root of the mean square of the vectors' distance from it ([spread]), what a window's score by its bits is scaled
- * by to be held against the windows of another centre.
+ * it made, and the [centre] itself — none of a site whose centres were never computed, its vectors turned as they are.
  */
-class FullTextCentre(val key: String, val centre: FloatArray?, val spread: Float) {
+class FullTextCentre(val key: String, val centre: FloatArray?) {
     /**
      * The vector [v] less the centre, turned by the rotation of its size ([FullTextRotation]): every row's product by
      * the lanes of the processor's vectors, summed in another order than one by one — the last digits alone moved (a
@@ -50,8 +48,8 @@ class FullTextCentre(val key: String, val centre: FloatArray?, val spread: Float
         /** The key of no centre: the vectors turned as they are. */
         const val NONE = "none"
 
-        /** The centre of a kind of vectors never computed: none, the vectors of unit length spread around nought. */
-        val none = FullTextCentre(NONE, null, 1f)
+        /** The centre of a kind of vectors never computed: none, the vectors turned as they are. */
+        val none = FullTextCentre(NONE, null)
     }
 }
 

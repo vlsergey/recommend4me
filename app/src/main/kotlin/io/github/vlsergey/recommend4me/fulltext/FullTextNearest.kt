@@ -33,7 +33,7 @@ class FullTextNearest(private val centres: FullTextCentres) {
         var windows = 0L
         var unread = 0
         type.sources.forEach { s ->
-            val site = centres.of(s)
+            val site = centres.of(s.id)
             val chapters = FullTextVectors.query(q, site.chapters)
             // Of every text of the site its centre: the line turned once a kind of text met
             val texts = HashMap<String, FullTextVectors.Query>()

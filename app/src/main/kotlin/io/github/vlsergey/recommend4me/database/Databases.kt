@@ -40,7 +40,10 @@ import db.source.V61__pages_out_of_database
 import db.source.V65__title_vectors_dropped
 import db.source.V76__items_listed_dated
 import db.source.V79__value_encoding_dated
+import db.source.V86__full_text_vectors_factored
+import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.folder.DataFolder
+import io.github.vlsergey.recommend4me.fulltext.FullTextCentres
 import io.github.vlsergey.recommend4me.item.SiteTexts
 import io.github.vlsergey.recommend4me.manner.MannerTops
 import io.github.vlsergey.recommend4me.model.FeatureNames
@@ -97,6 +100,12 @@ class Databases(
     @Value("\${recommend4me.databases.when-asked:false}") whenAsked: Boolean,
     /** The user's languages, their first first: the names of the universes' characters made by a migration in them. */
     @Value("\${recommend4me.languages:ru,en}") languages: List<String>,
+    /**
+     * The centres of the sites' full-text vectors, of the configuration of their plugins: what a migration makes by.
+     */
+    centres: FullTextCentres,
+    /** What a migration's computation runs side by side on. */
+    background: Background,
 ) : DisposableBean, PluginDatabases {
 
     /**
@@ -297,6 +306,8 @@ class Databases(
                                             .firstOrNull { it.standard === UniverseFacets.FANDOM_FACET }
                                             ?.key,
                                     ),
+                                    // The full-text vectors made by the site's centres, every window with its factor
+                                    V86__full_text_vectors_factored(parts, lazy { centres.of(s.id) }, background),
                                 ),
                             whenAsked = whenAsked,
                             opening = { siteOpened(s.id) },

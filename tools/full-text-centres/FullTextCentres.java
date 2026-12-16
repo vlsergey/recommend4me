@@ -36,8 +36,8 @@ import org.rocksdb.RocksIterator;
  * <p>Of every site of the data folder: the mean of the vectors of every window of every chapter encoded — read of the
  * store of the parts, opened read only beside the running application, one pass in the order of its files — and the
  * mean of the vectors of every text searched by meaning, read through the application's query of its databases
- * (`POST /api/database/query`, nothing written), {@link #PAGE} rows a request; each with the root of the mean square of
- * the vectors' distance from it, what a score of a window by its bits is scaled by.
+ * (`POST /api/database/query`, nothing written), {@link #PAGE} rows a request; the spread of the vectors around each
+ * told in the log.
  *
  * <p>Run from the root of the repository, the application running:
  *
@@ -287,7 +287,6 @@ public class FullTextCentres {
 
         String yaml(String indent) {
             StringBuilder s = new StringBuilder();
-            s.append(indent).append(String.format(Locale.ROOT, "spread: %.5f%n", spread()));
             s.append(indent).append("centre: [");
             double[] c = centre();
             for (int i = 0; i < c.length; i++) {

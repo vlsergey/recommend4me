@@ -1,7 +1,7 @@
 package io.github.vlsergey.recommend4me.fulltext
 
 import java.nio.ByteBuffer
-import kotlin.math.sqrt
+import kotlin.math.abs
 
 /** A window of a text: its characters [from] until [to] in the text, and its vector. */
 class TextWindow(val from: Int, val to: Int, val vector: FloatArray)
@@ -11,17 +11,18 @@ class TextWindow(val from: Int, val to: Int, val vector: FloatArray)
  * text searched by meaning ([io.github.vlsergey.recommend4me.part.FullTextVectorRepository]), whole
  * ([FullTextNearest]). Made as RaBitQ makes its codes (Gao and Long, SIGMOD 2024; Lucene's and Elasticsearch's BBQ): a
  * window's vector less the centre of its site and kind ([FullTextCentres]), turned by the rotation
- * ([FullTextCentre.turned]), of every number whether it is above nought — a bit a number, 128 bytes a window of bge-m3.
- * A line's vector turned alike, less the same centre, in 4 bits a number — 16 levels evenly from its least to its most
- * —, held against them by counting bits (`popcount`): of every bit of the line's levels, the bits it shares with the
- * window's; the windows of every centre made one measure of closeness ([Query.score]). Measured on 85 retellings among
- * 129 250 windows (owner, 2026-11-25), the chapter of the answer among the first 100 70 times, among the first 300 81 —
- * of the vectors themselves 67 and 79; not turned 66 and 78, turned by a Hadamard transform of random signs 67 and 80;
- * not less the centre 63 and 77; of the 256 leading directions 59 and 73; of a product quantization of 64 bytes 51
- * and 72.
+ * ([FullTextCentre.turned]), of every number whether it is above nought — a bit a number, 128 bytes a window of bge-m3
+ * —, and the window's own factor its closeness is scaled by (RaBitQ's; in half precision). A line's vector turned
+ * alike, less the same centre, in 4 bits a number — 16 levels evenly from its least to its most —, held against them by
+ * counting bits (`popcount`): of every bit of the line's levels, the bits it shares with the window's; the windows of
+ * every centre made one measure of closeness ([Query.score]). Measured on 85 retellings among 129 250 windows (owner,
+ * 2026-11-25), the chapter of the answer among the first 100 70 times, among the first 300 81 — of the vectors
+ * themselves 67 and 79; not turned 66 and 78, turned by a Hadamard transform of random signs 67 and 80; not less the
+ * centre 63 and 77; of the 256 leading directions 59 and 73; of a product quantization of 64 bytes 51 and 72.
  *
  * Kept of a text as one value: the words of 64 bits of a window's bits, how many windows, then of every window its
- * characters and its bits.
+ * characters, its factor and its bits. Kept of another format before, a text's full-text vectors are made anew by the
+ * migration of its file that brings the new.
  */
 object FullTextVectors {
     /** The full-text vectors of the [windows] of a text by the [centre], as kept. */
@@ -30,14 +31,30 @@ object FullTextVectors {
         val out = ByteBuffer.allocate(HEAD + windows.size * (WINDOW_HEAD + words * Long.SIZE_BYTES))
         out.putInt(words).putInt(windows.size)
         windows.forEach { w ->
-            out.putInt(w.from).putInt(w.to)
             val turned = centre.turned(w.vector)
+            out.putInt(w.from).putInt(w.to).putShort(java.lang.Float.floatToFloat16(factorOf(turned)))
             val bits = LongArray(words)
             for (i in turned.indices) if (turned[i] > 0)
                 bits[i / Long.SIZE_BITS] = bits[i / Long.SIZE_BITS] or (1L shl (i % Long.SIZE_BITS))
             bits.forEach(out::putLong)
         }
         return out.array()
+    }
+
+    /**
+     * The factor a window's product with its signs is made its product with the line by: its square length from the
+     * centre over the sum of the sizes of its numbers turned — RaBitQ's length over the product of the window with its
+     * signs. Of the centre's spread alike for every window (0.70 / 0.798 √d), the closeness of the pairs nearer than
+     * 0.6 erred 12 % more (2026-12-16: 0.0177 of 0.0155, ao3, fanfics.me, ficbook, 4 000 windows each).
+     */
+    private fun factorOf(turned: FloatArray): Float {
+        var squares = 0f
+        var sizes = 0f
+        for (x in turned) {
+            squares += x * x
+            sizes += abs(x)
+        }
+        return if (sizes > 0f) squares / sizes else 0f
     }
 
     /**
@@ -86,19 +103,18 @@ object FullTextVectors {
                 planes[b][i / Long.SIZE_BITS] = planes[b][i / Long.SIZE_BITS] or (1L shl (i % Long.SIZE_BITS))
         }
         val sum = turned.size * least + levels * step
-        val scale = centre.spread / (SIGN_LENGTH * sqrt(turned.size.toFloat()))
-        return Query(planes, least, step, Closeness(centre.dot(q), scale, sum))
+        return Query(planes, least, step, Closeness(centre.dot(q), sum))
     }
 
     /**
      * How a window's sum of the line at its bits is made its closeness to the line, of every centre one measure
      * (RaBitQ's estimate): the line's product with the window, of the centre the window is less — the [atCentre] the
      * line's with the centre itself, and the line's less the centre with the window's less it, of its signs: the
-     * product with the signs, twice the sum at the bits less the [sum] of all, times the [scale] of the window's length
-     * from the centre (the centre's spread) over the product of its signs with itself turned.
+     * product with the signs, twice the sum at the bits less the [sum] of all, times the window's own factor
+     * ([factorOf]).
      */
-    class Closeness(private val atCentre: Float, private val scale: Float, private val sum: Float) {
-        fun of(atBits: Float): Float = atCentre + scale * (2 * atBits - sum)
+    class Closeness(private val atCentre: Float, private val sum: Float) {
+        fun of(atBits: Float, factor: Float): Float = atCentre + factor * (2 * atBits - sum)
     }
 
     /**
@@ -126,7 +142,8 @@ object FullTextVectors {
                 count += java.lang.Long.bitCount(bits)
                 for (b in planes.indices) levels += java.lang.Long.bitCount(bits and planes[b][k]).toLong() shl b
             }
-            return closeness.of(count * least + levels * step)
+            val factor = java.lang.Float.float16ToFloat(buffer.getShort(at - Short.SIZE_BYTES))
+            return closeness.of(count * least + levels * step, factor)
         }
     }
 
@@ -135,14 +152,8 @@ object FullTextVectors {
     /** The bytes before the windows: a window's words of bits, how many windows. */
     const val HEAD = 2 * Int.SIZE_BYTES
 
-    /** The bytes of a window before its bits: its characters from and until. */
-    const val WINDOW_HEAD = 2 * Int.SIZE_BYTES
-
-    /**
-     * The product of a vector of unit length turned at random with its signs over the root of its size: of a vector of
-     * many numbers, the mean of the size of a number of a normal law, the root of 2 over pi.
-     */
-    private const val SIGN_LENGTH = 0.7979f
+    /** The bytes of a window before its bits: its characters from and until, its factor. */
+    const val WINDOW_HEAD = 2 * Int.SIZE_BYTES + Short.SIZE_BYTES
 
     /** The bits of a number of the line, and its levels. */
     private const val BITS = 4

@@ -41,19 +41,20 @@ centre they were made by kept with the part (`part.full_text`) and with the text
   plugin carries (`recommend4me/full-text-centres.yaml` among its resources, read with every plugin's by
   `PluginConfiguration`, bound to `FullTextCentreSettings`) — of every encoder of
   windows the mean of the windows of all its chapters encoded and the mean of every one of its texts searched by
-  meaning apart (an annotation, a description), with the spread of the vectors around each. Computed outside the
+  meaning apart (an annotation, a description). Computed outside the
   application by `tools/full-text-centres` of all the vectors of the owner's data, what they were computed of and when
   told in the file, and not touched for a month. A site's chapters and its texts are far apart — the centres of its
   chapters and of its annotations 0.26–0.33, where the sites' own differ by 0.09 (2026-12-16); a site or a text of none
   computed has its vectors turned as they are. The rotation is one random orthogonal matrix of a size, drawn of one seed
-  (`FullTextRotation`), the same on every machine, kept nowhere. A site's centres of a new version of its plugin make
-  the full-text vectors of its chapters and texts anew — of the windows' vectors and the texts' kept, no model run —,
-  the sites' told apart in the index of the list (`chaptersFullTextBy:`, `textsFullTextBy:`).
+  (`FullTextRotation`), the same on every machine, kept nowhere. Centres computed anew come with a version of the application, and so does a new format of the vectors: the
+  migration of the sites' files of that version makes every chapter's and text's full-text vectors anew of the windows'
+  vectors and the texts' kept, no model run (`V86__full_text_vectors_factored`) — no work of the queue watches for it.
 - **One measure of every centre.** A window's score is its closeness to the line as RaBitQ estimates it
   (`FullTextVectors.Closeness`): the line's product with its centre, and the line less the centre with the window's
-  signs — twice the sum of the line at the window's bits less the sum of all — times the centre's spread over 0.798 √d,
-  the product of a turned vector's signs with itself. Of one centre it orders the windows as the sum at the bits alone
-  did; of many, the windows of every site and kind of text are held against one another.
+  signs — twice the sum of the line at the window's bits less the sum of all — times the window's own factor, kept with
+  it in half precision: its square length from the centre over the sum of the sizes of its numbers turned. The windows
+  of every site and kind of text are held against one another so. One factor of the centre's spread for every window
+  erred 12 % more on the pairs nearer than 0.6 (2026-12-16), the windows' lengths from the centre 0.70 ± 0.04.
 - **Why these vectors, and why out of Lucene** (owner, 2026-11-25): the windows' vectors in Lucene's graph (HNSW) were float
   vectors of 4 KB, read at random on the disk of the data a step of the graph — minutes a search, and the whole of
   ficbook's 85 million windows 350 GB in the index beside the store's own copy. The full-text vectors are read whole, one file after

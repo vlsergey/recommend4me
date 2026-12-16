@@ -25,7 +25,7 @@ class FullTextVectorsTest {
     @Test
     fun `a vector is turned as the rotation's rows multiply it, within the last digits`() {
         listOf(100, 1024).forEach { dim ->
-            val centre = FullTextCentre("c", gaussian(dim), 1f)
+            val centre = FullTextCentre("c", gaussian(dim))
             val v = unit(gaussian(dim))
             val got = centre.turned(v)
             FullTextRotation.of(dim).forEachIndexed { k, row ->
@@ -38,7 +38,7 @@ class FullTextVectorsTest {
     @Test
     fun `the windows read back, the nearer to the line the higher`() {
         val dim = 100
-        val centre = FullTextCentre("c", FloatArray(dim) { 0.05f * draw.nextGaussian().toFloat() }, 1f)
+        val centre = FullTextCentre("c", FloatArray(dim) { 0.05f * draw.nextGaussian().toFloat() })
         val line = unit(gaussian(dim))
         // The line's own vector, one near it, one farther, one apart
         val near = unit(FloatArray(dim) { line[it] + 0.5f * draw.nextGaussian().toFloat() / 10 })
@@ -67,7 +67,7 @@ class FullTextVectorsTest {
     }
 
     @Test
-    fun `the windows of two centres scored as their closeness to the line, within what the bits blur`() {
+    fun `the windows of two centres scored as their closeness to the line, each by its own factor`() {
         val dim = 1024
         val line = unit(gaussian(dim))
         // Two sites' windows: a common part of each its own, as a site's chapters and its texts are, and some near the
@@ -86,17 +86,7 @@ class FullTextVectorsTest {
                             )
                         }
                     val mean = FloatArray(dim) { i -> windows.map { it[i] }.average().toFloat() }
-                    val spread =
-                        kotlin.math
-                            .sqrt(
-                                windows
-                                    .map { w ->
-                                        w.indices.sumOf { ((w[it] - mean[it]) * (w[it] - mean[it])).toDouble() }
-                                    }
-                                    .average()
-                            )
-                            .toFloat()
-                    val centre = FullTextCentre("s$s", mean, spread)
+                    val centre = FullTextCentre("s$s", mean)
                     val packed = FullTextVectors.pack(windows.mapIndexed { k, v -> TextWindow(k, k + 1, v) }, centre)
                     val query = FullTextVectors.query(line, centre)
                     val scores = ArrayList<Float>()

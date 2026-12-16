@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.textvector
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentres
-import io.github.vlsergey.recommend4me.fulltext.SiteCentres
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.plugin.Plugins
@@ -86,9 +85,9 @@ class TextVectors(
     }
 
     /**
-     * Of a type opened whose index of the list has its vectors by another encoder than the one of now, or a site of it
-     * the full-text vectors of its texts by other centres (a new version of its plugin), every work's texts — of that
-     * site's works — encoded again: what the data say, nothing for the start itself.
+     * Of a type opened whose index of the list has its vectors by another encoder than the one of now, every work's
+     * texts encoded again: what the data say, nothing for the start itself. The sites' centres of the full-text vectors
+     * come with a version of the application alone, their texts' full-text vectors made anew by its migration.
      */
     @EventListener
     fun opened(event: TypeStoreOpenEvent) {
@@ -96,8 +95,7 @@ class TextVectors(
         val type = stores.type(event.type) ?: return
         val index = lists.of(type.id)
         val with = Encoding(encoder, TextEncoding.of(type, centres))
-        if (!madeBy(index, with.key) || type.sources.any { !centresCurrent(index, it.id, with.texts.of(it.id)) })
-            plan(type.id, "encoder")
+        if (!madeBy(index, with.key)) plan(type.id, "encoder")
     }
 
     /** The documents of works written anew, of what the texts are made of changed: the works of it encoded. */
@@ -129,7 +127,6 @@ class TextVectors(
         if (type == null || encoder == null) return false
         val with = Encoding(encoder, TextEncoding.of(type, centres))
         madeBy(type, with.key)
-        centresTold(type, with.texts)
         val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, portion)
         val gaveWay = taken.works.isNotEmpty() && !done(type, with, taken)
         if (taken.works.isNotEmpty() && !gaveWay && !taken.more) events.publishEvent(WorkTextVectorFillEvent(typeId))
@@ -147,23 +144,6 @@ class TextVectors(
         index.stages.changed(VECTORS_SINCE, now)
         index.stages.changed(vectorsBy(key), now)
         portions.require(STAGE, type.id, type.sources.map { it.id })
-    }
-
-    /**
-     * Of every site of the [type] whose texts' full-text vectors are of other centres than told before — a new version
-     * of its plugin —, told so, and the stage to be done of every work of that site again: its texts searched by
-     * meaning made anew of their vectors kept, no model run.
-     */
-    private fun centresTold(type: TypeStore, texts: TextEncoding) {
-        val index = lists.of(type.id)
-        val anew = type.sources.filter { !centresCurrent(index, it.id, texts.of(it.id)) }
-        if (anew.isEmpty()) return
-        val now = Instant.now()
-        anew.forEach { s ->
-            index.stages.changed(FULL_TEXT_SINCE + s.id, now)
-            index.stages.changed(fullTextBy(s.id, texts.of(s.id)), now)
-        }
-        portions.require(STAGE, type.id, anew.map { it.id })
     }
 
     /**
@@ -257,7 +237,7 @@ class TextVectors(
         val encoder = plugins.textEncoder() ?: return
         items.groupBy({ it.source }, { it.id }).forEach { (source, ids) ->
             stores.source(source)?.let { s ->
-                encoded(s, Encoding(encoder, TextEncoding(mapOf(s.id to centres.of(s)))), ids)
+                encoded(s, Encoding(encoder, TextEncoding(mapOf(s.id to centres.of(s.id)))), ids)
             }
         }
     }
@@ -303,25 +283,13 @@ class TextVectors(
 
 /**
  * The encoder of the texts, and what the texts searched by meaning are made of beside their vectors — the centres of
- * every site, told apart by the site ([centresTold]).
+ * every site.
  */
 private class Encoding(val encoder: TextEncoder, val texts: TextEncoding) {
     /** What the vectors are made by: a change of it makes every text again. */
     val key: String
         get() = encoder.id + "|$READ"
 }
-
-/** Whether the full-text vectors of the texts of the [source] are made by its [centres] since they were last told. */
-private fun centresCurrent(index: ListIndex, source: String, centres: SiteCentres): Boolean =
-    index.stages.since(fullTextBy(source, centres)).let {
-        it != null && it == index.stages.since(FULL_TEXT_SINCE + source)
-    }
-
-/** What the index of the list tells of since when the texts of a source are to be made by its centres of now. */
-private const val FULL_TEXT_SINCE = "textsFullText:"
-
-/** What the index of the list tells of since when the texts of the [source] were made by its [centres]. */
-private fun fullTextBy(source: String, centres: SiteCentres) = "textsFullTextBy:$source|${centres.textsKey}"
 
 /**
  * Whether the vectors of the [index] are made by the encoder of [key] since they were last told to be made anew: told

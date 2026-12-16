@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.fulltext
 
 import io.github.vlsergey.recommend4me.plugin.Plugins
-import io.github.vlsergey.recommend4me.source.SourceStore
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.bind.DefaultValue
 import org.springframework.stereotype.Service
@@ -13,10 +12,6 @@ import org.springframework.stereotype.Service
 class SiteCentres(val chapters: FullTextCentre, private val texts: Map<String, FullTextCentre>) {
     /** The centre of the site's text [key]. */
     fun text(key: String): FullTextCentre = texts[key] ?: FullTextCentre.none
-
-    /** What the full-text vectors of the site's texts are made by: the keys of their centres. */
-    val textsKey: String
-        get() = texts.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.key}" }
 
     companion object {
         /** The centres of a site never computed: none, its vectors turned as they are. */
@@ -39,8 +34,8 @@ class SiteCentreSettings(val computed: String, @DefaultValue val encoders: Map<S
 /** The centres of a site by an encoder of windows: of its chapters' windows, and of every text by its key. */
 class EncoderCentreSettings(val chapters: CentreSettings?, @DefaultValue val texts: Map<String, CentreSettings>)
 
-/** A centre: its numbers, and the root of the mean square of the vectors' distance from it. */
-class CentreSettings(val spread: Float, val centre: FloatArray)
+/** A centre: its numbers. */
+class CentreSettings(val centre: FloatArray)
 
 /**
  * THE CENTRES OF THE SITES' FULL-TEXT VECTORS, what every window's full-text vector is made by ([FullTextVectors]): a
@@ -54,13 +49,13 @@ class CentreSettings(val spread: Float, val centre: FloatArray)
 @Service
 class FullTextCentres(private val plugins: Plugins, private val settings: FullTextCentreSettings) {
 
-    /** The centres of the site [s] by the encoder of the windows of now. */
-    fun of(s: SourceStore): SiteCentres {
-        val site = settings.centres[s.id]
+    /** The centres of the site [source] by the encoder of the windows of now. */
+    fun of(source: String): SiteCentres {
+        val site = settings.centres[source]
         val encoder = plugins.textEncoder()?.windowsId?.let { site?.encoders?.get(it) }
         if (site == null || encoder == null) return SiteCentres.none
         val centre = { kind: String, c: CentreSettings ->
-            FullTextCentre("${s.id}:$kind:${site.computed}", c.centre, c.spread)
+            FullTextCentre("$source:$kind:${site.computed}", c.centre)
         }
         return SiteCentres(
             encoder.chapters?.let { centre(CHAPTERS, it) } ?: FullTextCentre.none,
