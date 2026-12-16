@@ -60,7 +60,7 @@ class V86__full_text_vectors_factored(
         }
         left += made(items, site.chapters, progress)
         val ofTexts = texts(c, site, progress)
-        keyed(c, site, left)
+        FullTextRowsKeyed(c, site).keyed(left)
         progress.ended()
         log.info(
             "The full-text vectors made by the site's centres: {} chapters, {} of them left of none, {} texts",
@@ -131,46 +131,6 @@ class V86__full_text_vectors_factored(
             }
         }
         return made
-    }
-
-    /**
-     * The rows told the keys of the centres their full-text vectors are made by now; the chapters [left] of none told
-     * of none.
-     */
-    private fun keyed(c: Connection, site: SiteCentres, left: List<Pair<String, String>>) {
-        val autoCommit = c.autoCommit
-        c.autoCommit = false
-        try {
-            c.prepareStatement("UPDATE part SET full_text = ? WHERE full_text IS NOT NULL").use {
-                it.setString(1, site.chapters.key)
-                it.executeUpdate()
-            }
-            c.prepareStatement("UPDATE part SET full_text = NULL WHERE item_id = ? AND part_id = ?").use { q ->
-                left.forEach { (itemId, partId) ->
-                    q.setLong(1, itemId.toLong())
-                    q.setString(2, partId)
-                    q.executeUpdate()
-                }
-            }
-            c.commit()
-            val keys =
-                c.createStatement().use { s ->
-                    s.executeQuery("SELECT DISTINCT text_key FROM text_vector WHERE full_text IS NOT NULL").use { r ->
-                        generateSequence { if (r.next()) r.getString(1) else null }.toList()
-                    }
-                }
-            keys.forEach { key ->
-                c.prepareStatement("UPDATE text_vector SET full_text = ? WHERE text_key = ? AND full_text IS NOT NULL")
-                    .use {
-                        it.setString(1, site.text(key).key)
-                        it.setString(2, key)
-                        it.executeUpdate()
-                    }
-                c.commit()
-            }
-        } finally {
-            c.autoCommit = autoCommit
-        }
     }
 
     private fun count(c: Connection, sql: String): Long =
