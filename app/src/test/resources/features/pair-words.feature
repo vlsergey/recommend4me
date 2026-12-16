@@ -1,8 +1,8 @@
 Feature: The user's word on a pair of works, as the application keeps it
   A word on two works is carried across the works it makes one - said of one of two works one, of the other; said before
   two were one, of the work that joins them; taken back of every pair of the two works' groups -; a word "different"
-  of two works a site then puts in one series is taken back in the queue and refused while the series holds them, in
-  the journal so; every word is in the journal, the newest undone giving the pair the word before, an older one not. Of
+  of two works a site then puts in one series is taken back in the queue, in the journal so, and the word is refused on
+  two works of one series - of a site, of the user's words "one series" or a chain of them; every word is in the journal, the newest undone giving the pair the word before, an older one not. Of
   the sites "site", "alpha" and "beta", the books.
 
   @ci
@@ -61,6 +61,34 @@ Feature: The user's word on a pair of works, as the application keeps it
     Then the journal of "books" shows of the works "sj1 of site" and "sj2 of site":
       | word | before    | said by           |
       | none | DIFFERENT | the site's series |
+    And saying of the pairs of works of "books" is refused:
+      | first       | second      | word      | refusal     |
+      | sj1 of site | sj2 of site | DIFFERENT | seriesHolds |
+      | sj1 of site | sj3 of site | DIFFERENT | seriesHolds |
+
+  @ci
+  Scenario: A word "different" of two works the user's words "one series" join is refused
+    Given the extension sends the works of "site":
+      | work | title       | tags  | annotation           |
+      | su1  | Tales One   | river | The first of the tales  |
+      | su2  | Tales Two   | river | The second of the tales |
+      | su3  | Tales Three | river | The third of the tales  |
+    When the user says of the pairs of works of "books":
+      | first       | second      | word   |
+      | su1 of site | su2 of site | SERIES |
+      | su2 of site | su3 of site | SERIES |
+    # Of one series by a chain of the words, and by a word of its own: "different" refused, "one series" taken back first
+    Then saying of the pairs of works of "books" is refused:
+      | first       | second      | word      | refusal     |
+      | su1 of site | su3 of site | DIFFERENT | seriesHolds |
+      | su1 of site | su2 of site | DIFFERENT | seriesHolds |
+    When the user says of the pairs of works of "books":
+      | first       | second      | word       |
+      | su1 of site | su2 of site | taken back |
+      | su1 of site | su2 of site | DIFFERENT  |
+    Then the pairs of works of "books" show:
+      | first       | second      | word      |
+      | su1 of site | su2 of site | DIFFERENT |
 
   @ci
   Scenario: A word on a pair is carried across one work: said of one of two works one, of the other

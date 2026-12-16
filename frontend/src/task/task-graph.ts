@@ -113,7 +113,6 @@ export const graph = {
     "WorkInterestChangeEvent",
     "WorkMannerChangeEvent",
     "WorkMannerFillEvent",
-    "WorkRelationChangeEvent",
     "WorkSeriesJoinEvent",
   ],
   flow: {
@@ -159,7 +158,6 @@ export const graph = {
     WorkInterestChangeEvent: ["fitGradeModels", "relistChangedWorks"],
     WorkMannerChangeEvent: ["fitGradeModels"],
     WorkMannerFillEvent: ["predictWorks"],
-    WorkRelationChangeEvent: ["eraseDifferentInSeries"],
     WorkSeriesJoinEvent: ["eraseDifferentInSeries"],
     analyseSiteItemPictures: ["SiteItemPictureAnalysisEvent"],
     applyDictionaryChanges: ["SiteItemValueChangeEvent"],

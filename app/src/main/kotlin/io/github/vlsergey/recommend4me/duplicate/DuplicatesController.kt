@@ -81,9 +81,9 @@ class DuplicatesController(
         if (
             store != null &&
                 duplicateAnswer.verdict == ApiDuplicateAnswer.Verdict.DIFFERENT &&
-                SeriesDifferences.heldBySites(store, listOf(a to b)).isNotEmpty()
+                SeriesDifferences.ofOneSeries(store, listOf(a to b)).isNotEmpty()
         )
-            throw Refusal.SERIES_HOLDS.refuse(HttpStatus.CONFLICT, "The sites hold $a and $b in one series")
+            throw Refusal.SERIES_HOLDS.refuse(HttpStatus.BAD_REQUEST, "$a and $b are of one series")
         // A word said by a model the user had mark the pairs is in the journal so; of none, the user's own
         val by = duplicateAnswer.saidBy?.let { SaidBy.Model(it) } ?: SaidBy.User
         if (!duplicates.answer(type, a, b, DuplicateAnswer.valueOf(duplicateAnswer.verdict.name), by)) {

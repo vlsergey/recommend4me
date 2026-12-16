@@ -8710,9 +8710,9 @@ components:
         derived:
           type: boolean
           description: Of the answer SERIES, not said of this pair but by a chain of words "one series" its works are joined by - weighing as one said; "different" or the taking back on it takes both works out of the series, as on a pair said so
-        heldBySites:
+        inOneSeries:
           type: boolean
-          description: The two works are held in one series by the series of the sites, whatever the user's groups - the answer DIFFERENT is refused on them, a series being stronger than the word
+          description: The two works are of one series - by the sites, by the user's words "one series" or by a chain of them - the answer DIFFERENT is refused on them (400, seriesHolds), a series being stronger than the word; the user takes back the word "one series" first
 
     AuthorOfferPage:
       type: object

@@ -99,7 +99,7 @@
   "PairRow.derivedHint": "No word of its own: both works are of one series — a site's series, or other pairs said «One series». It weighs as one said. «Different» or taking the word back takes out of the series only the works you put in it: a site's series keeps its works",
   "PairRow.different": "Different",
   "PairRow.differentHint": "These are different works: a link, if any, is taken away, the pair is offered no more",
-  "PairRow.differentHeldHint": "Both works are in one series of a site: \"Different\" is not kept here — the site's series is stronger than the answer",
+  "PairRow.differentHeldHint": "Both works are in one series — of a site or by your answers \"one series\": \"Different\" is not allowed; take back \"one series\" first",
   "PairRow.partial": "Partly",
   "PairRow.partialHint": "Both finished, and one is a part of the other: a volume, or a collection the other is in. They are of one series, each with its own grade and interest; the pair is not offered again. A site that has not all the chapters of a work still being written is one work",
   "PairRow.priority": "priority {{value}}",

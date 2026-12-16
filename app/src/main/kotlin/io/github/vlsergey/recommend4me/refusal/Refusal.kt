@@ -91,7 +91,7 @@ enum class Refusal(val code: String, private val params: List<String> = emptyLis
     /** The application failed to answer, its log telling why ([RefusalAnswers.failed]). */
     FAILED("failed"),
 
-    /** The word "different" on two works the sites hold in one series: the series is stronger than the word. */
+    /** The word "different" on two works of one series, by the sites or the user's words: the series is stronger. */
     SERIES_HOLDS("seriesHolds"),
     JOIN_TYPES("joinTypes"),
     JOIN_SELF("joinSelf"),

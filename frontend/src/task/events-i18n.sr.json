@@ -41,6 +41,5 @@
   "WorkInterestChangeEvent": "Interesovanje za rad se promenilo",
   "WorkMannerChangeEvent": "Manir radova ponovo izračunat",
   "WorkMannerFillEvent": "Manir svih radova izračunat",
-  "WorkRelationChangeEvent": "Radovi označeni kao različiti",
   "WorkSeriesJoinEvent": "Radovi spojeni u jedan ciklus"
 }

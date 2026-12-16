@@ -189,8 +189,8 @@ function PairRow({ p, other, onAnswer, onUnanswer }: { p: DuplicatePair; other: 
             key={verdict}
             size="xs"
             variant={p.answer === verdict ? "default" : "outline"}
-            disabled={p.answer === verdict || (verdict === "DIFFERENT" && p.heldBySites === true)}
-            title={t(verdict === "DIFFERENT" && p.heldBySites ? "PairRow.differentHeldHint" : `PairRow.${word}Hint`)}
+            disabled={p.answer === verdict || (verdict === "DIFFERENT" && p.inOneSeries === true)}
+            title={t(verdict === "DIFFERENT" && p.inOneSeries ? "PairRow.differentHeldHint" : `PairRow.${word}Hint`)}
             onClick={() => onAnswer(verdict)}
           >
             {t(`PairRow.${word}`)}

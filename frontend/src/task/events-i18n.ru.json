@@ -41,6 +41,5 @@
   "WorkInterestChangeEvent": "Интерес к работе изменился",
   "WorkMannerChangeEvent": "Манера работ пересчитана",
   "WorkMannerFillEvent": "Манера всех работ посчитана",
-  "WorkRelationChangeEvent": "Работы названы разными",
   "WorkSeriesJoinEvent": "Работы сведены в один цикл"
 }

@@ -41,6 +41,5 @@
   "WorkInterestChangeEvent": "Interest in a work changed",
   "WorkMannerChangeEvent": "Works' manner made again",
   "WorkMannerFillEvent": "Every work's manner made",
-  "WorkRelationChangeEvent": "Works said different",
   "WorkSeriesJoinEvent": "Works joined in one series"
 }

@@ -22,7 +22,7 @@
   "error.noSuchUniverse": "U rečniku nema takvog univerzuma",
   "error.entryRemovalUnconfirmed": "Odvezivanje poslednjeg univerzuma uklanja „{{entry}}“ iz rečnika: prvo to potvrdite",
   "error.noSuchWork": "Takvo delo ne postoji",
-  "error.seriesHolds": "Oba rada su u istom ciklusu sajta: „Različiti” se ne čuva — ciklus sajta je jači od odgovora",
+  "error.seriesHolds": "Oba rada su u istom ciklusu: „Različiti” nije dozvoljeno — prvo povucite „jedan ciklus”",
   "error.noUniverses": "Nijedan sajt nema univerzume",
   "error.noValue": "Vrednost nije navedena",
   "error.notInCatalogue": "Katalog nema „{{universe}}”",

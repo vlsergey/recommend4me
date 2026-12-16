@@ -22,7 +22,7 @@
   "error.noSuchUniverse": "There is no such universe in the dictionary",
   "error.entryRemovalUnconfirmed": "Unbinding the last universe removes «{{entry}}» from the dictionary: confirm it first",
   "error.noSuchWork": "There is no such work",
-  "error.seriesHolds": "Both works are in one series of a site: \"Different\" is not kept — the site's series is stronger than the answer",
+  "error.seriesHolds": "Both works are in one series: \"Different\" is not allowed — take back \"one series\" first",
   "error.noUniverses": "No site has universes",
   "error.noValue": "No value given",
   "error.notInCatalogue": "The catalogue has no “{{universe}}”",

@@ -61,7 +61,7 @@ class PairWindow(
                     models.of(type),
                     { keys -> works.ofKeys(type, keys) },
                 )
-        val held = SeriesDifferences.heldBySites(type, listOf(r.pair)).isNotEmpty()
+        val held = SeriesDifferences.ofOneSeries(type, listOf(r.pair)).isNotEmpty()
         return views.pairOf(r, x, y, same, said, kin?.let(::kinOf), held)
     }
 

@@ -28,8 +28,9 @@ Feature: Who said a word on a pair of works
       | SAME | the user |
 
   Scenario: Of two words on a pair said at one instant, the one said last is the newest
-    Two works the user said to be of one series and then different: the series is taken apart and the word "different"
-    said at the same instant, two words of the journal; the one said last alone is the newest, and can be undone.
+    Two works the user said to be of one series and then a translation: the series is taken apart and the word
+    "translation" said at the same instant, two words of the journal; the one said last alone is the newest, and can be
+    undone. ("Different" is refused on two works of one series: the user takes the series back first.)
     Given the site "penneda" has the works:
       | work | title     | authors      |
       | pj5  | Long road | pj-cy:Cy Doe |
@@ -38,9 +39,9 @@ Feature: Who said a word on a pair of works
       | pj6  | Long road back | pj-cy-d:Cy Doe |
     When the user says of the pairs of works of "penned":
       | first          | second         | word      |
-      | pj5 of penneda | pj6 of pennedb | SERIES    |
-      | pj5 of penneda | pj6 of pennedb | DIFFERENT |
+      | pj5 of penneda | pj6 of pennedb | SERIES      |
+      | pj5 of penneda | pj6 of pennedb | TRANSLATION |
     Then the journal of "penned" shows of the works "pj5 of penneda" and "pj6 of pennedb":
-      | word      | before | to undo | at once with the next |
-      | DIFFERENT | none   | yes     | yes                   |
-      | none      | SERIES | no      | no                    |
+      | word        | before | to undo | at once with the next |
+      | TRANSLATION | none   | yes     | yes                   |
+      | none        | SERIES | no      | no                    |

@@ -81,7 +81,6 @@ flowchart LR
     e_WorkInterestChangeEvent["WorkInterestChangeEvent"]
     e_WorkMannerChangeEvent["WorkMannerChangeEvent"]
     e_WorkMannerFillEvent["WorkMannerFillEvent"]
-    e_WorkRelationChangeEvent["WorkRelationChangeEvent"]
     e_WorkSeriesJoinEvent["WorkSeriesJoinEvent"]
     w_analyseSiteItemPictures{{"analyseSiteItemPictures"}}
     w_applyDictionaryChanges{{"applyDictionaryChanges"}}
@@ -322,7 +321,6 @@ flowchart LR
     e_WorkInterestChangeEvent --> w_relistChangedWorks
     e_WorkMannerChangeEvent --> w_fitGradeModels
     e_WorkMannerFillEvent --> w_predictWorks
-    e_WorkRelationChangeEvent --> w_eraseDifferentInSeries
     e_WorkSeriesJoinEvent --> w_eraseDifferentInSeries
     w_analyseSiteItemPictures --> e_SiteItemPictureAnalysisEvent
     w_applyDictionaryChanges --> e_SiteItemValueChangeEvent
@@ -358,7 +356,7 @@ flowchart LR
 | `addUniverse` | CharacterRelationChangeEvent, UniverseChangeEvent | — |
 | `answerAuthors` | WorkGroupChangeEvent | — |
 | `answerCharacter` | WorkFieldChangeEvent | — |
-| `answerDuplicate` | WorkGradeChangeEvent, WorkGroupChangeEvent, WorkInterestChangeEvent, WorkRelationChangeEvent | fitDuplicateModel |
+| `answerDuplicate` | WorkGradeChangeEvent, WorkGroupChangeEvent, WorkInterestChangeEvent | fitDuplicateModel |
 | `answerMarking` | WorkFieldChangeEvent | — |
 | `answerPairing` | WorkFieldChangeEvent | — |
 | `answerTag` | TagChangeEvent, TagNameChangeEvent, WorkFieldChangeEvent | — |
@@ -445,7 +443,7 @@ flowchart LR
 | `unanswerUniverse` | WorkFieldChangeEvent | — |
 | `uncompleteFacet` | WorkFieldChangeEvent | — |
 | `uncorrectFacet` | WorkFieldChangeEvent | — |
-| `undoDuplicateWord` | WorkGradeChangeEvent, WorkGroupChangeEvent, WorkInterestChangeEvent, WorkRelationChangeEvent | fitDuplicateModel |
+| `undoDuplicateWord` | WorkGradeChangeEvent, WorkGroupChangeEvent, WorkInterestChangeEvent | fitDuplicateModel |
 | `unlinkItem` | — | fitGradeModels |
 | `unmarkInterest` | WorkInterestChangeEvent | — |
 | `unmarkPicture` | SiteItemMarkChangeEvent | — |

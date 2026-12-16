@@ -34,8 +34,7 @@ internal fun seriesFacetOf(s: SourceStore): String? = s.schema.facets.firstOrNul
  * THE JOIN OF THE SERIES AROUND A FEW WORKS, read by their keys: the series of their sites — a work's facet of the
  * series names its series of the site — and the works the user said to be one series ([SeriesGroups]), every one of
  * them sharing a normalized work with another one series with it ([SeriesJoin]), a work of one series at most. What the
- * normalized series kept are made of ([SeriesBinding]); of the sites' series alone, what holds works in one series
- * whatever the user says ([SeriesDifferences.heldBySites]).
+ * normalized series kept are made of ([SeriesBinding]).
  */
 class TypeSeries
 private constructor(
@@ -53,10 +52,9 @@ private constructor(
 
         /**
          * The series of the [works] alone, read around them: their items' series of the sites, those series' works, the
-         * user's groups of any of them, and so on, till no work is new. [bySites]: of the series of the sites alone, no
-         * group of the user's — what holds works in one series whatever the user says.
+         * user's groups of any of them, and so on, till no work is new.
          */
-        fun around(type: TypeStore, works: Collection<Long>, bySites: Boolean = false): TypeSeries {
+        fun around(type: TypeStore, works: Collection<Long>): TypeSeries {
             val read = SeriesRead(type)
             val seenWorks = HashSet<Long>()
             val seenSeries = HashSet<SiteSeriesRef>()
@@ -65,7 +63,7 @@ private constructor(
                 seenWorks += fresh
                 val series = read.itemsOf(fresh) - seenSeries
                 seenSeries += series
-                fresh = (read.worksOf(series) + (if (bySites) emptySet() else read.groupsOf(fresh))) - seenWorks
+                fresh = (read.worksOf(series) + read.groupsOf(fresh)) - seenWorks
             }
             return TypeSeries(SeriesJoin(read.siteOf, read.workOf, read.groups).series())
         }

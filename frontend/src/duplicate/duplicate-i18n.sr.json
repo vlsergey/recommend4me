@@ -105,7 +105,7 @@
   "PairRow.derivedHint": "Ovaj par nema svoju oznaku: oba rada su u istom ciklusu — po ciklusu sajta ili preko drugih parova „Isti ciklus”. Vredi kao označen. „Različiti” ili uklanjanje odgovora uklanjaju iz ciklusa samo radove koje ste vi dodali: ciklus sajta zadržava svoje radove",
   "PairRow.different": "Različita",
   "PairRow.differentHint": "To su različita dela: veza, ako je bila, uklanja se, par se više ne nudi",
-  "PairRow.differentHeldHint": "Oba rada su u istom ciklusu sajta: „Različiti” se ovde ne čuva — ciklus sajta je jači od odgovora",
+  "PairRow.differentHeldHint": "Oba rada su u istom ciklusu — po sajtu ili po vašim odgovorima „jedan ciklus”: „Različiti” nije dozvoljeno; prvo povucite „jedan ciklus”",
   "PairRow.partial": "Delimično",
   "PairRow.partialHint": "Oba su završena, i jedno je deo drugog: tom, ili zbirka u kojoj je drugo. Pripadaju istom ciklusu, svako sa svojom ocenom i interesovanjem; par se više ne nudi. Ako na jednom sajtu nisu sva poglavlja dela koje se još piše, to je isto delo",
   "PairRow.priority": "prioritet {{value}}",

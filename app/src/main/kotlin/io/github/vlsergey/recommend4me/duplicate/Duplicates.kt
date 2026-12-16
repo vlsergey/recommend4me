@@ -195,15 +195,16 @@ class Duplicates(
      * interest shared — different works, or related ones (a translation, a part, one series: each its own grade and
      * interest), [b] taken out of a work holding both. A word is a word on the two normalized works: of every item of
      * them alike. False when either is no work of the type, or they are one item — or of the word "different" on two
-     * works the sites hold in one series: no different works, the word refused, as it would be taken back
-     * ([SeriesDifferences]). Said [by] the user, or a model the user had mark the pairs: in the journal so.
+     * works of one series, by the sites, by the user's words or a chain of them: no different works, the word refused
+     * (owner, 2026-12-16: "if they are in one series, marking them different must be forbidden"). Said [by] the user,
+     * or a model the user had mark the pairs: in the journal so.
      */
     fun answer(typeId: String, a: ItemKey, b: ItemKey, verdict: DuplicateAnswer, by: SaidBy = SaidBy.User): Boolean {
         val type =
             stores.type(typeId)?.takeIf {
                 isPair(it, a, b) &&
                     (verdict != DuplicateAnswer.DIFFERENT ||
-                        SeriesDifferences.heldBySites(it, listOf(a to b)).isEmpty())
+                        SeriesDifferences.ofOneSeries(it, listOf(a to b)).isEmpty())
             } ?: return false
         val now = Instant.now()
         when (verdict) {
@@ -213,7 +214,6 @@ class Duplicates(
             }
             DuplicateAnswer.DIFFERENT -> {
                 type.links.distinct(a, b, now, by)
-                workEvents.saidDifferent(a, b)
             }
             else -> type.links.relate(a, b, verdict.name, now, by)
         }
