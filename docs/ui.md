@@ -273,7 +273,7 @@ and ended, as of when a stage is current, when the card was lost.
 ## 21. The graph of the computations stands still
 
 The page of the background works draws every kind of computation as a box and what it may start as arrows
-(`task/TaskGraph.tsx`; owner, 2026-12-15): the graph is of the code (`task-graph.json`, `TaskGraphTest`), laid out of
+(`task/TaskGraph.tsx`; owner, 2026-12-15): the graph is of the code (`task-graph.ts`, `TaskGraphTest`), laid out of
 its arrows alone (`task/taskGraphLayout.ts`) — a kind's column by the way of arrows into it, its row by its
 neighbours —, never of the queue's data, so a box stays where it stands as the queue is read again and a time of being
 current is seen growing in it. A box is as wide as every other: its name cut to two lines, then a line of every content
@@ -288,4 +288,8 @@ row as its highest box, the arrows drawn by those heights — nothing measured. 
 and usually take (the mean of the last three) — and every kind a box may start in its hint. Below the graph the queue
 lists the same rows twice at most: what runs now, then what comes next — those waiting their turn in its order, then
 those planned by when they are due; what was done is told by the boxes alone (owner, 2026-12-15: no list of it).
-An arrow a longer way repeats is not drawn.
+An arrow a longer way repeats is not drawn. Two switches in its heading, kept in the browser (`usePref`; owner,
+2026-12-16): the statistics — a box's lines of its rows, on till turned off; off, a box is its name alone — and the
+events — off till turned on; on, the events between the kinds are boxes of their own, told apart from the kinds (round,
+a dashed frame, the name slanted), the arrows going through them as the code tells them (`graph.flow`), their names in
+the namespace `events`, the kinds' in `background-tasks`.

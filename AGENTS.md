@@ -282,8 +282,10 @@ inner events, and to the planning of which background works"). `EventFlowDocsTes
 application and the plugins' API (`flow/CodeRead`, `flow/EventFlow`) and writes the document anew
 when the flow changed — commit it with the change: a new arrow is a change of behaviour, seen in the
 diff. Of the same flow `TaskGraphTest` writes the graph of the kinds of the works the page of the background works
-draws (`frontend/src/task/task-graph.json`: what every kind may lead to, through any events; owner, 2026-12-15: "build
-it of the code") and fails by a kind leading back to itself — commit it with the change too. The code is written so the
+draws (`frontend/src/task/task-graph.ts`: what every kind may lead to, through any events; owner, 2026-12-15: "build
+it of the code"; and the events between the kinds, shown by the user's choice, owner, 2026-12-16) and fails by a kind or
+an event leading back to itself — commit it with the change too; its names are literal, so the interface does not build
+while a kind has no word in `background-tasks` or an event none in `events` (`frontend/src/task/*-i18n.<language>.json`). The code is written so the
 flow can be read of it:
 - an event is an object of a class some `@EventListener` listens to, made where it is told;
 - a work is planned by `Tasks.plan` or run by `Tasks.run`, its `TaskKind` named in the method
@@ -311,7 +313,7 @@ where there is one (owner, 2026-11-19: "searchWeights -> ...?"): `fitSearchWeigh
 does not list fails as it is planned, and the interface words them by the typed translation — a word
 missing in any language fails the build of the interface (owner, 2026-11-19: "a missing translation
 must be caught as the interface is built"). A new kind or reason is added to the API and to the
-words of `task` together.
+words together: a kind's name to `background-tasks`, a reason to `task`; a new event the graph shows to `events`.
 
 **Nothing of the application starts a thread or a timer of its own: it asks `Background`** — the works of
 the queue begun when due, the jobs of the sites, the rounds done again and again, what one work does side by

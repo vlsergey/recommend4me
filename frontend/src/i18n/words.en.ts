@@ -1,4 +1,5 @@
 import author from "../author/author-i18n.en.json";
+import backgroundTasks from "../task/background-tasks-i18n.en.json";
 import capture from "../capture/capture-i18n.en.json";
 import correction from "../correction/correction-i18n.en.json";
 import duplicate from "../duplicate/duplicate-i18n.en.json";
@@ -22,6 +23,7 @@ import status from "../status/status-i18n.en.json";
 import suggestion from "../suggestion/suggestion-i18n.en.json";
 import tag from "../tag/tag-i18n.en.json";
 import tagtext from "../tagtext/tagtext-i18n.en.json";
+import events from "../task/events-i18n.en.json";
 import task from "../task/task-i18n.en.json";
 import universe from "../universe/universe-i18n.en.json";
 import common from "./common-i18n.en.json";
@@ -32,10 +34,12 @@ import common from "./common-i18n.en.json";
  */
 export default {
   author,
+  "background-tasks": backgroundTasks,
   capture,
   common,
   correction,
   duplicate,
+  events,
   facet,
   item,
   job,

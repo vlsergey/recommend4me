@@ -136,6 +136,7 @@ function PauseButton({ paused, className }: { paused: boolean; className?: strin
  */
 function RowLine({ row, running = false, paused = false }: { row: TaskRow; running?: boolean; paused?: boolean }) {
   const { t } = useTranslation("task");
+  const { t: named } = useTranslation("background-tasks");
   const planned = running ? undefined : row.planned;
   const of = [
     row.type && typeTitle(row.type),
@@ -156,7 +157,7 @@ function RowLine({ row, running = false, paused = false }: { row: TaskRow; runni
           {planned.priority === "asked" && <ZapIcon className="size-3.5" />} {t(`Priority.${planned.priority}`)}
         </span>
       )}
-      <span className="font-medium">{t(`What.${row.what}`)}</span>
+      <span className="font-medium">{named(row.what)}</span>
       {of.length > 0 && <span className="text-muted-foreground">{of.join(" · ")}</span>}
       {current && (
         // Of a task over the works, as of when its stage's values of every work of its scope are current: nearer to

@@ -1,4 +1,5 @@
 import author from "../author/author-i18n.ru.json";
+import backgroundTasks from "../task/background-tasks-i18n.ru.json";
 import capture from "../capture/capture-i18n.ru.json";
 import correction from "../correction/correction-i18n.ru.json";
 import duplicate from "../duplicate/duplicate-i18n.ru.json";
@@ -22,6 +23,7 @@ import status from "../status/status-i18n.ru.json";
 import suggestion from "../suggestion/suggestion-i18n.ru.json";
 import tag from "../tag/tag-i18n.ru.json";
 import tagtext from "../tagtext/tagtext-i18n.ru.json";
+import events from "../task/events-i18n.ru.json";
 import task from "../task/task-i18n.ru.json";
 import universe from "../universe/universe-i18n.ru.json";
 import common from "./common-i18n.ru.json";
@@ -29,10 +31,12 @@ import common from "./common-i18n.ru.json";
 /** The application's own words in Russian, every namespace (`resources.ts`): read only when the interface speaks it. */
 export default {
   author,
+  "background-tasks": backgroundTasks,
   capture,
   common,
   correction,
   duplicate,
+  events,
   facet,
   item,
   job,

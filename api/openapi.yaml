@@ -7280,7 +7280,7 @@ components:
     TaskKind:
       type: string
       description: >
-        What a work of the queue does: a key the interface words ("task:What.<kind>") - every kind listed, its
+        What a work of the queue does: a key the interface words ("background-tasks:<kind>") - every kind listed, its
         words checked as the interface is built
       enum:
           - analyseSiteItemPictures

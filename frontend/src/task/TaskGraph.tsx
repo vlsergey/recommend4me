@@ -7,13 +7,15 @@ import { RefreshableSection } from "@/components/Refreshable";
 import { typeIcon, typeTitle } from "@/contenttype/types";
 import { formatTime, formatTimeShort, number } from "@/i18n/format";
 import { sourceShort, sourceTitle } from "@/i18n/label";
+import { usePref } from "@/lib/usePref";
 import { cn } from "@/lib/utils";
 import { currentAsOf, expectedOf, linesOf, type RunLine, rowsByKind, stateOf } from "./kindRuns";
 import { span, TASKS_READING } from "./TaskQueue";
-import graph from "./task-graph.json";
-import { type Cell, layOut } from "./taskGraphLayout";
+import { graph } from "./task-graph";
+import { type Cell, type GraphLayout, layOut } from "./taskGraphLayout";
 
 type Kind = TaskRow["what"];
+type EventName = (typeof graph.events)[number];
 type Translate = TFunction<"task">;
 
 /**
@@ -36,11 +38,19 @@ const BOX = 0.88;
  */
 const LINE_ROOM = 7;
 
-/** The graph of the kinds laid out: of the file the code made (TaskGraphTest), the same for every reading. */
-const LAYOUT = layOut(graph.kinds, graph.leadsTo);
+/** The room of a box's name, in characters: a box is no narrower, whatever its lines. */
+const NAME_ROOM = 22;
 
-/** The height of a box of [lines] lines. */
-const boxHeight = (lines: number) => FRAME + NAME + LINE * Math.max(1, lines);
+/**
+ * The graph laid out, of the file the code made (TaskGraphTest), the same for every reading: of the kinds alone, what
+ * each leads to through any events; or with the events between them.
+ */
+const KINDS = layOut(graph.kinds, graph.leadsTo);
+const WITH_EVENTS = layOut([...graph.kinds, ...graph.events], graph.flow);
+const EVENTS = new Set<string>(graph.events);
+
+/** The height of a box of [lines] lines; of its name alone, with no statistics shown or of an event. */
+const boxHeight = (lines: number | undefined) => FRAME + NAME + (lines === undefined ? 0 : LINE * Math.max(1, lines));
 
 /**
  * THE KINDS OF THE COMPUTATIONS AND WHAT LEADS TO WHAT (owner, 2026-12-15): a box of every kind — its name, cut to the
@@ -52,6 +62,8 @@ const boxHeight = (lines: number) => FRAME + NAME + LINE * Math.max(1, lines);
  */
 export function TaskGraph() {
   const { t } = useTranslation("task");
+  const [stats, setStats] = usePref("tasks.graph.stats", true);
+  const [events, setEvents] = usePref("tasks.graph.events", false);
   return (
     <RefreshableSection
       id="tasks"
@@ -61,32 +73,52 @@ export function TaskGraph() {
           <WorkflowIcon className="size-4" /> {t("TaskGraph.title")}
         </>
       }
+      actions={() => (
+        <span className="flex items-center gap-3 text-xs font-normal">
+          <Toggle on={stats} set={setStats} word={t("TaskGraph.stats")} hint={t("TaskGraph.stats.hint")} />
+          <Toggle on={events} set={setEvents} word={t("TaskGraph.events")} hint={t("TaskGraph.events.hint")} />
+        </span>
+      )}
       hint={t("TaskGraph.hint")}
     >
-      {(queue) => <KindsGraph queue={queue.data} />}
+      {(queue) => <KindsGraph queue={queue.data} stats={stats} events={events} />}
     </RefreshableSection>
   );
 }
 
-/** The boxes of the kinds as the queue read tells them, and the arrows between them; the kinds of no arrow apart. */
-function KindsGraph({ queue }: { queue?: Queue }) {
+/** A switch of what the graph shows, kept in the browser. */
+function Toggle({ on, set, word, hint }: { on: boolean; set: (on: boolean) => void; word: string; hint: string }) {
+  return (
+    <label className="flex items-center gap-1" title={hint}>
+      <input type="checkbox" checked={on} onChange={() => set(!on)} className="size-3.5" />
+      {word}
+    </label>
+  );
+}
+
+/**
+ * The boxes of the kinds as the queue read tells them — their lines of the rows, with [stats] — and the arrows between
+ * them, with the [events] between them as boxes of their own; the kinds of no arrow apart.
+ */
+function KindsGraph({ queue, stats, events }: { queue?: Queue; stats: boolean; events: boolean }) {
   const { t } = useTranslation("task");
+  const layout = events ? WITH_EVENTS : KINDS;
   const rows = rowsByKind(queue?.rows ?? []);
-  const lines = new Map(graph.kinds.map((k) => [k, linesOf(rows.get(k) ?? [], (r) => told(r, t))]));
-  const heights = rowHeights(lines);
+  const lines = new Map<string, RunLine[] | undefined>(graph.kinds.map((k) => [k, stats ? linesOf(rows.get(k) ?? [], (r) => told(r, t)) : undefined]));
+  const heights = rowHeights(layout, lines);
   const tops = heights.map((_, i) => heights.slice(0, i).reduce((s, h) => s + h, 0));
   const total = heights.reduce((s, h) => s + h, 0);
   const middle = (c: Cell) => tops[c.row] + heights[c.row] / 2;
-  const columns: CSSProperties = { gridTemplateColumns: `repeat(${LAYOUT.layers}, minmax(0, 1fr))` };
+  const columns: CSSProperties = { gridTemplateColumns: `repeat(${layout.layers}, minmax(0, 1fr))` };
   // Every column as wide as the longest line of any box needs, the graph scrolled sideways where the page is narrower
-  const widest = Math.max(0, ...[...lines.values()].flat().map((l) => lineChars(l, t)));
-  const width = `${Math.ceil((LAYOUT.layers * widest) / BOX)}ch`;
+  const widest = Math.max(NAME_ROOM, ...[...lines.values()].flatMap((l) => l ?? []).map((l) => lineChars(l, t)));
+  const width = `${Math.ceil((layout.layers * widest) / BOX)}ch`;
   return (
     <div className="overflow-x-auto">
       <div className="flex flex-col gap-2 text-xs" style={{ minWidth: width }}>
         <div className="relative" style={{ height: total }}>
-          <svg aria-hidden className="absolute inset-0 size-full text-muted-foreground/50" viewBox={`0 0 ${LAYOUT.layers * 100} ${total}`} preserveAspectRatio="none">
-            {LAYOUT.routes.map((r) => (
+          <svg aria-hidden className="absolute inset-0 size-full text-muted-foreground/50" viewBox={`0 0 ${layout.layers * 100} ${total}`} preserveAspectRatio="none">
+            {layout.routes.map((r) => (
               <g key={`${r.from}>${r.to}`}>
                 <path d={wayOf(r.cells, middle)} fill="none" stroke="currentColor" strokeWidth={1.25} vectorEffect="non-scaling-stroke" />
                 <path d={headOf(r.cells[r.cells.length - 1], middle)} fill="currentColor" />
@@ -94,17 +126,21 @@ function KindsGraph({ queue }: { queue?: Queue }) {
             ))}
           </svg>
           <div className="relative grid h-full" style={{ ...columns, gridTemplateRows: heights.map((h) => `${h}px`).join(" ") }}>
-            {[...LAYOUT.placed].map(([kind, cell]) => (
-              <KindBox key={kind} kind={kind as Kind} lines={lines.get(kind) ?? []} style={{ gridColumn: cell.layer + 1, gridRow: cell.row + 1 }} />
-            ))}
+            {[...layout.placed].map(([id, cell]) =>
+              EVENTS.has(id) ? (
+                <EventBox key={id} event={id as EventName} style={{ gridColumn: cell.layer + 1, gridRow: cell.row + 1 }} />
+              ) : (
+                <KindBox key={id} kind={id as Kind} lines={lines.get(id)} style={{ gridColumn: cell.layer + 1, gridRow: cell.row + 1 }} />
+              ),
+            )}
           </div>
         </div>
-        {LAYOUT.alone.length > 0 && (
+        {layout.alone.length > 0 && (
           <>
             <h3 className="text-sm text-muted-foreground">{t("TaskGraph.alone")}</h3>
             <div className="grid items-start" style={{ ...columns, rowGap: GAP }}>
-              {LAYOUT.alone.map((kind) => (
-                <KindBox key={kind} kind={kind as Kind} lines={lines.get(kind) ?? []} />
+              {layout.alone.map((kind) => (
+                <KindBox key={kind} kind={kind as Kind} lines={lines.get(kind)} />
               ))}
             </div>
           </>
@@ -121,51 +157,88 @@ function lineChars(line: RunLine, t: Translate): number {
   return site + textOf(line.row, t).length + (current ? formatTimeShort(current).length : 0) + LINE_ROOM;
 }
 
-/** Of every row of the graph, its height: of its highest box and the room after it. */
-function rowHeights(lines: Map<string, RunLine[]>): number[] {
-  const heights = Array.from({ length: LAYOUT.rows }, () => boxHeight(1) + GAP);
-  for (const [kind, cell] of LAYOUT.placed) {
-    heights[cell.row] = Math.max(heights[cell.row], boxHeight(linesCount(lines.get(kind) ?? [])) + GAP);
-  }
+/** Of every row of the graph [layout], its height: of its highest box and the room after it. */
+function rowHeights(layout: GraphLayout, lines: Map<string, RunLine[] | undefined>): number[] {
+  const heights = Array.from({ length: layout.rows }, () => boxHeight(undefined) + GAP);
+  for (const [id, cell] of layout.placed) heights[cell.row] = Math.max(heights[cell.row], boxHeight(lines.get(id)?.length) + GAP);
   return heights;
 }
 
-/** The lines of text a box's runs take: one a run. */
-function linesCount(lines: RunLine[]): number {
-  return lines.length;
-}
-
-/** A kind's box: its name cut to two lines, a line of every run — every word whole in its hint. */
-function KindBox({ kind, lines, style }: { kind: Kind; lines: RunLine[]; style?: CSSProperties }) {
+/** A kind's box: its name cut to two lines, a line of every run, if shown — every word whole in its hint. */
+function KindBox({ kind, lines, style }: { kind: Kind; lines?: RunLine[]; style?: CSSProperties }) {
   const { t } = useTranslation("task");
-  const name = t(`What.${kind}`);
-  const states = lines.map((l) => stateOf(l.row));
+  const { t: named } = useTranslation("background-tasks");
+  const name = named(kind);
+  const states = (lines ?? []).map((l) => stateOf(l.row));
   const state = states.includes("RUNNING") ? "RUNNING" : states.includes("WAITING") ? "WAITING" : "DONE";
   // Every kind it may start, the arrows a longer way gives too among them
-  const leads = (graph.leadsTo as Record<string, string[]>)[kind] ?? [];
+  const leads = (graph.leadsTo as Readonly<Record<string, readonly string[]>>)[kind] ?? [];
   const hint = [
     name,
-    ...lines.map((l) => hintOf(l, t)),
-    leads.length > 0 && t("TaskGraph.leadsTo", { kinds: leads.map((k) => t(`What.${k as Kind}`)).join(", ") }),
+    ...(lines ?? []).map((l) => hintOf(l, t)),
+    leads.length > 0 && t("TaskGraph.leadsTo", { kinds: leads.map((k) => named(k as Kind)).join(", ") }),
   ]
     .filter(Boolean)
     .join("\n");
   return (
     <div
       title={hint}
-      style={{ ...style, height: boxHeight(linesCount(lines)) }}
+      style={{ ...style, height: boxHeight(lines?.length) }}
       className={cn(
         "flex w-[88%] flex-col self-center justify-self-center overflow-hidden rounded-md border bg-card px-1.5 py-1.5 leading-4",
         { RUNNING: "border-yes", WAITING: "border-maybe", DONE: "" }[state],
       )}
     >
       <span className="line-clamp-2 h-8 shrink-0 font-medium break-words hyphens-auto">{name}</span>
-      {lines.length === 0 && <CheckIcon className="size-3 text-muted-foreground" />}
-      {lines.map((l) => (
+      {lines?.length === 0 && <CheckIcon className="size-3 text-muted-foreground" />}
+      {lines?.map((l) => (
         <RunLines key={`${l.type}|${l.source}`} line={l} />
       ))}
     </div>
   );
+}
+
+/**
+ * An event's box, told apart from the kinds' (owner, 2026-12-16): round, its frame dashed, its name slanted; the kinds
+ * it leads to, through other events, in its hint.
+ */
+function EventBox({ event, style }: { event: EventName; style?: CSSProperties }) {
+  const { t } = useTranslation("task");
+  const { t: named } = useTranslation("background-tasks");
+  const { t: told } = useTranslation("events");
+  const leads = kindsAfter(event);
+  const hint = [
+    told(event),
+    t("TaskGraph.event", { name: event }),
+    leads.length > 0 && t("TaskGraph.leadsTo", { kinds: leads.map((k) => named(k as Kind)).join(", ") }),
+  ]
+    .filter(Boolean)
+    .join("\n");
+  return (
+    <div
+      title={hint}
+      style={{ ...style, height: boxHeight(undefined) }}
+      className="flex w-[88%] items-center self-center justify-self-center overflow-hidden rounded-full border border-dashed border-muted-foreground/60 bg-muted/40 px-3 py-1.5 leading-4 text-muted-foreground italic"
+    >
+      <span className="line-clamp-2 break-words hyphens-auto">{told(event)}</span>
+    </div>
+  );
+}
+
+/** The kinds an event leads to, through other events. */
+function kindsAfter(event: string): string[] {
+  const flow = graph.flow as Readonly<Record<string, readonly string[]>>;
+  const kinds = new Set<string>();
+  const seen = new Set<string>();
+  const next = [...(flow[event] ?? [])];
+  while (next.length > 0) {
+    const n = next.shift() as string;
+    if (seen.has(n)) continue;
+    seen.add(n);
+    if (EVENTS.has(n)) next.push(...(flow[n] ?? []));
+    else kinds.add(n);
+  }
+  return [...kinds].sort();
 }
 
 /** The line of a run: the type's mark, the site's short name where told, the state and its time, the time of being current. */
