@@ -3,14 +3,15 @@ Feature: A site's fandom no work has any more let go
   A site's fandom no work of its site has any more goes with its universe when the two are one to one, alone when the
   universe has a fandom of the same site of the same name that works have; one of a universe with another site's
   fandom stays, and so does one of a universe the user said anything of, one a tag is of and one an AI agent knows facts
-  of — let go in the background after the works are written. A fandom of works is moved by the user at once; one of no work is refused.
+  of or keeps a note of — let go in the background after the works are written. A fandom of works is moved by the user at once; one of no work is refused.
 
   Scenario: A fandom no work has goes with its universe of it alone, never one of others or of the user's word
-    # A tag made of a universe; a universe an agent knows of
+    # A tag made of a universe; a universe an agent knows of; one it keeps a note of
     Given the extension sends the works of "site":
       | work | tags  | fandoms             |
       | uf7  | uftag | uf-tagged:Tempor    |
       | uf8  |       | uf-known:Incididunt |
+      | uf12 |       | uf-noted:Labore     |
     And the background has run
     And the user sorts the tags of "site":
       | tag   | universe                 |
@@ -18,6 +19,9 @@ Feature: A site's fandom no work has any more let go
     And an agent knows of the universe "fandom uf-known of site":
       | group        | name           | ordinal | when |
       | canon-events | The first rain | 1       |      |
+    And an agent notes of the dictionary of "site":
+      | universe                | text                       |
+      | fandom uf-noted of site | A town where it always rains |
     And the extension sends the works of "site":
       | work | fandoms                  |
       | uf1  | uf-alone:Lorem Ipsum     |
@@ -41,6 +45,7 @@ Feature: A site's fandom no work has any more let go
       | uf6  | uf-other:Consectetur |
       | uf7  | uf-other:Consectetur |
       | uf8  | uf-other:Consectetur |
+      | uf12 | uf-other:Consectetur |
     # A work's fandom given another key of the same name: of the same universe, the old key's twin
     And the extension sends the works of "site":
       | work | fandoms              |
@@ -57,10 +62,11 @@ Feature: A site's fandom no work has any more let go
       | uf-named        | Named    |
       | uf-tagged       | Tagged   |
       | uf-known        | Known    |
+      | uf-noted        | Noted    |
     When the background has run
     # Two keys of one name of no works, the universe's only: one fandom, gone with it. The twin of no works gone alone,
     # the universe staying with the key the work has. Of a universe with a fandom of another name, and of one the user
-    # named, of one a tag is of, of one an agent knows of: they stay
+    # named, of one a tag is of, of one an agent knows of or keeps a note of: they stay
     Then the fandoms of "site" are of the universes:
       | fandom          | universe     |
       | uf-alone        | none         |
@@ -72,6 +78,7 @@ Feature: A site's fandom no work has any more let go
       | uf-named        | Named        |
       | uf-tagged       | Tagged       |
       | uf-known        | Known        |
+      | uf-noted        | Noted        |
       | uf-other        | Other        |
     And the universe "Alone" shows:
       | fact   | value |
