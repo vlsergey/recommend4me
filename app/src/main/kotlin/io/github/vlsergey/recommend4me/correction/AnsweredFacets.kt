@@ -50,13 +50,14 @@ object AnsweredFacets {
                     own.map {
                         ValueAnswer(
                             it.key.text,
+                            it.key.ref,
                             it.added,
                             names[it.key] ?: it.name,
                             it.saidBy,
                             shownMarks.of(f, it.key.text),
                         )
                     },
-                implied = implied.map { NamedValue(it.text, names[it] ?: it.text, store.nameKey(f, it)) },
+                implied = implied.map { NamedValue(it.text, it.ref, names[it] ?: it.text, store.nameKey(f, it)) },
                 hidden = ((rejected + out) - answered).map { it.text },
             )
         }

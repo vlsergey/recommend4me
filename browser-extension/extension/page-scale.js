@@ -7,7 +7,7 @@
   window.__recommend4mePage = window.__recommend4mePage || {};
   const r4m = window.__recommend4mePage;
   if (r4m.started) return;
-  const { nameOf, el, ownButton, withFailures, about, shownValue, answeredShown, unansweredShown, correct, uncorrect, percent } = r4m;
+  const { nameOf, el, ownButton, withFailures, about, answeredShown, unansweredShown, correct, uncorrect, percent } = r4m;
 
   /**
    * A FACET WHOSE VALUES ARE A SCALE — the age rating — as the scale: every step in its order, the
@@ -37,7 +37,7 @@
       abouts.push(on);
       const step = el("r4m-step");
       const b = chosen && mine
-        ? ownButton(name, t("scale.takeBack"), () => uncorrect(item, facet.facet, s.key), "r4m-button r4m-chosen", unansweredShown(facet.facet, s.key), on)
+        ? ownButton(name, t("scale.takeBack"), () => uncorrect(item, facet.facet, s.key), "r4m-button r4m-chosen", unansweredShown(), on)
         : ownButton(name, t(s.allowed ? "scale.choose" : "scale.chooseAgainstSite", { name }), () => correct(item, facet.facet, { key: s.key }, true),
           `r4m-button${chosen ? " r4m-chosen" : s.allowed ? "" : " r4m-disallowed"}`, chosenShown(facet.facet, s), on);
       b.setAttribute("aria-pressed", String(chosen));
@@ -61,8 +61,9 @@
     return (item, answer) => {
       const f = (item.facets || []).find((x) => x.facet === facet);
       if (f) f.values = (f.values || []).filter((v) => !(v.corrected === "ADDED" && v.key !== step.key)).map((v) => (v.key !== step.key && v.corrected === "CONFIRMED" ? { ...v, corrected: null } : v));
-      answeredShown(facet, step, true)(item, answer);
-      shownValue(item, facet, step.key, step.name, step.nameKey).offered = false;
+      answeredShown(step)(item, answer);
+      const chosen = f && (f.values || []).find((v) => v.key === step.key);
+      if (chosen) chosen.offered = false;
     };
   }
 

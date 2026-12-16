@@ -8,7 +8,7 @@
   window.__recommend4mePage = window.__recommend4mePage || {};
   const r4m = window.__recommend4mePage;
   if (r4m.started) return;
-  const { api, enc, nameOf, el, keyOf, act, about, answeredShown, correct, answerTag, answerUniverse, answerCharacter, answerPairing, percent, mentionsText, UNIVERSE } =
+  const { api, enc, nameOf, el, keyOf, act, about, answeredShown, answerValue, correct, answerTag, answerCharacter, percent, mentionsText } =
     r4m;
 
   /** The facets that say which values a work may have — its universes, their characters, the pairs of them — hinted by its candidates. */
@@ -22,9 +22,6 @@
 
   /** The original characters, the normalized characters 1 and 2: many persons, of either facet of characters at once. */
   const ORIGINAL_CHARACTERS = ["1", "2"];
-
-  /** The facet of the pairings of the characters. */
-  const PAIRINGS = "pairings";
 
   /**
    * The facets whose values are entries of the dictionary alone — a universe of the catalogue, a
@@ -85,46 +82,45 @@
     const ofTags = (item.facets || []).some((f) => f.facet === facet && f.tags);
 
     /**
-     * Every hint known: { name — as shown, names? — every one it goes by, key, tag? — of a tag, its number, nameKey?, description?, note }; and those the typing leaves, drawn
-     * up to [drawn], the one gone to by the keys [active].
+     * Every hint known: its name as shown, every one it goes by, its key, what names it in an answer, of the
+     * application's own the key of its name, what tells it apart, a tag's group; and those the typing leaves, drawn up
+     * to [drawn], the one gone to by the keys [active].
+     *
+     * @typedef {{ name: string; names?: string[]; key: string; ref: FoundValueRef; nameKey?: string; description?: string; note?: string; sort?: { group?: Api["TagGroupKey"]; tagUniverses?: string[] } }} Hint
+     * @type {Hint[]}
      */
     let hints = [];
+    /** @type {Hint[]} */
     let shown = [];
     let drawn = 0;
     let active = -1;
 
     /**
-     * Adds a value: a hint by its key — a tag by its number ([tag]), a universe by its ([universe]), a character by its
-     * ([character]), a pairing by its two characters' ([pairing]) —, a name typed ([key] none) by its name; a hint of
-     * an entry of a catalogue ([entry]) by it — the tag made of it, shown by the key the answer tells. A tag found is
+     * Adds a value: a hint ([h]) by what names it ([ref]) — a tag, a universe, a character, a pairing by their numbers,
+     * an entry of a catalogue by it (the tag made of it, shown by the key the answer tells), a word —, else the [name]
+     * typed: a tag, a character by its name (found, else made), a value of any other field by its word. A tag found is
      * shown in its group ([sort]: its group and universe) once kept.
+     *
+     * @param {string} name
+     * @param {Hint | undefined} h
      */
-    function add(name, key, nameKey, entry, sort, { tag, universe, character, pairing } = {}) {
+    function add(name, h) {
       if (!name) return;
       form.r4mStale();
-      if (entry) {
-        let made = null;
-        act(
-          async () => {
-            made = await answerTag(item, { entry }, true);
-            return made;
-          },
-          (shownItem, answer) => answeredShown(facet, { key: made.key, name: made.name || name, nameKey, offered: true }, true)(shownItem, answer),
-          about(facet, key),
-        );
-        return;
-      }
-      const numbered = (n, of) => (n !== undefined && n !== null ? of : { name });
-      const given = ofTags
-        ? () => answerTag(item, numbered(tag, { tag }), true)
-        : facet === UNIVERSE
-          ? () => answerUniverse(item, numbered(universe, { universe }), true)
+      const key = h ? h.key : name;
+      const given = h
+        ? () => answerValue(item, facet, h.ref, true)
+        : ofTags
+          ? () => answerTag(item, { name }, true)
           : OTHER_CHARACTERS[facet]
-            ? () => answerCharacter(item, facet, numbered(character, { character }), true)
-            : facet === PAIRINGS
-              ? () => answerPairing(item, pairing, true)
-              : () => correct(item, facet, key ? { key } : { name }, true);
-      act(given, answeredShown(facet, { key: key || name, name, nameKey, ...sort, offered: true }, true), about(facet, key || name));
+            ? () => answerCharacter(item, facet, { name }, true)
+            : () => correct(item, facet, { name }, true);
+      // Of an entry, the tag made of it named by the answer
+      act(
+        given,
+        (shownItem, answer) => answeredShown({ key: answer.key || key, name: answer.name || name, nameKey: h?.nameKey, ...h?.sort, offered: true })(shownItem, answer),
+        about(facet, key),
+      );
     }
 
     function close() {
@@ -155,7 +151,7 @@
       r.addEventListener("click", () => {
         close();
         input.value = "";
-        add(h.name, h.key, h.nameKey, h.entry, h.sort, h);
+        add(h.name, h);
       });
       return r;
     }
@@ -218,10 +214,7 @@
                 // Every name a character goes by, and how else they are spelled ("Наруто Узумаки" of "Наруто Удзумаки"): found by any of them
                 names: [...(c.names || []), ...(c.spellings || [])],
                 key: c.key,
-                tag: c.tag,
-                universe: c.universe,
-                character: c.character,
-                pairing: c.pairing,
+                ref: c.ref,
                 nameKey: c.nameKey,
                 description: c.description,
                 note: [c.chance !== undefined && c.chance !== null ? percent(c.chance) : "", mentionsText(c.mentions)].filter(Boolean).join(" · "),
@@ -239,7 +232,7 @@
                   .forEach((v) => {
                     const hint = known.get(v.key);
                     if (hint) hint.note = [hint.note, moving].filter(Boolean).join(" · ");
-                    else hints.push({ name: nameOf(v), names: [nameOf(v)], key: v.key, character: v.character, nameKey: v.nameKey, description: v.description, note: moving });
+                    else hints.push({ name: nameOf(v), names: [nameOf(v)], key: v.key, ref: v.ref, nameKey: v.nameKey, description: v.description, note: moving });
                   });
               }
             },
@@ -279,15 +272,12 @@
             hints = values.map((v) => ({
               name: nameOf(v),
               key: v.key,
-              tag: v.tag,
-              universe: v.universe,
-              character: v.character,
-              pairing: v.pairing,
+              ref: v.ref,
               nameKey: v.nameKey,
-              note: v.entry
-                ? [t("facet.newTag"), v.entry.description].filter(Boolean).join(" · ")
-                : [t("facet.works", { count: v.items }), r4m.otherUniverse(item, v)].filter(Boolean).join(" · "),
-              entry: v.entry && { catalogue: v.entry.catalogue, entry: v.entry.entry },
+              note:
+                v.ref.kind === "entry"
+                  ? [t("facet.newTag"), v.ref.entry.description].filter(Boolean).join(" · ")
+                  : [t("facet.works", { count: v.items }), r4m.otherUniverse(item, v)].filter(Boolean).join(" · "),
               sort: { group: v.group, tagUniverses: (v.tagUniverses || []).map((u) => u.value) },
             }));
             narrow();
@@ -329,8 +319,7 @@
       }
       close();
       input.value = "";
-      if (h) add(h.name, h.key, h.nameKey, h.entry, h.sort, h);
-      else add(typed, null);
+      add(h ? h.name : typed, h);
     });
     // Said under the field, not in a title: a finger sees no title
     const note = el("r4m-add-note", null, t("facet.chooseHint"));
@@ -372,7 +361,7 @@
    */
   function keepFieldsThrough(draw) {
     const active = document.activeElement;
-    const focused = active?.closest?.("form.r4m-add") ? active : null;
+    const focused = active instanceof HTMLInputElement && active.closest("form.r4m-add") ? active : null;
     const caret = focused ? [focused.selectionStart, focused.selectionEnd] : null;
     draw();
     addFields.forEach((form, id) => {

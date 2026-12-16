@@ -16,24 +16,6 @@
 
   // --- What a change looks like before the application answers ---
 
-  /** The value [key] of the [facet] as shown, put there if it is not yet; [nameKey] — of a value of the application's own. */
-  function shownValue(item, facet, key, name, nameKey) {
-    item.facets = item.facets || [];
-    let f = item.facets.find((x) => x.facet === facet);
-    if (!f) {
-      const suggested = (item.suggestions || []).find((x) => x.facet === facet);
-      f = { facet, labelKey: suggested?.labelKey, values: [] };
-      item.facets.push(f);
-    }
-    f.values = f.values || [];
-    let v = f.values.find((x) => x.key === key);
-    if (!v) {
-      v = { key, name: name || key, nameKey, offered: true };
-      f.values.push(v);
-    }
-    return v;
-  }
-
   /** Given by the site, the model or a draft before any answer: confirmed by a yes, not added. */
   const given = (v) => (!v.corrected && !v.offered && !v.implied) || v.likely === true || !!v.draftedFrom;
 
@@ -47,6 +29,10 @@
    * has by a tag under it the user confirmed is marked so — not one the work has of itself — and
    * shown if it was not. [named] — the name of the value answered on, as the page shows it. Answered,
    * a suggestion is no longer one.
+   *
+   * @param {Api["PageItem"]} item
+   * @param {Api["AnsweredFacet"][]} answered
+   * @param {{ key: string; name?: string; nameKey?: string; group?: Api["TagGroupKey"]; tagUniverses?: string[] }} [named]
    */
   function facetsShown(item, answered, named) {
     answered.forEach((a) => {
@@ -78,6 +64,7 @@
         // Of a tag, in the group it stood in as it was answered on
         f.values.push({
           key: x.key,
+          ref: x.ref,
           name: name?.name || x.name || x.key,
           nameKey: name?.nameKey,
           group: name?.group,
@@ -88,7 +75,7 @@
         });
       });
       a.implied.filter((x) => !known.has(x.key) && !answers.has(x.key)).forEach((x) => {
-        f.values.push({ key: x.key, name: x.name, nameKey: x.nameKey, implied: true, impliedByAnswer: true });
+        f.values.push({ key: x.key, ref: x.ref, name: x.name, nameKey: x.nameKey, implied: true, impliedByAnswer: true });
       });
       const s = (item.suggestions || []).find((x) => x.facet === a.facet);
       if (s) s.suggested = (s.suggested || []).filter((x) => !answers.has(x.key));
@@ -100,38 +87,13 @@
 
   /**
    * The user's word on a value as shown once kept: by what the application says the answers make
-   * of the facets it touched ([facetsShown]). A suggestion answered on is no longer a suggestion.
+   * of the facets it touched ([facetsShown]) — every answer tells them. [named] — the value as the
+   * page shows it. A suggestion answered on is no longer a suggestion.
    */
-  function answeredShown(facet, value, added) {
-    return (item, answer) => {
-      const answered = answeredOf(answer);
-      if (answered) {
-        facetsShown(item, answered, value);
-        return;
-      }
-      // Of no word of the application on the facets: the answer alone
-      const s = (item.suggestions || []).find((x) => x.facet === facet);
-      if (s) s.suggested = (s.suggested || []).filter((x) => x.key !== value.key);
-      const v = shownValue(item, facet, value.key, value.name, value.nameKey);
-      v.corrected = added ? (given(v) ? "CONFIRMED" : "ADDED") : "REMOVED";
-    };
-  }
+  const answeredShown = (named) => (item, answer) => facetsShown(item, answeredOf(answer), named);
 
   /** The user's word on a value taken back, as shown once kept: by what the application says the answers make of the facets. */
-  function unansweredShown(facet, key) {
-    return (item, answer) => {
-      const answered = answeredOf(answer);
-      if (answered) {
-        facetsShown(item, answered);
-        return;
-      }
-      const f = (item.facets || []).find((x) => x.facet === facet);
-      const v = f && (f.values || []).find((x) => x.key === key);
-      if (!v) return;
-      if (v.corrected === "ADDED" && !given(v)) f.values = f.values.filter((x) => x !== v);
-      else v.corrected = null;
-    };
-  }
+  const unansweredShown = () => (item, answer) => facetsShown(item, answeredOf(answer));
 
   const about = (facet, key) => `${facet}|${key}`;
 
@@ -195,32 +157,73 @@
   }
 
   /** The answer on a pairing of the work, of its two characters by their numbers, taken back. */
-  function takeBackPairing(item, [a, b]) {
+  function takeBackPairing(item, pairing) {
+    const [a, b] = pairing;
     const s = item.summary;
     return api("DELETE", `/api/items/${enc(s.source)}/${enc(s.item)}/corrections/pairings?a=${enc(a)}&b=${enc(b)}`);
   }
 
-  const isNumber = (n) => n !== undefined && n !== null;
-
   /**
-   * The answer on a value shown [v] given: a tag, a universe, a character, a pairing — a value with its numbers — by
-   * their numbers, any other by its key.
+   * The work has the value [ref] names ([added]) or has it not: answered on the one way its kind is, as the application
+   * gives it with every value (ValueRef) — a tag, a universe, a character, a pairing by their numbers, an entry of a
+   * catalogue by it (the tag made of it), a value of any other field by its word. Never chosen by which numbers a value
+   * happens to carry.
+   *
+   * @param {string} facet
+   * @param {FoundValueRef} ref
+   * @param {boolean} added
    */
-  function answerValue(item, facet, v, added) {
-    if (isNumber(v.tag)) return answerTag(item, { tag: v.tag }, added);
-    if (isNumber(v.universe)) return answerUniverse(item, { universe: v.universe }, added);
-    if (isNumber(v.character)) return answerCharacter(item, facet, { character: v.character }, added);
-    if (isNumber(v.pairing)) return answerPairing(item, v.pairing, added);
-    return correct(item, facet, { key: v.key }, added);
+  function answerValue(item, facet, ref, added) {
+    switch (ref.kind) {
+      case "tag":
+        return answerTag(item, { tag: ref.tag }, added);
+      case "entry":
+        return answerTag(item, { entry: ref.entry }, added);
+      case "universe":
+        return answerUniverse(item, { universe: ref.universe }, added);
+      case "character":
+        return answerCharacter(item, facet, { character: ref.character }, added);
+      case "pairing":
+        return answerPairing(item, ref.pairing, added);
+      case "word":
+        return correct(item, facet, { key: ref.key }, added);
+      default:
+        return unknownKind(ref);
+    }
   }
 
-  /** The answer on a value shown [v] taken back: a tag, a universe, a character, a pairing by their numbers, any other by its key. */
-  function unanswerValue(item, facet, v) {
-    if (isNumber(v.tag)) return takeBackTag(item, v.tag);
-    if (isNumber(v.universe)) return takeBackUniverse(item, v.universe);
-    if (isNumber(v.character)) return takeBackCharacter(item, facet, v.character);
-    if (isNumber(v.pairing)) return takeBackPairing(item, v.pairing);
-    return uncorrect(item, facet, v.key);
+  /**
+   * The answer on the value [ref] names taken back, the one way its kind is.
+   *
+   * @param {string} facet
+   * @param {ValueRef} ref
+   */
+  function unanswerValue(item, facet, ref) {
+    switch (ref.kind) {
+      case "tag":
+        return takeBackTag(item, ref.tag);
+      case "universe":
+        return takeBackUniverse(item, ref.universe);
+      case "character":
+        return takeBackCharacter(item, facet, ref.character);
+      case "pairing":
+        return takeBackPairing(item, ref.pairing);
+      case "word":
+        return uncorrect(item, facet, ref.key);
+      default:
+        return unknownKind(ref);
+    }
+  }
+
+  /**
+   * A kind of a value no answer is chosen for: never, by the type — a kind the API adds fails the check of the types
+   * till its answer is written (frontend/tsconfig.extension.json).
+   *
+   * @param {never} ref
+   * @returns {never}
+   */
+  function unknownKind(ref) {
+    throw new Error(`No answer on a value named so: ${JSON.stringify(ref)}`);
   }
 
   function percent(chance) {
@@ -239,16 +242,16 @@
     const on = about(facet, v.key);
     if (v.corrected && v.saidBy) {
       out.push(Object.assign(el("r4m-chance", null, t("value.agent")), { title: t("value.byAgent", { agent: v.saidBy }) }));
-      out.push(ownButton("✓", t("value.yes"), () => answerValue(item, facet, v, true), "r4m-yes", answeredShown(facet, v, true), on));
-      out.push(ownButton("✕", t("value.no"), () => answerValue(item, facet, v, false), "r4m-no", answeredShown(facet, v, false), on));
+      out.push(ownButton("✓", t("value.yes"), () => answerValue(item, facet, v.ref, true), "r4m-yes", answeredShown(v), on));
+      out.push(ownButton("✕", t("value.no"), () => answerValue(item, facet, v.ref, false), "r4m-no", answeredShown(v), on));
       return out;
     }
     if (v.corrected === "REMOVED") {
-      out.push(ownButton("↺", t("value.restore"), () => unanswerValue(item, facet, v), "r4m-yes", unansweredShown(facet, v.key), on));
+      out.push(ownButton("↺", t("value.restore"), () => unanswerValue(item, facet, v.ref), "r4m-yes", unansweredShown(), on));
       return out;
     }
     if (v.corrected === "ADDED" || v.corrected === "CONFIRMED") {
-      out.push(ownButton("✕", t(v.corrected === "ADDED" ? "value.removeAdded" : "value.unanswer"), () => unanswerValue(item, facet, v), "r4m-undo", unansweredShown(facet, v.key), on));
+      out.push(ownButton("✕", t(v.corrected === "ADDED" ? "value.removeAdded" : "value.unanswer"), () => unanswerValue(item, facet, v.ref), "r4m-undo", unansweredShown(), on));
       return out;
     }
     if (v.implied) {
@@ -259,8 +262,8 @@
       if (v.draftedFrom) out.push(draftedMark(v, facet));
       if (v.impliedByAnswer) return out;
     } else out.push(...marksOf(v, facet));
-    out.push(ownButton("✓", t("value.yes"), () => answerValue(item, facet, v, true), "r4m-yes", answeredShown(facet, v, true), on));
-    out.push(ownButton("✕", t("value.no"), () => answerValue(item, facet, v, false), "r4m-no", answeredShown(facet, v, false), on));
+    out.push(ownButton("✓", t("value.yes"), () => answerValue(item, facet, v.ref, true), "r4m-yes", answeredShown(v), on));
+    out.push(ownButton("✕", t("value.no"), () => answerValue(item, facet, v.ref, false), "r4m-no", answeredShown(v), on));
     return out;
   }
 
@@ -413,15 +416,14 @@
     const on = about(facet, v.key);
     // Answered, it stops being a suggestion: shown as the work's value the user added or rejected
     const offered = { key: v.key, name: v.name, nameKey: v.nameKey, group: v.group, tagUniverses: v.tagUniverses, offered: true };
-    chip.appendChild(ownButton("✓", t("value.yes"), () => answerValue(item, facet, v, true), "r4m-yes", answeredShown(facet, offered, true), on));
-    chip.appendChild(ownButton("✕", t("value.no"), () => answerValue(item, facet, v, false), "r4m-no", answeredShown(facet, offered, false), on));
+    chip.appendChild(ownButton("✓", t("value.yes"), () => answerValue(item, facet, v.ref, true), "r4m-yes", answeredShown(offered), on));
+    chip.appendChild(ownButton("✕", t("value.no"), () => answerValue(item, facet, v.ref, false), "r4m-no", answeredShown(offered), on));
     return withFailure(chip, on);
   }
 
   Object.assign(r4m, {
     UNIVERSE,
     about,
-    shownValue,
     answeredShown,
     unansweredShown,
     correct,

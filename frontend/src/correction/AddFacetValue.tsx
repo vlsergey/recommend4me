@@ -85,12 +85,12 @@ export function AddFacetValue({
   const isNew = typed !== "" && query === typed && known.isSuccess && !known.isPlaceholderData && !known.isFetching && !existing;
   const asTyped = word === "" || name !== word;
 
-  /** The value [v] found — or, of none, the one of the name typed — added: a tag by its number, an entry or its name. */
+  /** The value [v] found — answered on the one way its kind is — or, of none, the one of the name typed added. */
   const added = (v: FacetValueUse | undefined) =>
-    tags
-      ? corrections.answerTag(v?.entry ? { entry: v.entry } : v?.tag !== undefined ? { tag: v.tag } : { name: v?.name ?? typed }, true, v && sortOf(v))
-      : v
-        ? answerValue(corrections, facet.key, v, true)
+    v
+      ? answerValue(corrections, facet.key, v.ref, true, sortOf(v))
+      : tags
+        ? corrections.answerTag({ name: typed }, true)
         : corrections.setFacet(facet.key, { name: typed }, true);
   const add = async () => {
     await added(existing);
@@ -141,7 +141,7 @@ export function AddFacetValue({
             <option
               key={v.key}
               value={valueName(v)}
-              label={(v.entry ? [t("AddFacetValue.newTag"), v.entry.description] : [otherUniverse(v)]).filter(Boolean).join(" · ") || undefined}
+              label={(v.ref.kind === "entry" ? [t("AddFacetValue.newTag"), v.ref.entry.description] : [otherUniverse(v)]).filter(Boolean).join(" · ") || undefined}
             />
           ))}
         </datalist>
@@ -170,12 +170,12 @@ export function AddFacetValue({
           {otherUniverse(existing)}
         </div>
       )}
-      {existing?.entry && (
+      {existing?.ref.kind === "entry" && (
         <div className="text-xs text-muted-foreground">
           {t("AddFacetValue.newOfEntry")}{" "}
-          {existing.entry.url && (
-            <a href={existing.entry.url} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
-              {existing.entry.description ?? existing.entry.entry}
+          {existing.ref.entry.url && (
+            <a href={existing.ref.entry.url} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+              {existing.ref.entry.description ?? existing.ref.entry.entry}
             </a>
           )}
         </div>

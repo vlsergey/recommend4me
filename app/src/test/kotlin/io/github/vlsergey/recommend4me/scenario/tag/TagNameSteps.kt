@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.scenario.tag
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.CatalogueEntryRef
+import io.github.vlsergey.recommend4me.api.model.EntryValueRef
 import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
 import io.github.vlsergey.recommend4me.api.model.TagAnswer
 import io.github.vlsergey.recommend4me.api.model.TagEntryRequest
@@ -69,13 +70,13 @@ class TagNameSteps(
 
     @Then("the tags of {string} found by {string} offer the entry {string} of {string}")
     fun entryOffered(source: String, piece: String, entry: String, catalogue: String) {
-        val offered = search.listFacetValues(source, TAGS, piece, PAGE).body!!.single { it.entry != null }.entry!!
-        assertEquals(catalogue to entry, offered.catalogue to offered.entry)
+        val offered = search.listFacetValues(source, TAGS, piece, PAGE).body!!.mapNotNull { it.ref as? EntryValueRef }
+        assertEquals(listOf(catalogue to entry), offered.map { it.entry.catalogue to it.entry.entry })
     }
 
     @Then("the tags of {string} found by {string} offer no entry")
     fun noEntry(source: String, piece: String) =
-        assertTrue(search.listFacetValues(source, TAGS, piece, PAGE).body!!.none { it.entry != null })
+        assertTrue(search.listFacetValues(source, TAGS, piece, PAGE).body!!.none { it.ref is EntryValueRef })
 
     /** Given an entry, the tag made of it: the same tag given it again. */
     @When("the user adds to the work {string} of {string} the tag of the entry {string} of {string}")

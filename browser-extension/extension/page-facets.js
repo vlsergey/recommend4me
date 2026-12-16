@@ -88,12 +88,10 @@
     return withFailure(ownButton(t("facet.confirmAll", { count: open.length }), t("facet.confirmAllTitle"), async () => {
       // The last answer kept says what all of them made of the facet
       let last;
-      for (const v of open) last = await answerValue(item, facet.facet, v, true);
+      for (const v of open) last = await answerValue(item, facet.facet, v.ref, true);
       return last;
     }, "r4m-button r4m-all", (shown, last) => {
-      open.forEach((v) => {
-        answeredShown(facet.facet, v, true)(shown, last);
-      });
+      answeredShown()(shown, last);
     }, all), all);
   }
 

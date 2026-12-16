@@ -5356,30 +5356,123 @@ components:
       enum: [SCORE, INTEREST, GRADE, UPDATED, ADDED, NUMBER, SURPRISE]
       default: SCORE
 
-    FacetValueInfo:
+    ValueRef:
+      description: |
+        What names a value in an answer on it, by what the value is: a tag by its number (answerTag), a universe by
+        its normalized fandom's (answerUniverse), a character by its normalized character's (answerCharacter), a
+        pairing by its two characters' (answerPairing), a value of any other field by its word (correctFacet). Every
+        value an answer may be given on carries it, so an answer names it the one way it is answered on
+      oneOf:
+        - $ref: '#/components/schemas/TagValueRef'
+        - $ref: '#/components/schemas/UniverseValueRef'
+        - $ref: '#/components/schemas/CharacterValueRef'
+        - $ref: '#/components/schemas/PairingValueRef'
+        - $ref: '#/components/schemas/WordValueRef'
+      discriminator:
+        propertyName: kind
+        mapping:
+          tag: '#/components/schemas/TagValueRef'
+          universe: '#/components/schemas/UniverseValueRef'
+          character: '#/components/schemas/CharacterValueRef'
+          pairing: '#/components/schemas/PairingValueRef'
+          word: '#/components/schemas/WordValueRef'
+
+    FoundValueRef:
+      description: |
+        What names a value found to add in an answer on it: a value there is (ValueRef), or an entry of a catalogue a
+        tag is made of as it is answered on (answerTag)
+      oneOf:
+        - $ref: '#/components/schemas/TagValueRef'
+        - $ref: '#/components/schemas/UniverseValueRef'
+        - $ref: '#/components/schemas/CharacterValueRef'
+        - $ref: '#/components/schemas/PairingValueRef'
+        - $ref: '#/components/schemas/WordValueRef'
+        - $ref: '#/components/schemas/EntryValueRef'
+      discriminator:
+        propertyName: kind
+        mapping:
+          tag: '#/components/schemas/TagValueRef'
+          universe: '#/components/schemas/UniverseValueRef'
+          character: '#/components/schemas/CharacterValueRef'
+          pairing: '#/components/schemas/PairingValueRef'
+          word: '#/components/schemas/WordValueRef'
+          entry: '#/components/schemas/EntryValueRef'
+
+    EntryValueRef:
       type: object
-      required: [key, name]
+      required: [kind, entry]
       properties:
-        key:
+        kind:
+          type: string
+        entry:
+          $ref: '#/components/schemas/CatalogueEntryRef'
+          description: >
+            Of a facet of tags, an entry of a catalogue no tag is bound to, offered when no tag goes by the name typed:
+            a new tag, made of the entry when it is answered with (TagAnswer.entry); its value's key is no tag's
+
+    TagValueRef:
+      type: object
+      required: [kind, tag]
+      properties:
+        kind:
           type: string
         tag:
           type: integer
           format: int64
-          description: Of a value of a field of tags, the tag's number - what an answer on it names (answerTag)
+
+    UniverseValueRef:
+      type: object
+      required: [kind, universe]
+      properties:
+        kind:
+          type: string
         universe:
           type: integer
           format: int64
-          description: Of a value of the field of the universes, the universe's number - what an answer on it names (answerUniverse)
+          description: The number of the universe's normalized fandom
+
+    CharacterValueRef:
+      type: object
+      required: [kind, character]
+      properties:
+        kind:
+          type: string
         character:
           type: integer
           format: int64
-          description: Of a value of a field of the characters, the character's number - what an answer on it names (answerCharacter)
+          description: The number of the normalized character
+
+    PairingValueRef:
+      type: object
+      required: [kind, pairing]
+      properties:
+        kind:
+          type: string
         pairing:
           type: array
-          description: Of a value of the field of the pairings, the numbers of its two characters, the lesser first (answerPairing)
+          description: The numbers of its two characters, the lesser first
           items:
             type: integer
             format: int64
+
+    WordValueRef:
+      type: object
+      required: [kind, key]
+      properties:
+        kind:
+          type: string
+        key:
+          type: string
+          description: The value's word, the site's or the layer's
+
+    FacetValueInfo:
+      type: object
+      required: [key, ref, name]
+      properties:
+        key:
+          type: string
+        ref:
+          $ref: '#/components/schemas/ValueRef'
         name:
           type: string
           description: The value's name as the data has it - the site's, the catalogue's, the user's
@@ -6221,28 +6314,12 @@ components:
 
     FacetValueUse:
       type: object
-      required: [key, name, items]
+      required: [key, ref, name, items]
       properties:
         key:
           type: string
-        tag:
-          type: integer
-          format: int64
-          description: Of a tag of the dictionary found, its number - what an answer on it names (answerTag)
-        universe:
-          type: integer
-          format: int64
-          description: Of a universe of the dictionary found, its number - what an answer on it names (answerUniverse)
-        character:
-          type: integer
-          format: int64
-          description: Of a value of a field of the characters, the character's number - what an answer on it names (answerCharacter)
-        pairing:
-          type: array
-          description: Of a value of the field of the pairings, the numbers of its two characters, the lesser first (answerPairing)
-          items:
-            type: integer
-            format: int64
+        ref:
+          $ref: '#/components/schemas/FoundValueRef'
         name:
           type: string
         nameKey:
@@ -6250,11 +6327,6 @@ components:
           description: Of a value of the application's own, the key of its name, shown instead of name (FacetValueInfo.nameKey)
         items:
           type: integer
-        entry:
-          $ref: '#/components/schemas/CatalogueEntryRef'
-          description: >
-            Of a facet of tags, an entry of a catalogue no tag is bound to, offered when no tag goes by the name typed:
-            a new tag, made of the entry when it is answered with (FacetCorrection.entry); its key is no tag's
         group:
           $ref: '#/components/schemas/TagGroupKey'
         tagUniverses:
@@ -6921,10 +6993,12 @@ components:
 
     ValueAnswer:
       type: object
-      required: [key, added]
+      required: [key, ref, added]
       properties:
         key:
           type: string
+        ref:
+          $ref: '#/components/schemas/ValueRef'
         added:
           type: boolean
           description: The work has it by the user's word; false - it has it not
@@ -6984,10 +7058,12 @@ components:
 
     NamedValue:
       type: object
-      required: [key, name]
+      required: [key, ref, name]
       properties:
         key:
           type: string
+        ref:
+          $ref: '#/components/schemas/ValueRef'
         name:
           type: string
         nameKey:
@@ -8205,28 +8281,12 @@ components:
 
     SuggestedValue:
       type: object
-      required: [key, name, chance]
+      required: [key, ref, name, chance]
       properties:
         key:
           type: string
-        tag:
-          type: integer
-          format: int64
-          description: Of a value of a field of tags, the tag's number - what an answer on it names (answerTag)
-        universe:
-          type: integer
-          format: int64
-          description: Of a value of the field of the universes, the universe's number - what an answer on it names (answerUniverse)
-        character:
-          type: integer
-          format: int64
-          description: Of a value of a field of the characters, the character's number - what an answer on it names (answerCharacter)
-        pairing:
-          type: array
-          description: Of a value of the field of the pairings, the numbers of its two characters, the lesser first (answerPairing)
-          items:
-            type: integer
-            format: int64
+        ref:
+          $ref: '#/components/schemas/ValueRef'
         name:
           type: string
         nameKey:
@@ -9477,28 +9537,12 @@ components:
           $ref: '#/components/schemas/MarkVerdict'
     Candidate:
       type: object
-      required: [key, name]
+      required: [key, ref, name]
       properties:
         key:
           type: string
-        tag:
-          type: integer
-          format: int64
-          description: Of a candidate of a field of tags, the tag's number - what an answer on it names (answerTag)
-        universe:
-          type: integer
-          format: int64
-          description: Of a candidate of the field of the universes, the universe's number - what an answer on it names (answerUniverse)
-        character:
-          type: integer
-          format: int64
-          description: Of a value of a field of the characters, the character's number - what an answer on it names (answerCharacter)
-        pairing:
-          type: array
-          description: Of a value of the field of the pairings, the numbers of its two characters, the lesser first (answerPairing)
-          items:
-            type: integer
-            format: int64
+        ref:
+          $ref: '#/components/schemas/ValueRef'
         name:
           type: string
         nameKey:

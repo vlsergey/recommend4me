@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.api.model.ItemFacet
 import io.github.vlsergey.recommend4me.api.model.ScaleStep
 import io.github.vlsergey.recommend4me.api.model.SiteSaid
 import io.github.vlsergey.recommend4me.api.model.TagGroupKey
+import io.github.vlsergey.recommend4me.api.model.TagValueRef
 import io.github.vlsergey.recommend4me.correction.CharacterMark
 import io.github.vlsergey.recommend4me.correction.CharacterMarking
 import io.github.vlsergey.recommend4me.correction.Corrected
@@ -269,13 +270,7 @@ internal class ShownFacets(
             val draftedFrom = work.chances?.get(def.key)?.get(key)?.draftedFrom?.takeIf { corrected == null && !offer }
             return FacetValueInfo(
                 key = key.text,
-                // Of the tags, the number an answer names the tag by
-                tag = key.tag,
-                // Of the universes, the number an answer names the universe by
-                universe = key.universe,
-                // Of the characters and the pairings, the numbers an answer names them by
-                character = key.character,
-                pairing = key.pairing?.toList(),
+                ref = key.ref,
                 name = name,
                 nameKey = store.nameKey(def.key, key),
                 corrected = corrected,
@@ -314,7 +309,7 @@ internal class ShownFacets(
                     compareBy<FacetValueInfo> { if (it.offered != true) 0 else if (it.fromSite == true) 1 else 2 }
                         .thenByDescending { it.chance ?: -1.0 }
                 )
-                .let { sorted -> hierarchy?.parentsFirst(sorted) { it.tag } ?: sorted }
+                .let { sorted -> hierarchy?.parentsFirst(sorted) { (it.ref as? TagValueRef)?.tag } ?: sorted }
 
         /** Of a scale every step, with the model's chance of it and whether the site lets it; null of no scale. */
         private fun steps(): List<ScaleStep>? =

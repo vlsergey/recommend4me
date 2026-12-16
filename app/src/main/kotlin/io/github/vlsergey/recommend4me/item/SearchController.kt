@@ -2,11 +2,13 @@ package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.api.SearchApi
 import io.github.vlsergey.recommend4me.api.model.CatalogueEntryRef
+import io.github.vlsergey.recommend4me.api.model.EntryValueRef
 import io.github.vlsergey.recommend4me.api.model.FacetValueUse
 import io.github.vlsergey.recommend4me.api.model.LinkedItem
 import io.github.vlsergey.recommend4me.api.model.SearchJudgment
 import io.github.vlsergey.recommend4me.api.model.SearchQuality
 import io.github.vlsergey.recommend4me.api.model.TagGroupKey
+import io.github.vlsergey.recommend4me.api.model.TagValueRef
 import io.github.vlsergey.recommend4me.correction.FacetValues
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.search.SearchFit
@@ -119,16 +121,17 @@ class SearchController(
      */
     private fun uses(found: List<NamedTag>): List<FacetValueUse> {
         val universes = showing.universeNames(found.flatMap { it.sort.universeIds })
-        return found.map { t ->
-            FacetValueUse(
-                key = t.stats.key,
-                name = t.name.name,
-                items = t.stats.counts.works,
-                group = TagGroupKey.forValue(t.sort.group),
-                tagUniverses = t.sort.universes.map { tagUniverse(it, universes) }.takeIf { it.isNotEmpty() },
-                // The number an answer names the tag by
-                tag = TagRepository.idOf(t.stats.key),
-            )
+        return found.mapNotNull { t ->
+            TagRepository.idOf(t.stats.key)?.let { tag ->
+                FacetValueUse(
+                    key = t.stats.key,
+                    ref = TagValueRef(tag = tag),
+                    name = t.name.name,
+                    items = t.stats.counts.works,
+                    group = TagGroupKey.forValue(t.sort.group),
+                    tagUniverses = t.sort.universes.map { tagUniverse(it, universes) }.takeIf { it.isNotEmpty() },
+                )
+            }
         }
     }
 
@@ -138,7 +141,10 @@ class SearchController(
             key = NEW_TAG + e.catalogue + ":" + e.entry.id,
             name = e.entry.labels.first() ?: e.entry.id,
             items = 0,
-            entry = CatalogueEntryRef(e.catalogue, e.entry.id, e.entry.url, e.entry.descriptions.first()),
+            ref =
+                EntryValueRef(
+                    entry = CatalogueEntryRef(e.catalogue, e.entry.id, e.entry.url, e.entry.descriptions.first())
+                ),
         )
 
     /** Of any other facet, its values whose name or key holds the [piece] typed. */
@@ -152,18 +158,17 @@ class SearchController(
                 piece,
                 wanted,
             )
-            .map {
-                val read = store.kinds.read(facet, it.key)
-                FacetValueUse(
-                    key = it.key,
-                    name = it.name,
-                    items = it.items,
-                    nameKey = it.nameKey,
-                    // Of the universes, the characters and the pairings, the numbers an answer names them by
-                    universe = read?.universe,
-                    character = read?.character,
-                    pairing = read?.pairing?.toList(),
-                )
+            .mapNotNull {
+                // A value read as its facet's kind; a key that is none of it — kept by an older version — left out
+                store.kinds.read(facet, it.key)?.let { read ->
+                    FacetValueUse(
+                        key = it.key,
+                        name = it.name,
+                        items = it.items,
+                        nameKey = it.nameKey,
+                        ref = read.found,
+                    )
+                }
             }
     }
 

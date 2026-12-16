@@ -60,7 +60,8 @@ export function MergeCharacter({
     // Asked of what is now, never shown of a merge done before
     gcTime: 0,
   });
-  const offered = (found.data ?? []).filter((v) => v.character !== undefined && v.character !== character.number);
+  // The characters found but this one, each by its number
+  const offered = (found.data ?? []).flatMap((v) => (v.ref.kind === "character" && v.ref.character !== character.number ? [{ key: v.key, name: v.name, character: v.ref.character }] : []));
   const p = preview.data;
   const merge = () =>
     relate(async () => {

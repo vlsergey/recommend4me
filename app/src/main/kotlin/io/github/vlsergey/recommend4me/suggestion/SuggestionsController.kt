@@ -35,13 +35,7 @@ fun ItemFacetSuggestions.toApi(store: SourceStore) =
                         chance = it.chance,
                         nameKey = store.nameKey(facet.key, it.key),
                         description = described[it.key],
-                        // Of the tags, the number an answer names the tag by
-                        tag = it.key.tag,
-                        // Of the universes, the number an answer names the universe by
-                        universe = it.key.universe,
-                        // Of the characters and the pairings, the numbers an answer names them by
-                        character = it.key.character,
-                        pairing = it.key.pairing?.toList(),
+                        ref = it.key.ref,
                     )
                 }
             },
@@ -115,13 +109,7 @@ class SuggestionsController(
             val names = named[it.key]?.let { all -> (listOf(name) + all).distinct() }
             Candidate(
                 key = key,
-                // Of the tags, the number an answer names the tag by
-                tag = it.key.tag,
-                // Of the universes, the number an answer names the universe by
-                universe = it.key.universe,
-                // Of the characters and the pairings, the numbers an answer names them by
-                character = it.key.character,
-                pairing = it.key.pairing?.toList(),
+                ref = it.key.ref,
                 name = name,
                 nameKey = store.nameKey(facet, it.key),
                 chance = it.chance,

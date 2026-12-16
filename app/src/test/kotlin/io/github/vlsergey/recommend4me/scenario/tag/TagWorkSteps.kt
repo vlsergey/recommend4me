@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.api.model.FacetValueInfo
 import io.github.vlsergey.recommend4me.api.model.MarkAnswer
 import io.github.vlsergey.recommend4me.api.model.MarkVerdict
 import io.github.vlsergey.recommend4me.api.model.TagAnswer
+import io.github.vlsergey.recommend4me.api.model.TagValueRef
 import io.github.vlsergey.recommend4me.correction.TagAnswersController
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
@@ -59,7 +60,7 @@ class TagWorkSteps(
             rows.asLists().map { (tag, answer) -> key(tag!!) to (answer == "yes") }.toSet(),
             shown.mapNotNull { v -> WORDS[v.corrected]?.let { v.key to it } }.toSet(),
         )
-        shown.forEach { assertEquals(it.key.toLong(), it.tag, "$it") }
+        shown.forEach { assertEquals(TagValueRef(tag = it.key.toLong()), it.ref, "$it") }
     }
 
     /**
@@ -94,11 +95,14 @@ class TagWorkSteps(
     /**
      * What the application answered of the user's answers last, of the other tags of the work, a row a site's tag: "had
      * by it" — a tag above the one answered on, the work has it by the answer —, "shown no more" — under one the work
-     * has not.
+     * has not. Every tag it tells of is named by its number, the way the interface answers on it and takes it back.
      */
     @Then("the answer on the tags of the work of {string} tells:")
     fun tells(source: String, rows: DataTable) {
         val facet = answers.answered.single().facets.single { it.facet == TAGS }
+        (facet.answers.map { it.key to it.ref } + facet.implied.map { it.key to it.ref }).forEach { (key, ref) ->
+            assertEquals(TagValueRef(tag = key.toLong()), ref, "$facet")
+        }
         rows.asLists().forEach { (tag, told) ->
             val key = stores.tagOf(source, tag!!)
             when (told) {

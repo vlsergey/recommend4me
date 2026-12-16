@@ -119,6 +119,7 @@ function withAnswers(f: ItemFacet, answered: AnsweredFacet, named: (key: string)
         const shown = named(a.key);
         return {
           key: a.key,
+          ref: a.ref,
           name: shown?.name ?? a.name ?? a.key,
           nameKey: shown?.nameKey,
           group: shown?.group,
@@ -128,7 +129,7 @@ function withAnswers(f: ItemFacet, answered: AnsweredFacet, named: (key: string)
           marks: a.marks,
         };
       }),
-    ...answered.implied.filter((v) => !known.has(v.key) && !answers.has(v.key)).map((v): FacetValueInfo => ({ key: v.key, name: v.name, nameKey: v.nameKey, implied: true, impliedByAnswer: true })),
+    ...answered.implied.filter((v) => !known.has(v.key) && !answers.has(v.key)).map((v): FacetValueInfo => ({ key: v.key, ref: v.ref, name: v.name, nameKey: v.nameKey, implied: true, impliedByAnswer: true })),
   ];
   return { ...f, values: [...values, ...more] };
 }

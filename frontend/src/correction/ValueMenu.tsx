@@ -96,7 +96,7 @@ export function ValueMenu({ asked, corrections, tag, shown }: { asked: AskedValu
               {c.icon} {c.label}
             </DropdownMenuItem>
           ))}
-          {shown && MARKED_FACETS.has(asked.facet) && <MarksMenu facet={asked.facet} value={shown} corrections={corrections} />}
+          {shown?.ref.kind === "character" && MARKED_FACETS.has(asked.facet) && <MarksMenu facet={asked.facet} character={shown.ref.character} value={shown} corrections={corrections} />}
         </DropdownMenuContent>
       </DropdownMenu>
       {merging}
@@ -151,7 +151,7 @@ export function ValueName({
               ),
             )}
           </div>
-          {open && shown && MARKED_FACETS.has(asked.facet) && <MarksSheet facet={asked.facet} value={shown} corrections={corrections} />}
+          {open && shown?.ref.kind === "character" && MARKED_FACETS.has(asked.facet) && <MarksSheet facet={asked.facet} character={shown.ref.character} value={shown} corrections={corrections} />}
           {open && actions?.evidenceBody(asked)}
         </DialogContent>
       </Dialog>

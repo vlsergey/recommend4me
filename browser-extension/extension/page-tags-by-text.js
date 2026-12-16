@@ -104,7 +104,7 @@
 
   /** The rows drawn anew moved from where they stood ([before]) to where they stand, for [ms]; a new one faded in. */
   function moveByTextRows(before, ms) {
-    const rows = [...document.querySelectorAll("r4m-bytext-row[data-key]")];
+    const rows = /** @type {HTMLElement[]} */ ([...document.querySelectorAll("r4m-bytext-row[data-key]")]);
     rows.forEach((e) => {
       const top = before.get(e.getAttribute("data-key"));
       e.style.transition = "none";
@@ -171,7 +171,7 @@
     setTimeout(() => {
       state.locked = true;
       render();
-      document.querySelectorAll("r4m-bytext-row[data-key]").forEach((e) => {
+      /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("r4m-bytext-row[data-key]")).forEach((e) => {
         if (!gone.has(e.getAttribute("data-key"))) return;
         e.style.transition = `opacity ${BY_TEXT_LEAVE_MS}ms ease`;
         e.style.opacity = "0";
@@ -321,7 +321,7 @@
     const on = `bytext|${tag.key}|${tag.part}|${tag.from}`;
     // Kept, the pair is offered no more and its row leaves; of a yes the tag is the work's, shown as any answer is
     const shown = (verdict) => (work, answer) => {
-      if (verdict === "YES") answeredShown(facet, { key: tag.key, name: tag.name, offered: true }, true)(work, answer);
+      if (verdict === "YES") answeredShown({ key: tag.key, name: tag.name, offered: true })(work, answer);
       removeByText(state, [byTextKey(tag)]);
     };
     /** Every row of the tag: what leaves once the tag is said not the work's, or ignored. */
@@ -338,7 +338,7 @@
     // The work has not the tag: the user's word on the facet, as ✕ of a value of it — every row of the tag leaves
     answers.appendChild(
       ownButton(`⊘ ${t("byText.absent")}`, t("byText.absentHint"), () => answerTag(item, { tag: tag.tag }, false), "r4m-button", (work, answer) => {
-        answeredShown(facet, { key: tag.key, name: tag.name, offered: true }, false)(work, answer);
+        answeredShown({ key: tag.key, name: tag.name, offered: true })(work, answer);
         removeByText(state, ofTag());
       }, on),
     );

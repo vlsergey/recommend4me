@@ -57,17 +57,16 @@ function useMarkTags() {
 }
 
 /** A mark of the tags of the group of the characters set or taken back, as the owner's. */
-function useToggle(facet: string, value: FacetValueInfo, corrections: Corrections) {
-  const character = value.character ?? Number(value.key);
+function useToggle(facet: string, character: number, value: FacetValueInfo, corrections: Corrections) {
   const has = new Set((value.marks ?? []).filter((m) => m.character === character).map((m) => m.tag));
   return { has, toggle: (tag: string) => corrections.markCharacter(facet, character, tag, !has.has(tag)) };
 }
 
 /** "Marks ▸" in a chip's menu of a character: every tag of the group of the characters, those it is marked with checked. */
-export function MarksMenu({ facet, value, corrections }: { facet: string; value: FacetValueInfo; corrections: Corrections }) {
+export function MarksMenu({ facet, character, value, corrections }: { facet: string; character: number; value: FacetValueInfo; corrections: Corrections }) {
   const { t } = useTranslation("correction");
   const tags = useMarkTags();
-  const { has, toggle } = useToggle(facet, value, corrections);
+  const { has, toggle } = useToggle(facet, character, value, corrections);
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>{t("CharacterMarks.menu")}</DropdownMenuSubTrigger>
@@ -84,10 +83,10 @@ export function MarksMenu({ facet, value, corrections }: { facet: string; value:
 }
 
 /** The marks of a character on a finger's sheet: a button a tag of the group of the characters, pressed when it is marked. */
-export function MarksSheet({ facet, value, corrections }: { facet: string; value: FacetValueInfo; corrections: Corrections }) {
+export function MarksSheet({ facet, character, value, corrections }: { facet: string; character: number; value: FacetValueInfo; corrections: Corrections }) {
   const { t } = useTranslation("correction");
   const tags = useMarkTags();
-  const { has, toggle } = useToggle(facet, value, corrections);
+  const { has, toggle } = useToggle(facet, character, value, corrections);
   return (
     <div className="flex flex-col gap-1">
       <div className="text-sm font-medium">{t("CharacterMarks.menu")}</div>

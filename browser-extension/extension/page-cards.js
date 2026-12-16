@@ -142,7 +142,7 @@
   function observeCards() {
     new MutationObserver((mutations) => {
       if (!r4m.view?.decor.cards) return;
-      const theirs = mutations.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && !n.hasAttribute("data-r4m")));
+      const theirs = mutations.some((m) => [...m.addedNodes].some((n) => n instanceof Element && !n.hasAttribute("data-r4m")));
       if (!theirs) return;
       clearTimeout(cardsTimer);
       cardsTimer = setTimeout(cards, 800);

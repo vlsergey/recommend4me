@@ -1,5 +1,12 @@
 package io.github.vlsergey.recommend4me.value
 
+import io.github.vlsergey.recommend4me.api.model.CharacterValueRef
+import io.github.vlsergey.recommend4me.api.model.FoundValueRef
+import io.github.vlsergey.recommend4me.api.model.PairingValueRef
+import io.github.vlsergey.recommend4me.api.model.TagValueRef
+import io.github.vlsergey.recommend4me.api.model.UniverseValueRef
+import io.github.vlsergey.recommend4me.api.model.ValueRef
+import io.github.vlsergey.recommend4me.api.model.WordValueRef
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
@@ -17,6 +24,17 @@ import io.github.vlsergey.recommend4me.universe.UniverseFacets
 sealed interface ValueKey {
     /** The value written out: the key of a suggester, of a row of a database, of the API's generic field. */
     val text: String
+
+    /**
+     * What names this value in an answer on it, by what it is (the API's `ValueRef`): every kind tells its own, so a
+     * value the application shows carries the one way it is answered on, and the interface chooses no request by which
+     * of its numbers happen to be there.
+     */
+    val ref: ValueRef
+
+    /** The same as a value found to add names it ([FoundValueRef]): every kind of [ref] is one of those too. */
+    val found: FoundValueRef
+        get() = ref as FoundValueRef
 
     /** The tag this value is, by its number; none of a value of another kind. */
     val tag: Long?
@@ -42,6 +60,9 @@ sealed interface ValueKey {
         override val tag: Long
             get() = id
 
+        override val ref: ValueRef
+            get() = TagValueRef(tag = id)
+
         override fun toString() = text
     }
 
@@ -52,6 +73,9 @@ sealed interface ValueKey {
 
         override val universe: Long
             get() = id
+
+        override val ref: ValueRef
+            get() = UniverseValueRef(universe = id)
     }
 
     /** A character of the works — a main or a secondary one —, by the number of its normalized character. */
@@ -61,6 +85,9 @@ sealed interface ValueKey {
 
         override val character: Long
             get() = id
+
+        override val ref: ValueRef
+            get() = CharacterValueRef(character = id)
     }
 
     /**
@@ -72,6 +99,9 @@ sealed interface ValueKey {
 
         override val text: String
             get() = "${pairing.first}$SEPARATOR${pairing.second}"
+
+        override val ref: ValueRef
+            get() = PairingValueRef(pairing = pairing.toList())
 
         override fun equals(other: Any?) = other is Pairing && other.pairing == pairing
 
@@ -94,6 +124,9 @@ sealed interface ValueKey {
     data class Word(private val key: String) : ValueKey {
         override val text: String
             get() = key
+
+        override val ref: ValueRef
+            get() = WordValueRef(key = key)
     }
 }
 

@@ -9,6 +9,7 @@ import type { Corrections } from "@/correction/useCorrections";
 import { valueName } from "@/i18n/label";
 import { useCandidates } from "@/suggestion/useSuggestions";
 import { AllNamed } from "./AllNamed";
+import { answerValue } from "@/correction/valueAnswer";
 import { type FieldSearch, has, ORIGINAL_CHARACTERS, PAIRINGS } from "./fanficFields";
 import { type Option, Picker, ranked } from "./Picker";
 import { Chips } from "./ValueChips";
@@ -145,8 +146,8 @@ function OpenPairings({
           error={candidates.error?.message}
           empty={t("OpenPairings.allAnswered")}
           onPick={(key) => {
-            const pairing = candidates.data?.find((c) => c.key === key)?.pairing;
-            return pairing ? corrections.answerPairing(pairing, true) : Promise.resolve();
+            const picked = candidates.data?.find((c) => c.key === key);
+            return picked ? answerValue(corrections, PAIRINGS, picked.ref, true) : Promise.resolve();
           }}
         />
       )}

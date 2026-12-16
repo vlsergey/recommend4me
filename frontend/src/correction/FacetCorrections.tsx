@@ -70,7 +70,7 @@ export function FieldBlock({
     if (!corrections || !facet) return;
     setConfirming(open.length);
     try {
-      for (const v of open) await answerValue(corrections, facet.facet, v, true);
+      for (const v of open) await answerValue(corrections, facet.facet, v.ref, true);
     } finally {
       setConfirming(null);
     }
@@ -422,7 +422,7 @@ function candidateChip({ facet, corrections, tagLink }: LineProps, c: Candidate)
     chip: (
       <FacetValue
         facet={facet}
-        value={{ key: c.key, tag: c.tag, universe: c.universe, character: c.character, pairing: c.pairing, name: c.name, nameKey: c.nameKey, chance: c.chance ?? undefined, offered: true }}
+        value={{ key: c.key, ref: c.ref, name: c.name, nameKey: c.nameKey, chance: c.chance ?? undefined, offered: true }}
         corrections={corrections}
         tagLink={tagLink}
         mentions={c.named === true ? c.mentions : undefined}

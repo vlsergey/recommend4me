@@ -365,6 +365,15 @@ shape the plugin runs (its largest batch among them) not measured, a memory told
 (`biome.jsonc`; `npm run lint` in `frontend`, `gradlew :app:lintScripts`): a file of 600 lines at most.
 Biome lints alone, it formats nothing.
 
+**The extension's page is checked by the types of the API too** (owner, 2026-12-16: "fix that it was technically possible
+at all", of a tag's answer taken back by the request of a field's word): its parts are plain JavaScript, and
+`frontend/tsconfig.extension.json` checks them in every build of the web interface, what their JSDoc names of the API
+the API's own types (`browser-extension/page-types.d.ts`). **A choice between requests is made by a tagged union of the
+API, never by which optional fields a value happens to carry**: every value an answer is given on carries what names it
+(`ValueRef`: a tag, a universe, a character, a pairing, a word), the request chosen by its kind in a switch that leaves
+none out (`valueAnswer.ts`; `answerValue`, `unanswerValue`, `unknownKind` of the extension), and a value the interface
+puts together itself takes it from what the application answered — left out, it does not compile.
+
 **The tests of a local build — of a compiling and a restart of the application — take a minute at most, all of them
 together.** A test class of more than a few seconds, and every test of a large volume of synthetic data, is tagged
 `@Tag("ci")` and runs in CI alone (GitHub sets `CI`); locally it is run by its name when the feature or the scenario
