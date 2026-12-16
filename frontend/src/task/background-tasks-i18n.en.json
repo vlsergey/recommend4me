@@ -25,7 +25,7 @@
   "fitSearchWeights": "The search's weights by your judgments",
   "fitSetDirections": "Directions of sets",
   "fitTagTextModel": "Model of tags by the text",
-  "indexWorkTexts": "Writing the works into the index of the search by words",
+  "indexWorkTexts": "Updating the full-text index",
   "keepOutWorks": "Works kept out by excluding tags",
   "keyNamedValues": "The values given by their names keyed as the site keys them",
   "letGoUnusedFandoms": "The sites' fandoms of no work let go of",
