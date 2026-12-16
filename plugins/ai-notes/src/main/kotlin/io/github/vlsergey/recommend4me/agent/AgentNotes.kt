@@ -16,13 +16,14 @@ import org.springframework.context.event.EventListener
  * tags of the dictionaries and the answers on the works came to be — the dictionaries keeping the results alone. Their
  * rows name the works, the tags and the universes by their numbers in the dictionaries, no key across the files: moved
  * here as a foreign key would have them, as the application tells the dictionaries changed — the works' items, two tags
- * merged, two universes merged. A universe some fact is of is never let go of as unused ([held]).
+ * merged, two universes merged. A universe some fact or note is of is never let go of as unused ([held]).
  */
 class AgentNotes(db: DSLContext, private val tags: PluginTags) : UniversesHeld {
     val statements = WorkStatementRepository(db)
     private val statementValues = StatementValues(db)
     val digests = WorkDigestRepository(db)
     val facts = UniverseFactRepository(db)
+    val dictionary = DictionaryNoteRepository(db)
     val decisions = AgentDecisionRepository(db)
 
     /** The work [WorkMergeEvent.from] merged: its notes are of the one kept. */
@@ -47,20 +48,26 @@ class AgentNotes(db: DSLContext, private val tags: PluginTags) : UniversesHeld {
     }
 
     /**
-     * A tag merged into another: the statements it was found saying and the facts it was made of are of the one kept.
+     * A tag merged into another: the statements it was found saying, the facts it was made of and the notes of it are
+     * of the one kept.
      */
     @EventListener
     fun tagMerged(event: TagMergeEvent) {
         statementValues.valueMerged(event.facet, tags.key(event.from), tags.key(event.into))
         facts.tagMerged(event.from, event.into)
+        dictionary.tagMerged(event.from, event.into)
     }
 
     /** A character merged into another: the statements it was found saying are of the one kept, its pairings too. */
     @EventListener
     fun characterMerged(event: CharacterMergeEvent) = statementValues.characterMerged(event.from, event.into)
 
-    /** A universe merged into another: its facts are of the one kept. */
-    @EventListener fun universeMerged(event: UniverseMergeEvent) = facts.universeMerged(event.from, event.into)
+    /** A universe merged into another: its facts and its notes are of the one kept. */
+    @EventListener
+    fun universeMerged(event: UniverseMergeEvent) {
+        facts.universeMerged(event.from, event.into)
+        dictionary.universeMerged(event.from, event.into)
+    }
 
-    override fun held(ids: Collection<Long>): Set<Long> = facts.known(ids)
+    override fun held(ids: Collection<Long>): Set<Long> = facts.known(ids) + dictionary.noted(ids)
 }

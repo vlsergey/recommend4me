@@ -2,9 +2,10 @@
 
 `agents.mv.db`, the database of the plugin `ai-notes` (`PluginDatabase`) — how the tags of the dictionaries and the
 answers on the works came to be ([tagging](../../../../docs/tagging.md)):
-what the AI readers said the works have, the digests of their portions, what is known of the universes' canons, every
-decision the agents made by the rules of the dictionary. The dictionaries keep the results alone — the tags made and the
-answers on the works, the same rows the user's own work makes. No key refers to another database: a work, a tag, a
+what the AI readers said the works have, the digests of their portions, what is known of the universes' canons, what the
+agents keep in mind of the tags and the universes, every decision the agents made by the rules of the dictionary. The
+dictionaries keep the results alone — the tags made and the answers on the works, the same rows the user's own work
+makes. No key refers to another database: a work, a tag, a
 universe is named by its number in the dictionaries, and the code moves these rows as a foreign key would (a work merged
 or an item taken out, an item gone, tags merged, universes merged — told by the application's events). Backed up on
 every start with the user's own data.
@@ -15,6 +16,7 @@ every start with the user's own data.
 | `work_statement_value` | the values of the statement's field the matcher found saying it (`has`) or ruled out by it (not `has`, with `why`) — a tag by its number, a character by its value —: each answered on the work as the user's are, in the dictionaries, the work having it or not |
 | `work_digest` | the digest of a portion of an item of a work: the parts it covers, as the source keeps them |
 | `universe_fact` | what an AI knows of a universe's canon — an event, a place, an era, a term by its canon name — in the canon's order, the address it rests on, the tag made of it |
+| `dictionary_note` | what an AI keeps in mind of a tag or of a universe — what it means, what it is of, how it is told apart — and where that was learnt: of one of them, by its number |
 | `agent_decision` | every decision an agent made by the rules of the dictionary: its kind, the keys decided of and what was decided (JSON), the rule and the version of the instruction, why, the reviewer's verdict, when a later one undid it |
 
 The diagram is made of the migrations by `PluginDatabaseTest` of the application: change it with them.
@@ -34,6 +36,15 @@ erDiagram
         VARCHAR reviewer "null"
         TIMESTAMPTZ decided_at
         TIMESTAMPTZ undone_at "null"
+    }
+    dictionary_note {
+        BIGINT id PK
+        BIGINT tag "null"
+        BIGINT universe "null"
+        VARCHAR text
+        VARCHAR source "null"
+        VARCHAR agent
+        TIMESTAMPTZ said_at
     }
     universe_fact {
         BIGINT id PK

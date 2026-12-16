@@ -159,6 +159,42 @@ Feature: The notes and the decisions of the AI agents
       | canon-events | The founding       | 1       |     |
       | canon-events | The siege of walls | 2       |     |
 
+  Scenario: Notes of tags and universes written, read, kept as tags and universes are merged, deleted
+    # What an agent keeps in mind of the dictionary (owner, 2026-12-16): of a tag or of a universe, never of both
+    Given the extension sends the works of "notesite":
+      | work | title      | tags            | annotation         | fandoms     |
+      | dn1  | The mirror | dnmirror,dnglass | A glass reflects   | dnelm:Dnelm |
+      | dn2  | The echo   | dnecho          | A voice comes back | dnoak:Dnoak |
+    And the background has run
+    When an agent notes of the dictionary of "notesite":
+      | tag      | universe                 | text                                 |
+      | dnmirror |                          | The worlds reflected from the true one |
+      | dnglass  |                          | A mirror as a thing                  |
+      |          | fandom dnelm of notesite | A world of shadows around one castle |
+    Then the notes of the tag "dnmirror" of "notesite" and of the universe "fandom dnelm of notesite" are:
+      | of           | text                                   |
+      | Dnmirror     | The worlds reflected from the true one |
+      | the universe | A world of shadows around one castle   |
+    And an agent's noting of the dictionary of "notesite" is refused:
+      | tag    | universe                 | text          |
+      | dnecho | fandom dnoak of notesite | Of both       |
+      |        |                          | Of neither    |
+      | dnecho |                          |               |
+    When the user merges the tag of the site's "dnglass" of "notesite" into that of its "dnmirror" of "notesite"
+    And the user relates the universes:
+      | universe                 | relation    | other                    |
+      | fandom dnelm of notesite | merged into | fandom dnoak of notesite |
+    Then the notes of the tag "dnmirror" of "notesite" and of the universe "fandom dnoak of notesite" are:
+      | of           | text                                   |
+      | Dnmirror     | The worlds reflected from the true one |
+      | Dnmirror     | A mirror as a thing                    |
+      | the universe | A world of shadows around one castle   |
+    When the note "A mirror as a thing" of the tag "dnmirror" of "notesite" is deleted
+    Then the notes of the tag "dnmirror" of "notesite" and of the universe "fandom dnoak of notesite" are:
+      | of           | text                                   |
+      | Dnmirror     | The worlds reflected from the true one |
+      | the universe | A world of shadows around one castle   |
+
   Scenario: Decisions written, listed by their rule, their tag and their kind, one undone
     # Sent as the agents send them, what each decided holding a value of none - the universe of a general tag
     Given the extension sends the works of "notesite":

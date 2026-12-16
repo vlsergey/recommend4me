@@ -51,6 +51,13 @@ class AiNotesAutoConfiguration {
     ): UniverseFactsController = UniverseFactsController(notes, tags, universes)
 
     @Bean
+    fun dictionaryNotesController(
+        notes: AgentNotes,
+        tags: PluginTags,
+        universes: PluginUniverses,
+    ): DictionaryNotesController = DictionaryNotesController(notes, tags, universes)
+
+    @Bean
     fun agentDecisionsController(
         notes: AgentNotes,
         works: PluginWorks,

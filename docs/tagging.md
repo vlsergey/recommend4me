@@ -13,7 +13,7 @@ not). Only the two groups of deviations are told against the canon, by their mea
 ## 2. The data
 
 The groups and the tags' new columns are in the dictionaries database. What the AI agents note and decide — `work_statement`,
-`work_statement_tag`, `work_digest`, `universe_fact`, `agent_decision` — is the plugin `ai-notes`'s (owner, 2026-12-09:
+`work_statement_tag`, `work_digest`, `universe_fact`, `dictionary_note`, `agent_decision` — is the plugin `ai-notes`'s (owner, 2026-12-09:
 not the core, an optional feature not every user needs — AGENTS.md), a database of its own, `agents` — the notes and
 decisions of the AI agents (owner, 2026-12-09: "make it a separate database", "a database of the AI agents' notes and
 decisions"), with its own migrations (`plugins/ai-notes`, `db/agents`) and schema (`schema/agents.sql`): its references
@@ -99,6 +99,14 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   canon's chapter, a Fandom wiki page, a reliable reference) and `quote`; `tag` — the tag made of it, null till one is;
   `reader`, `said_at`. Facts of universes merged move to the one kept. Shown on the screen of a universe, by group and
   in the time line's order, each with its source and its tag.
+- **`dictionary_note`** — what an AI keeps in mind of a tag or a universe, its memory of the dictionary (owner,
+  2026-12-16: "a table of notes on the tags, to look into when you do not know what a tag is about, or to write
+  something there"; "of the universes too, so you understand what a universe is about; used as a memory"): `id`;
+  `tag` or `universe` — the one it is of, by its number in the dictionaries, never both (no cascade); `text` — what it
+  means, what it is of, how it is told apart from the tags beside it; `source` — where that was learnt (the works it
+  stands on, a site's page, a wiki's); `agent`, `said_at`. An agent not sure what a tag or a universe is about reads its
+  notes before deciding, and writes what it learnt; a note found wrong is deleted and said anew. Notes of tags or
+  universes merged move to the one kept; a universe some note is of is kept from being let go of as unused.
 - **`work_digest`** — the digest of a portion (§7a; owner, 2026-12-09): `id`; `work` (the normalized work, no
   cascade); `item` — the item read (`item.internal_id`); `first_part`, `last_part` — the parts it covers, as the source
   keeps them; `text`; `reader`; `said_at`. Of the normalized work as `work_statement` is (merge, takeOut by item). A
@@ -120,7 +128,8 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   …/statements/{id}/values` (the matcher's values, those it rules out with why, and its proposal), `DELETE
   …/statements/{id}`; `GET`/`POST
   items/{source}/{item}/digests`, `DELETE …/digests/{id}`; `GET items/{source}/{item}/decisions`; `GET`/`POST
-  universes/facts?universe=`, `PUT universes/facts/{id}/tag`, `DELETE universes/facts/{id}`; `POST tags` (a tag an
+  universes/facts?universe=`, `PUT universes/facts/{id}/tag`, `DELETE universes/facts/{id}`; `GET notes?tag=…&universe=…`
+  (the notes of the tags and the universes asked), `POST notes` (many at once), `DELETE notes/{id}`; `POST tags` (a tag an
   agent makes, §2a); `GET`/`POST decisions`
   (a page by a rule, a tag, a kind), `PUT decisions/{id}/undone`.
 
