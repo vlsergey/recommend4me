@@ -20,7 +20,6 @@ import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
-import io.github.vlsergey.recommend4me.worklist.ListIndexing
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -29,7 +28,10 @@ import org.springframework.stereotype.Service
 
 private val log = LoggerFactory.getLogger(TextVectors::class.java)
 
-/** The vectors of the texts of these items of a source were written or dropped. */
+/**
+ * The vectors of the texts of these items of a source were written or dropped: dated so in the index of the list, whose
+ * stages read them ([io.github.vlsergey.recommend4me.worklist.WorkDatum.TEXT_FIELD_VECTORS]).
+ */
 data class SiteItemTextVectorChangeEvent(val source: String, val ids: List<Long>)
 
 /**
@@ -55,7 +57,6 @@ class TextVectors(
     private val tasks: Tasks,
     private val searched: SearchedTexts,
     private val lists: ListIndexes,
-    private val indexing: ListIndexing,
     private val centres: FullTextCentres,
 ) {
     /** Whether texts are being encoded now. */
@@ -139,7 +140,6 @@ class TextVectors(
         // anew dated all the same: the next turn finds them unchanged
         val gaveWay = tasks.outranked
         if (!gaveWay) s.itemStages.done(STAGE, ids, at)
-        indexing.itemsChanged(s, changed, STAGE.output, REASON)
         log.info(
             "{}: the texts of {} items held, of {} encoded anew, in {} ms{}",
             s.id,
@@ -211,14 +211,13 @@ class TextVectors(
      * are none yet and keeps them"): the texts new or changed of the [items] encoded now, on the caller's thread — a
      * request's —, and kept, those gone dropped; the work's chances and expectation made of them at once. The second
      * computation of a request ([Requests][io.github.vlsergey.recommend4me.task.Requests]): a work's few texts. The
-     * vectors that changed dated so, as the background's would: it finds them encoded.
+     * vectors that changed told so ([SiteItemTextVectorChangeEvent]), as the background's would: it finds them encoded.
      */
     fun encodeOwn(items: Collection<ItemKey>) {
         val encoder = plugins.textEncoder() ?: return
         items.groupBy({ it.source }, { it.id }).forEach { (source, ids) ->
             stores.source(source)?.let { s ->
-                val changed = encoded(s, Encoding(encoder, TextEncoding(mapOf(s.id to centres.of(s.id)))), ids)
-                indexing.itemsChanged(s, changed.map { it.id }, STAGE.output, REASON)
+                encoded(s, Encoding(encoder, TextEncoding(mapOf(s.id to centres.of(s.id)))), ids)
             }
         }
     }
@@ -237,9 +236,6 @@ class TextVectors(
 
         /** What it is of a site's item, by the dates of its row. */
         private val STAGE = SiteItemStage.TEXT_FIELD_ENCODING
-
-        /** The reason the writing of the index of the list is planned for, of vectors changed. */
-        private const val REASON = "texts"
 
         /** The items a turn takes (owner, 2026-11-19: "each of the tasks does at most N operations, say, 1000"). */
         const val PORTION = 1000

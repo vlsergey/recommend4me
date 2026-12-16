@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.character
 
-import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_CHARACTER_MARK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_CORRECTION
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_UNKNOWN
@@ -14,24 +13,19 @@ import org.jooq.TableField
 import org.jooq.impl.DSL
 
 /**
- * A change of what the normalized characters are to each other: [items] the items of the works it changes, by their
- * sources — whose answers on them are read otherwise now.
+ * A change of what the normalized characters are to each other: the works answered on them are read otherwise now,
+ * found by the changes of the dictionary ([io.github.vlsergey.recommend4me.draft.DictionaryChanges]).
  */
-sealed interface CharacterChange {
-    val items: Map<String, List<Long>>
-}
+sealed interface CharacterChange
 
-/**
- * The normalized character [from] merged into [into], the works' answers on it moved: the items of the works whose
- * answers moved, by their sources ([items]).
- */
-class CharacterMerged(val from: Long, val into: Long, override val items: Map<String, List<Long>>) : CharacterChange
+/** The normalized character [from] merged into [into], the works' answers on it moved. */
+class CharacterMerged(val from: Long, val into: Long) : CharacterChange
 
 /**
  * The normalized [characters] merged into another ([CharacterMerging]) or parted from it, each keeping its answers,
- * read as its main one's while merged: the items of the works answered on them, by their sources ([items]).
+ * read as its main one's while merged.
  */
-class CharacterRelated(val characters: List<Long>, override val items: Map<String, List<Long>>) : CharacterChange
+class CharacterRelated(val characters: List<Long>) : CharacterChange
 
 /**
  * THE USER'S ANSWERS ON A CHARACTER MERGED INTO ANOTHER MADE ANSWERS ON THAT ONE (owner, 2026-12-10: a character is
@@ -42,12 +36,11 @@ class CharacterRelated(val characters: List<Long>, override val items: Map<Strin
  */
 internal object CharacterAnswersMerge {
 
-    /** The answers on [from] made answers on [into]; the character merged told, with the items of the works moved. */
+    /** The answers on [from] made answers on [into]; the character merged told. */
     fun merged(t: DSLContext, from: Long, into: Long): CharacterMerged {
-        val works = HashSet<Long>()
         TABLES.forEach { table ->
             CHARACTER_FACETS.forEach { facet ->
-                works += table.move(t, facet, listOf(from.toString()), mapOf(from.toString() to into.toString()))
+                table.move(t, facet, listOf(from.toString()), mapOf(from.toString() to into.toString()))
             }
             val pairings =
                 t.selectDistinct(table.value)
@@ -64,17 +57,10 @@ internal object CharacterAnswersMerge {
                         UniverseFacets.pairing(it[0], it[1])
                     }
             }
-            works += table.move(t, UniverseFacets.PAIRINGS, pairings, moved)
+            table.move(t, UniverseFacets.PAIRINGS, pairings, moved)
         }
-        return CharacterMerged(from, into, itemsOf(t, works))
+        return CharacterMerged(from, into)
     }
-
-    /**
-     * The [characters] merged into another or parted from the one they were merged into, told with the items of the
-     * works answered on them ([answeredOn]): what reads their answers reads them anew.
-     */
-    fun related(t: DSLContext, characters: List<Long>): CharacterRelated =
-        CharacterRelated(characters, itemsOf(t, answeredOn(t, characters)))
 
     /**
      * The normalized works answered on any of the [characters] — a ✓, a ✕ or a "?" of the main or the secondary
@@ -100,18 +86,6 @@ internal object CharacterAnswersMerge {
         return works
     }
 
-    /** The items of the normalized [works], by their sources: by the index of the works. */
-    private fun itemsOf(t: DSLContext, works: Set<Long>): Map<String, List<Long>> =
-        works
-            .chunked(BATCH)
-            .flatMap { chunk ->
-                t.select(SITE_WORK.SOURCE, SITE_WORK.ITEM)
-                    .from(SITE_WORK)
-                    .where(SITE_WORK.NORMALIZED.oneOf(chunk))
-                    .fetch { it.value1()!! to it.value2()!! }
-            }
-            .groupBy({ it.first }, { it.second })
-
     /** A table of the user's answers on the works' values, its moment of the answer [said]; [marked]: of ✓ and ✕. */
     private class AnswerTable(
         val table: Table<*>,
@@ -123,16 +97,15 @@ internal object CharacterAnswersMerge {
     ) {
         /**
          * The answers on the [values] of the [facet] moved to the values [to] gives them: of a work answered on the new
-         * value too, the newest standing. The works whose answers moved.
+         * value too, the newest standing.
          */
-        fun move(t: DSLContext, facet: String, values: Collection<String>, to: Map<String, String>): Set<Long> {
-            if (values.isEmpty()) return emptySet()
+        fun move(t: DSLContext, facet: String, values: Collection<String>, to: Map<String, String>) {
+            if (values.isEmpty()) return
             val rows =
                 t.select(work, value, said)
                     .from(table)
                     .where(this.facet.eq(facet), value.oneOf(values + to.values))
                     .fetch()
-            val moved = HashSet<Long>()
             rows
                 .groupBy { it.value1()!! }
                 .forEach { (w, own) ->
@@ -148,10 +121,8 @@ internal object CharacterAnswersMerge {
                                 copy(t, w, facet, old, new)
                             }
                             drop(t, w, facet, old)
-                            moved += w
                         }
                 }
-            return moved
         }
 
         /** The works whose answers [condition] chooses. */

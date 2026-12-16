@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.api.model.UniverseRelation
-import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -81,11 +80,10 @@ class FandomEditing(
         events.publishEvent(UniverseMergeEvent(from, into))
         val gone = ValueKey.Universe(from)
         val kept = ValueKey.Universe(into)
+        // The works whose answers moved found by the changes of the dictionary, as of any change of it
         sources().forEach { s ->
-            val moved =
-                s.corrections.moveFacetValues(UniverseFacet.KEY, listOf(gone), kept) +
-                    s.unknowns.moveFacetValues(UniverseFacet.KEY, listOf(gone.text), kept.text)
-            if (moved.isNotEmpty()) events.publishEvent(WorkChangeEvent(s.id, moved.toList()))
+            s.corrections.moveFacetValues(UniverseFacet.KEY, listOf(gone), kept)
+            s.unknowns.moveFacetValues(UniverseFacet.KEY, listOf(gone.text), kept.text)
         }
     }
 

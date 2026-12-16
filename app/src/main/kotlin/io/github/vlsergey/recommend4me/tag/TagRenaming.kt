@@ -2,12 +2,14 @@ package io.github.vlsergey.recommend4me.tag
 
 import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.database.WholeReads
+import io.github.vlsergey.recommend4me.item.SiteItemRemoveEvent
+import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
-import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.rating.WorkGradeChangeEvent
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
+import io.github.vlsergey.recommend4me.work.WorkGroupChangeEvent
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.boot.context.event.ApplicationReadyEvent
@@ -37,9 +39,8 @@ class TagRenaming(
 ) {
     private fun renamed(reads: WholeReads, scope: TagScope, facet: String) {
         val started = System.currentTimeMillis()
-        val counted =
-            tasks.run(Task(WholeKind.COUNT_TAGS)) { reads -> TagCounting(reads, scope, facet, normalization).counted() }
-        val n = tags.naming(reads, scope, counted)
+        // Every work's tags counted: a step of the naming, what it names them by
+        val n = tags.naming(reads, scope, TagCounting(reads, scope, facet, normalization).counted())
         val stats = n.stats
         // Of the application's working: the user's own name is shown over it, not kept in it
         scope.tags.stats.replaceCalculated(
@@ -73,11 +74,7 @@ class TagRenaming(
      * again. Their works are found by the changes of the dictionary the writes dated
      * ([io.github.vlsergey.recommend4me.draft.DictionaryChanges]), never named here.
      */
-    fun changed(scope: TagScope) {
-        schedule("tags")
-        // No work named: the tags changed alone told
-        tags.told(scope, emptyList())
-    }
+    fun changed(scope: TagScope) = tags.told(scope)
 
     /**
      * The sites' new tags bound, and the names worked out again, shortly after the last of a quick series of changes.
@@ -94,7 +91,17 @@ class TagRenaming(
 
     @EventListener(WorkGradeChangeEvent::class) fun gradesChanged() = schedule("grade")
 
-    @EventListener(WorkChangeEvent::class) fun itemsChanged() = schedule("items")
+    /** The tags changed: named again of what they are now. */
+    @EventListener(TagChangeEvent::class) fun tagsChanged() = schedule("tags")
+
+    /** What a site says of its works written: their tags counted again. */
+    @EventListener(SiteItemWriteEvent::class) fun itemsWritten() = schedule("items")
+
+    /** A site's work removed: the works of its tags counted again. */
+    @EventListener(SiteItemRemoveEvent::class) fun itemRemoved() = schedule("items")
+
+    /** Works put together or apart: the works of their tags counted again. */
+    @EventListener(WorkGroupChangeEvent::class) fun regrouped() = schedule("regrouped")
 
     /**
      * A synonym is a site's tag of its own, bound to the tag of the value it is a synonym of ([TagNormalization]),

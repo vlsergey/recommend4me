@@ -11,7 +11,6 @@ import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.textvector.PhraseVectors
-import io.github.vlsergey.recommend4me.worklist.ListIndexing
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -20,7 +19,10 @@ import org.springframework.stereotype.Component
 
 private val log = LoggerFactory.getLogger(CastNames::class.java)
 
-/** The texts of the casts of these items of a source were encoded: the models that read them read them anew. */
+/**
+ * The texts of the casts of these items of a source were encoded: the models that read them read them anew, the index
+ * of the list dates them ([io.github.vlsergey.recommend4me.worklist.WorkDatum.CAST_NAME_VECTORS]).
+ */
 data class SiteItemCastEncodeEvent(val source: String, val ids: List<Long>)
 
 /**
@@ -40,7 +42,6 @@ class CastNames(
     private val plugins: Plugins,
     private val phrases: PhraseVectors,
     private val tasks: Tasks,
-    private val indexing: ListIndexing,
     private val events: ApplicationEventPublisher,
 ) {
     // What the last run of the application left undone of it: planned again by the queue at its start, from where it
@@ -90,7 +91,6 @@ class CastNames(
         val made = if (encodes(s)) encode(s, ids) else emptyList()
         if (made.isNotEmpty()) events.publishEvent(SiteItemCastEncodeEvent(s.id, made))
         s.itemStages.done(STAGE, ids, at)
-        indexing.itemsChanged(s, made, STAGE.output, "castNames")
     }
 
     /** Whether a way of reading asks for texts of the source's casts at all: it has a line, and a way is installed. */

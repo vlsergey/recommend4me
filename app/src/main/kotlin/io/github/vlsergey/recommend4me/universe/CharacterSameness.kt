@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.character.CharacterAnswersMerge
 import io.github.vlsergey.recommend4me.character.CharacterChange
 import io.github.vlsergey.recommend4me.character.CharacterEntries
 import io.github.vlsergey.recommend4me.character.CharacterMerging
+import io.github.vlsergey.recommend4me.character.CharacterRelated
 import io.github.vlsergey.recommend4me.character.SameCharacterException
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeKeys
@@ -159,7 +160,7 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
                     when {
                         own == into -> null.also { entries.part(catalogue, version) }
                         merging.mainsOf(listOf(own))[own] != (merging.mainsOf(listOf(into))[into] ?: into) -> null
-                        else -> merging.split(own)?.let { CharacterAnswersMerge.related(t, listOf(own)) }
+                        else -> merging.split(own)?.let { CharacterRelated(listOf(own)) }
                     }
                 }
         val merged =
@@ -175,7 +176,7 @@ class CharacterSameness(private val db: DSLContext, private val entries: Univers
                             null
                         }
                     if (main == null || merging.mainsOf(listOf(own))[own] == main) null
-                    else CharacterAnswersMerge.related(t, merging.merge(own, main))
+                    else CharacterRelated(merging.merge(own, main))
                 }
         return parted + merged
     }

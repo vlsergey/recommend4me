@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.character.CharacterMerges
-import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.Stores
 import java.time.Instant
@@ -80,8 +79,7 @@ class EntryBindings(
         dictionary.fandoms.entries.unbind(fandom, key)
         if (!removes) return
         val loss = dictionary.removal.loss(key)
-        val touched = dictionary.removal.remove(key)
+        dictionary.removal.remove(key)
         log.info("The entry {} taken out of the dictionary, as confirmed: {}", key.value, loss)
-        touched.forEach { (source, items) -> events.publishEvent(WorkChangeEvent(source, items)) }
     }
 }

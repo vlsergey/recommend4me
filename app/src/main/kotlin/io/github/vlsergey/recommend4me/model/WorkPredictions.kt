@@ -18,6 +18,7 @@ import io.github.vlsergey.recommend4me.worklist.WorkStage
 import java.time.Duration
 import java.time.Instant
 import org.slf4j.LoggerFactory
+import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 
 private val log = LoggerFactory.getLogger(WorkPredictions::class.java)
@@ -66,10 +67,13 @@ class WorkPredictions(
     }
 
     /**
-     * A new model of the grades of the [type]: every work's expectation made anew — done before now, it is to be done
-     * again —, for the [reason]; the average work counted along anew.
+     * A new model of the grades of the type: every work's expectation made anew — done before now, it is to be done
+     * again —; the average work counted along anew.
      */
-    fun begin(type: TypeStore, reason: String) {
+    @EventListener
+    fun fitted(event: GradeModelFitEvent) {
+        val type = stores.type(event.type) ?: return
+        val reason = "trained"
         portions.require(STAGE, type.id, type.sources.map { it.id })
         type.sweep.save(SweepState(trainedAt(type), AverageWork.basis(plugins, type), Instant.now(), 0, 0, null))
         plan(type.id, reason)

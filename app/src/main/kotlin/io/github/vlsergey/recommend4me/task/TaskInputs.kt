@@ -153,7 +153,6 @@ class WholeKind private constructor(what: TaskKind, input: TaskInput, scope: Tas
         @JvmField val LET_GO_UNUSED_FANDOMS = whole(TaskKind.LET_GO_UNUSED_FANDOMS, TaskScope.COMMON)
 
         @JvmField val NAME_TAGS = whole(TaskKind.NAME_TAGS, TaskScope.COMMON)
-        @JvmField val COUNT_TAGS = whole(TaskKind.COUNT_TAGS, TaskScope.COMMON)
 
         val every: List<WholeKind>
             get() = made

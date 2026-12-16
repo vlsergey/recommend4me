@@ -14,6 +14,7 @@ import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import org.slf4j.LoggerFactory
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 
 private val log = LoggerFactory.getLogger(Recommendations::class.java)
@@ -40,7 +41,7 @@ class Recommendations(
     private val tasks: Tasks,
     private val kept: KeptModels,
     private val fitting: ModelFitting,
-    private val predictions: WorkPredictions,
+    private val events: ApplicationEventPublisher,
     private val scoring: Scoring,
     private val indexes: ListIndexes,
 ) {
@@ -134,7 +135,7 @@ class Recommendations(
     /**
      * The models of the type trained now, in the queue — [asked]: ahead of the background — of the graded works alone
      * and the average work kept ([EveryWork.training]); every work scored by them after it, by the pass planned
-     * ([WorkPredictions.begin]) and not waited for.
+     * ([WorkPredictions], told [GradeModelFitEvent]) and not waited for.
      */
     fun retrain(typeId: String, asked: Boolean = false): ModelSummary =
         tasks.run(trainingWork(typeId), priority = TaskPriority.ASKED.takeIf { asked }) {
@@ -167,7 +168,7 @@ class Recommendations(
                     scoring.score(catalogue, model, interest)
                     indexes.of(typeId).commit()
                 }
-                predictions.begin(type, "trained")
+                events.publishEvent(GradeModelFitEvent(typeId))
                 type.autoChanges.learnt(ModelAutoChanges.GRADES, model?.meta?.ratingCounts?.sum())
                 type.autoChanges.letGo(ModelAutoChanges.GRADES, counted)
             } finally {

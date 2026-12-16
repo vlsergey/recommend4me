@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.universe
 
 import io.github.vlsergey.recommend4me.character.CharacterEntries
 import io.github.vlsergey.recommend4me.database.Which
-import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.UNIVERSE_CHARACTER
 import io.github.vlsergey.recommend4me.database.oneOf
 import java.time.Instant
@@ -50,12 +49,12 @@ class EntryRemoval(private val db: DSLContext, private val names: DictionaryName
     }
 
     /**
-     * The entry [key] removed with all it takes; the items of the works whose answers went, by their sources: what they
-     * are drafted of is no more.
+     * The entry [key] removed with all it takes: the works whose answers went found by the changes of the dictionary,
+     * as of any change of it.
      */
-    fun remove(key: UniverseKey): Map<String, List<Long>> {
+    fun remove(key: UniverseKey) {
         val going = goingOf(key, charactersOf(key))
-        val works = db.transactionResult { c ->
+        db.transaction { c ->
             val t = c.dsl()
             // The answers on the characters of no other entry, and those characters with the names the user gave them
             val characters = CharacterEntries(t)
@@ -66,7 +65,6 @@ class EntryRemoval(private val db: DSLContext, private val names: DictionaryName
         }
         if (names.localNames(Which.of(listOf(key.value))).isNotEmpty())
             names.setLocalName(key.catalogue, key.id, null, Instant.now())
-        return itemsOf(works)
     }
 
     /** Every character of the entry [key]. */
@@ -93,18 +91,6 @@ class EntryRemoval(private val db: DSLContext, private val names: DictionaryName
     private fun namedOf(key: UniverseKey, going: List<String>): Set<String> =
         names.localNames(Which.of(listOf(key.value))).keys +
             names.characterLocalNames(Which.of(going.map { UniverseFacet.valueOf(key.catalogue, it) })).keys
-
-    /** The items of the normalized [works], by their sources: by the index of the works. */
-    private fun itemsOf(works: Set<Long>): Map<String, List<Long>> =
-        works
-            .chunked(CHUNK)
-            .flatMap { chunk ->
-                db.select(SITE_WORK.SOURCE, SITE_WORK.ITEM)
-                    .from(SITE_WORK)
-                    .where(SITE_WORK.NORMALIZED.oneOf(chunk))
-                    .fetch { it.value1()!! to it.value2()!! }
-            }
-            .groupBy({ it.first }, { it.second })
 
     private companion object {
         /** The keys a query asks for at most. */

@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import java.time.Duration
 import java.time.Instant
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
 
 /**
@@ -29,7 +30,7 @@ class ListRelisting(
     private val stores: Stores,
     private val tasks: Tasks,
     private val indexes: ListIndexes,
-    private val indexing: ListIndexing,
+    private val events: ApplicationEventPublisher,
 ) {
     // What the last run of the application left undone of them: planned again by the queue at its start
     init {
@@ -100,7 +101,7 @@ class ListRelisting(
         return changes.size >= CHANGES
     }
 
-    /** The [items] asked to be written anew, told so, the writing of their sources planned. */
+    /** The [items] asked to be written anew: their documents outdated, told so of every source. */
     private fun relisted(items: Collection<ItemKey>) =
         items
             .also { tasks.running?.result(TaskResultKey.ASKED, it.size.toLong()) }
@@ -108,7 +109,7 @@ class ListRelisting(
             .forEach { (sourceId, ids) ->
                 stores.source(sourceId)?.let { s ->
                     s.changes.relist(ids)
-                    indexing.plan(sourceId, RELISTED)
+                    events.publishEvent(SiteItemListingOutdateEvent(sourceId))
                 }
             }
 
@@ -133,9 +134,6 @@ class ListRelisting(
 
         /** The reason a turn with more left after its portion plans the next. */
         private const val MORE = "sweep"
-
-        /** The reason the writing of a source is planned of items asked. */
-        private const val RELISTED = "relisted"
 
         /** The reasons that are the user's own actions: their asking goes ahead of the background's works. */
         private val USERS = setOf("answer", "grade", "interest")

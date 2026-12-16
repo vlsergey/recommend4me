@@ -31,6 +31,12 @@ private val log = LoggerFactory.getLogger(Manners::class.java)
 data class WorkMannerChangeEvent(val type: String, val items: Int)
 
 /**
+ * The tops of the texts of this many items of the content type [type] were made or taken away: what the tops of its
+ * languages are counted of changed.
+ */
+data class SiteItemMannerChangeEvent(val type: String, private val items: Int)
+
+/**
  * The tops of this many normalized authors of the content type [type] were made again or taken away: what is read of
  * them — what their texts are made of ([TextCounts]) — changed with them.
  */
@@ -106,8 +112,11 @@ class Manners(
             if (turn(typeId)) tasks.again("sweep")
         }
 
+    /** The tops of the items' texts made: the tops of the languages made anew of them, after a quiet. */
+    @EventListener fun itemMannersChanged(event: SiteItemMannerChangeEvent) = planLanguages(event.type, "manner")
+
     /** The tops of the languages of the [typeId] made anew of their counts, after a quiet, for the [reason]. */
-    fun planLanguages(typeId: String, reason: String) =
+    private fun planLanguages(typeId: String, reason: String) =
         tasks.plan(
             Task(LANGUAGES, type = typeId),
             Instant.now().plusSeconds(QUIET_SECONDS),
@@ -156,7 +165,7 @@ class Manners(
         // Of the works the models of the grades learn of alone: the manners of the others train them nothing
         val learnt = markedAmong(index, items + dated)
         if (learnt.isNotEmpty()) events.publishEvent(WorkMannerChangeEvent(type.id, learnt.size))
-        planLanguages(type.id, "manner")
+        events.publishEvent(SiteItemMannerChangeEvent(type.id, items.size))
         log.info(
             "{}: of {} works the tops of {} items and of {} authors and series made or taken away, in {} ms",
             type.id,

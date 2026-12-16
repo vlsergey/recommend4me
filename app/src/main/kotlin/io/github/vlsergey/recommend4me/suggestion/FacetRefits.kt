@@ -239,9 +239,8 @@ internal class FacetRefits(
             null,
             "asked",
             priority = TaskPriority.ASKED,
-            // The facets after it in the chain read its values: every one of them fitted again, the values filled after
-            after = { _: Unit -> changed(store.id, "chances") },
         ) { reads ->
+            var searched = false
             while (true) {
                 val facet = store.facetDates.anewWaiting() ?: break
                 val at = Instant.now()
@@ -250,7 +249,11 @@ internal class FacetRefits(
                 val encoder = plugins.textEncoder()
                 if (k >= 0 && encoder != null) fittedAnew(reads, store, facets, k, encoder)
                 store.facetDates.fittedAnew(facet, at)
+                searched = true
             }
+            // The facets after it in the chain read its values: told, every one of them fitted again, the values filled
+            // after ([FacetRefitEvents.searched])
+            if (searched) events.publishEvent(FieldModelSearchEvent(store.id))
         }
     }
 

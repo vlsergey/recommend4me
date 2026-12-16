@@ -8,7 +8,6 @@
   "compareInterestScorers": "Сравнение способов интереса",
   "comparePairMethods": "Сравнение плагинов пар",
   "countFandomWorks": "Подсчёт работ изменённых фандомов",
-  "countTags": "Подсчёт тегов всех работ",
   "dropOtherEncoderVectors": "Удаление векторов энкодеров, которые больше не используются",
   "encodeFandomNames": "Векторы названий фандомов",
   "encodeSiteItemCasts": "Векторы имён из строк персонажей",

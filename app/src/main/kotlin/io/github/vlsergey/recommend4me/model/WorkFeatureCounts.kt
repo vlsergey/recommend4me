@@ -26,7 +26,8 @@ class WorkFeatureCounts(private val recommendations: Recommendations, private va
 
     /** The vectors of the works' sets made again: features of the works, counted. */
     @EventListener
-    fun setVectorsChanged(event: SiteItemSetVectorChangeEvent) = counted(event.type, "setVectors", event.items)
+    fun setVectorsChanged(event: SiteItemSetVectorChangeEvent) =
+        counted(stores.typeOf(event.source).id, "setVectors", event.ids.size)
 
     /** The manners of the works' texts were made again: inputs of the works, counted. */
     @EventListener fun mannersChanged(event: WorkMannerChangeEvent) = counted(event.type, "manner", event.items)

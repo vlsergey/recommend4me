@@ -9,12 +9,10 @@ import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
-import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
-import io.github.vlsergey.recommend4me.worklist.ListIndexing
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -34,18 +32,17 @@ private val log = LoggerFactory.getLogger(SetVectorMaking::class.java)
  * ([io.github.vlsergey.recommend4me.worklist.WorkDatum.SET_VECTORS]) — the index of the list brings it in, and the
  * fields and the expectations read them.
  *
- * THE DIRECTIONS ARE FITTED ONCE per content type, on a sample of its catalogue, and kept ([SetDirections]); the
- * members of the sets are read by [SetMembers].
+ * THE DIRECTIONS ARE FITTED per content type, on a sample of its catalogue, and kept, by a work of their own
+ * ([SetDirections]); fitted anew, every item's set is made again by them ([directionsFitted]). The members of the sets
+ * are read by [SetMembers].
  */
 @Service
 class SetVectorMaking(
     private val stores: Stores,
     private val sets: SetMembers,
-    private val directions: SetDirections,
     private val events: ApplicationEventPublisher,
     private val tasks: Tasks,
     private val lists: ListIndexes,
-    private val indexing: ListIndexing,
 ) {
     /** Whether the vectors of some source's sets are to be made. */
     fun running(): Boolean = stores.types.any { type -> type.sources.any { tasks.due(task(it.id)) } }
@@ -70,20 +67,10 @@ class SetVectorMaking(
     /** The pictures of items analysed: their sets of screenshots made. */
     @EventListener fun picturesAnalysed(event: SiteItemPictureAnalysisEvent) = plan(event.source, "pictures")
 
-    /**
-     * Of a type opened whose sets' directions were fitted by another encoder than the one in use — a model of the
-     * pictures or the texts chosen since — every set made again: what the data say, nothing for the start itself.
-     */
+    /** The directions of the type's sets fitted anew — the catalogue grew, another encoder —: every set made again. */
     @EventListener
-    fun opened(event: TypeStoreOpenEvent) {
+    fun directionsFitted(event: SetDirectionsFitEvent) {
         val type = stores.type(event.type) ?: return
-        val other =
-            SetKind.entries.any { kind ->
-                val encoder = sets.encoderOf(kind)
-                val kept = type.embeddings.find(kind)?.encoder
-                encoder != null && kept != null && kept != encoder
-            }
-        if (!other) return
         val index = lists.of(type.id)
         index.stages.changed(SETS_SINCE, Instant.now())
         index.commit()
@@ -107,9 +94,8 @@ class SetVectorMaking(
         if (due.isNotEmpty()) {
             val made = made(type, s, due, required)
             s.itemStages.done(STAGE, due.map { it.id }, at)
-            indexing.itemsChanged(s, made, STAGE.output, "setVectors")
-            // The model learns the new vectors as they come, a portion at a time
-            if (made.isNotEmpty()) events.publishEvent(SiteItemSetVectorChangeEvent(type.id, made.size))
+            // The model and the index of the list learn the new vectors as they come, a portion at a time
+            if (made.isNotEmpty()) events.publishEvent(SiteItemSetVectorChangeEvent(s.id, made))
         }
         return due.size >= PORTION
     }
@@ -128,8 +114,8 @@ class SetVectorMaking(
         val made = HashSet<Long>()
         SetKind.entries.forEach { kind ->
             val encoder = sets.encoderOf(kind) ?: return@forEach
-            // The members of every source counted for the directions; the sizes of the items asked read by their keys
-            val embedding = directions.inUse(type, kind, encoder) ?: return@forEach
+            // The directions kept of the encoder in use; the sizes of the items asked read by their keys
+            val embedding = type.embeddings.find(kind)?.takeIf { it.encoder == encoder } ?: return@forEach
             val asked =
                 due.filter { d ->
                         val done = d.done

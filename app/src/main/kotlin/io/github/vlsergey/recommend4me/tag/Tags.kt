@@ -3,7 +3,6 @@ package io.github.vlsergey.recommend4me.tag
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.rating.Grades
 import io.github.vlsergey.recommend4me.value.ValueKey
@@ -24,6 +23,12 @@ class Uses {
 
 /** The user merged, named, linked or told apart tags of a content type: what the works have changed. */
 data class TagChangeEvent(val type: String)
+
+/**
+ * The tag [tag] of the [facet] named otherwise by the user's word — its own name, an entry bound —: the documents of
+ * its works, found by its name, are to be written anew.
+ */
+data class TagNameChangeEvent(val facet: String, val tag: String)
 
 /** A site's tag bound to a normalized tag: its source, the site's key of it, its name there, its works. */
 class TagVariant(val site: SiteTagRef, val name: String, val uses: Uses)
@@ -307,13 +312,11 @@ class Tags(
         }
     }
 
-    /** The works [items] read again — their chances, their search — and the model of the grades trained again. */
-    fun told(scope: TagScope, items: Collection<ItemKey>) {
-        items.groupBy({ it.source }, { it.id }).forEach { (source, ids) ->
-            events.publishEvent(WorkChangeEvent(source, ids))
-        }
-        scope.types.forEach { events.publishEvent(TagChangeEvent(it)) }
-    }
+    /**
+     * The tags of the [scope] changed, told of every type of it: the works they reach found by the changes of the
+     * dictionary, the names worked out again, the model of the grades trained again.
+     */
+    fun told(scope: TagScope) = scope.types.forEach { events.publishEvent(TagChangeEvent(it)) }
 
     companion object {
         /** A grade above the middle of the scale: of five, 4 and 5. */

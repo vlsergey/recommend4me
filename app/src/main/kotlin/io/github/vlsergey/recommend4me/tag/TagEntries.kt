@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.refusal.Refusal
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 
 private val log = LoggerFactory.getLogger(TagEntries::class.java)
@@ -21,6 +22,7 @@ class TagEntries(
     private val renaming: TagRenaming,
     private val above: EntriesAbove,
     private val plugins: Plugins,
+    private val events: ApplicationEventPublisher,
     /** The languages a tag's entry is asked in, the user's first: its label in the first that has one names the tag. */
     @Value("\${recommend4me.languages:ru,en}") private val languages: List<String>,
 ) {
@@ -177,8 +179,8 @@ class TagEntries(
     /**
      * The entries of ONE TAG changed — bound, unbound, read again: ITS NAME ALONE worked out again, of the statistics
      * kept (user, 2026-10-16) — nothing counted anew, no other tag's name touched, the queue of the computations not
-     * waited for. Its works read again, as of any change of a tag; the offers of the graph its entries are of worked
-     * out again in the queue after the quiet ([TagRenaming.schedule]).
+     * waited for. Told as any change of a tag ([TagChangeEvent]), the offers of the graph its entries are of worked out
+     * again in the queue after the quiet ([TagRenaming]); and as a tag named otherwise ([TagNameChangeEvent]).
      */
     private fun entriesChanged(scope: TagScope, facet: String, tag: String) {
         val id = TagRepository.idOf(tag)
@@ -187,8 +189,7 @@ class TagEntries(
         val stats = n?.stats?.get(tag)
         if (id != null && stats != null)
             scope.tags.stats.replaceCalculated(mapOf(id to TagNaming.name(stats, null, n.cataloguedOf(tag))))
-        tags.told(scope, tags.itemsOf(scope, facet, listOf(tag)))
-        // The offers of the graph made of the entries worked out again: of a tag of no work too, no work told of it
-        renaming.schedule("tags")
+        tags.told(scope)
+        events.publishEvent(TagNameChangeEvent(facet, tag))
     }
 }

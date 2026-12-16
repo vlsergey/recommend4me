@@ -8,7 +8,6 @@
   "compareInterestScorers": "Methods of interest compared",
   "comparePairMethods": "Plugins of pairs compared",
   "countFandomWorks": "The works of the changed fandoms counted",
-  "countTags": "Every work's tags counted",
   "dropOtherEncoderVectors": "Vectors of encoders no longer in use dropped",
   "encodeFandomNames": "Vectors of the fandoms' names",
   "encodeSiteItemCasts": "Vectors of the names of the casts",

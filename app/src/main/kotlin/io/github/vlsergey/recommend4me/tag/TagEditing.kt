@@ -148,7 +148,8 @@ class TagEditing(
             t.name(id, name?.trim()?.takeIf { it.isNotEmpty() })
             t.owners(listOf(id))
         }
-        tags.told(scope, tags.itemsOf(scope, facet, listOf(tag)))
+        tags.told(scope)
+        events.publishEvent(TagNameChangeEvent(facet, tag))
         return tags.one(scope, facet, tag)
     }
 

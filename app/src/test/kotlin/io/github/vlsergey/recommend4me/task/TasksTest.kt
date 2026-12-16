@@ -404,12 +404,12 @@ class TasksTest {
         }
         // The first alone run: the ones it planned held, to be read as planned
         background.runFirst()
-        tasks.plan(Task(WholeKind.COUNT_TAGS), later, "tags") {}
+        tasks.plan(Task(WholeKind.NAME_TAGS), later, "tags") {}
         assertEquals(
             mapOf(
                 TaskKind.MAKE_WORK_MANNERS to TaskPriority.USER,
                 TaskKind.ENCODE_TAG_NAMES to TaskPriority.WORKS,
-                TaskKind.COUNT_TAGS to TaskPriority.BACKGROUND,
+                TaskKind.NAME_TAGS to TaskPriority.BACKGROUND,
             ),
             tasks.planned.associate { it.work.what to it.priority },
         )

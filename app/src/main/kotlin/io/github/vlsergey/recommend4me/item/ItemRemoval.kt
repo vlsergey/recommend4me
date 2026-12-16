@@ -49,13 +49,16 @@ class ItemRemoval(
         tasks.resumption.resumes(KIND) { left, reason -> left.work.source?.let { plan(it, reason) } }
     }
 
-    /** False when there is no such work. */
+    /** The removal of the work [key] journaled and told ([SiteItemRemovalAskEvent]); false when there is none such. */
     fun remove(key: ItemKey): Boolean {
         val store = stores.source(key.source)?.takeIf { it.items.exists(key.id) } ?: return false
         store.removedItems.begun(key.id, Instant.now())
-        plan(key.source, "removal")
+        events.publishEvent(SiteItemRemovalAskEvent(key.source))
         return true
     }
+
+    /** Removals of works of a source journaled: those the journal says wait removed. */
+    @EventListener fun asked(event: SiteItemRemovalAskEvent) = plan(event.source, "removal")
 
     /** A site's file opened whose journal holds removals not done — begun as the application stopped —: done. */
     @EventListener

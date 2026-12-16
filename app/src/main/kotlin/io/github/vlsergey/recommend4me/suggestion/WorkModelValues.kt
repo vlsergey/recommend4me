@@ -11,6 +11,12 @@ import org.springframework.stereotype.Component
 data class FieldModelFitEvent(val source: String)
 
 /**
+ * The models of facets of a source the user asked to be searched anew were searched so ([FacetRefits]): the facets
+ * after them in the chain read their values, and are to be fitted again.
+ */
+data class FieldModelSearchEvent(val source: String)
+
+/**
  * THE VALUES THE MODELS GIVE THE WORKS, made now and kept nowhere but in the index of the list (user, 2026-11-18: "the
  * values of the works are not written to the database at all; all the values — the given and the computed together — we
  * write to Lucene alone"): of every facet the source works out

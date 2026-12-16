@@ -193,7 +193,11 @@ a table, no rows read to tell how many (`PictureVectors.progress`, `CatalogueJob
 it goes is not shown.
 
 **`Tasks.plan` is the one way the background is scheduled**: a work, when it is due, why, and what
-it does — no executor or timer of a component's own. Planned again before it begins, a work is done
+it does — no executor or timer of a component's own. **A work plans no other work** (owner, 2026-12-16: "the tasks generate events (meaningful ones), other
+works, reacting to these events, schedule themselves — at most with the anchors they need"): it tells what it did by an
+event of the entity it changed, and every work that reads that plans itself of it, by the event's listener;
+`EventFlowDocsTest` fails a work leading straight to another. An event is of one entity and one change — never a relay
+of many causes told as one (the works' data changed) that its listeners take apart by a flag. Planned again before it begins, a work is done
 once; planned while one alike waits its turn, it is that one. **A task has a priority** (`TaskPriority`,
 owner, 2026-11-19), the first first: `asked` — the user pressed for it (find the duplicates anew, train, the buttons of the page of the
 models, a field's model searched anew) or opened the page of a graded work (owner, 2026-11-19: no other);

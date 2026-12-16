@@ -9,7 +9,6 @@ import io.github.vlsergey.recommend4me.api.model.ItemRef
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
 import io.github.vlsergey.recommend4me.item.ItemDetailsReader
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.item.WorkChangeEvent
 import io.github.vlsergey.recommend4me.model.Recommendations
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.FacetDef
@@ -19,7 +18,6 @@ import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
 import io.github.vlsergey.recommend4me.value.ValueKind
 import io.github.vlsergey.recommend4me.work.WorkEvents
 import java.time.Instant
-import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
@@ -96,14 +94,12 @@ class CorrectionsController(
     private val details: ItemDetailsReader,
     private val recommendations: Recommendations,
     private val suggestions: FacetSuggestions,
-    private val events: ApplicationEventPublisher,
     private val workEvents: WorkEvents,
     private val answering: Answering,
     private val marking: CharacterMarking,
 ) : CorrectionsApi {
 
     private fun corrected(store: SourceStore, item: Long): ResponseEntity<ItemDetails> {
-        events.publishEvent(WorkChangeEvent(store.id, listOf(item)))
         recommendations.scheduleRetrain(store.type, "correction")
         // Its chances made of the change as the work is read
         return details.read(ItemKey(store.id, item))?.let { ResponseEntity.ok(it) }
