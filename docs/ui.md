@@ -292,7 +292,8 @@ An arrow a longer way repeats is not drawn. Two switches in its heading, kept in
 2026-12-16): the statistics — a box's lines of its rows, on till turned off; off, a box is its name alone — and the
 events — off till turned on; on, the events between the kinds are boxes of their own, told apart from the kinds (round,
 a dashed frame, the name slanted), the arrows going through them as the code tells them (`graph.flow`), their names in
-the namespace `events`, the kinds' in `background-tasks`. A switch turned moves the boxes, never jumps them (owner, 2026-12-16): each moves
+the namespace `events`, each telling what happened, in the past (owner, 2026-12-16: "the directions of the sets" is
+no event; "a field's value answered on", "the data of works changed" are), the kinds' in `background-tasks`. A switch turned moves the boxes, never jumps them (owner, 2026-12-16): each moves
 from where it stood to where it stands now and grows or shrinks to its height, a box new to the graph fades in, the
 arrows hidden while they move (`task/useBoxMoves.ts`, as a calm list's rows move); only where a box stood is measured,
 to move it from there — nothing of the layout. No move where the system asks for less motion.
