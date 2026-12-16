@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.scenario.suggestion.TagOfferSteps
 import io.github.vlsergey.recommend4me.task.QueueKind
 import io.github.vlsergey.recommend4me.task.QueuedTasks
 import io.github.vlsergey.recommend4me.task.Task
+import io.github.vlsergey.recommend4me.task.TaskScope
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.TasksController
 import java.time.Instant
@@ -25,13 +26,16 @@ class ResumptionSteps(private val tasks: Tasks, private val records: QueuedTasks
         assertTrue(kinds.isNotEmpty())
         val now = Instant.now()
         kinds.forEach { what ->
-            // Of the content type and of a site of it, the owner taking the one it plans of; of a run before this one:
-            // of a number of plan below this run's first
-            listOf(
-                    Task(QueueKind.of(what), type = TagOfferSteps.TYPE),
-                    Task(QueueKind.of(what), source = TagOfferSteps.SITE),
-                )
-                .forEach { left -> records.planned(left, 0, now, now, mapOf("start" to 1), TaskPriority.BACKGROUND) }
+            // Of what its kind is of — every work, the content type, or a site of it —; of a run before this one: of a
+            // number of plan below this run's first
+            val kind = QueueKind.of(what)
+            val left =
+                when (kind.scope) {
+                    TaskScope.COMMON -> Task(kind)
+                    TaskScope.TYPE -> Task(kind, type = TagOfferSteps.TYPE)
+                    TaskScope.SOURCE -> Task(kind, source = TagOfferSteps.SITE)
+                }
+            records.planned(left, 0, now, now, mapOf("start" to 1), TaskPriority.BACKGROUND)
         }
     }
 

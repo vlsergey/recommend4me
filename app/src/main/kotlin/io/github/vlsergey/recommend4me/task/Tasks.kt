@@ -24,6 +24,13 @@ private val log = LoggerFactory.getLogger(Tasks::class.java)
 data class Task<out K : QueueKind>(val kind: K, val type: String? = null, val source: String? = null) {
     init {
         require(type == null || source == null) { "A work of a source is named by the source alone: $type/$source" }
+        val scope =
+            when {
+                source != null -> TaskScope.SOURCE
+                type != null -> TaskScope.TYPE
+                else -> TaskScope.COMMON
+            }
+        require(scope == kind.scope) { "A work of $kind is of ${kind.scope.value}, not of ${scope.value}" }
     }
 
     /** The kind of the work as the interface and the records name it. */

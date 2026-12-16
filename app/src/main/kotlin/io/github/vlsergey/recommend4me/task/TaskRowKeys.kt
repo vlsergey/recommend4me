@@ -25,11 +25,6 @@ internal class TaskRowKeys(private val sources: List<Source>) {
 
     companion object {
         /** The scope of the [work]: of a source, of a content type, or common to every work and site. */
-        fun scopeOf(work: Task<*>): String =
-            when {
-                work.source != null -> "source"
-                work.type != null -> "type"
-                else -> "common"
-            }
+        fun scopeOf(work: Task<*>): String = work.kind.scope.value
     }
 }
