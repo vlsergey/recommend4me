@@ -1,6 +1,6 @@
-import { CheckIcon, ClockIcon, Loader2Icon, RotateCcwIcon, WorkflowIcon, XIcon } from "lucide-react";
+import { CheckIcon, ClockIcon, EyeIcon, EyeOffIcon, Loader2Icon, RotateCcwIcon, WorkflowIcon, XIcon } from "lucide-react";
 import type { TFunction } from "i18next";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { Queue, TaskRow } from "@/api/client";
 import { RefreshableSection } from "@/components/Refreshable";
@@ -49,6 +49,24 @@ const NAME_ROOM = 22;
 const KINDS = layOut(graph.kinds, graph.leadsTo);
 const WITH_EVENTS = layOut([...graph.kinds, ...graph.events], graph.flow);
 const EVENTS = new Set<string>(graph.events);
+const FLOW = graph.flow as Readonly<Record<string, readonly string[]>>;
+
+/**
+ * The graph with the events but the [hidden] ones laid out: an arrow into a hidden event goes on to where that event
+ * leads, through every hidden one after it.
+ */
+function withEventsBut(hidden: ReadonlySet<string>): GraphLayout {
+  if (hidden.size === 0) return WITH_EVENTS;
+  const shown = [...graph.kinds, ...graph.events.filter((e) => !hidden.has(e))];
+  const after = (id: string, seen: Set<string>): string[] =>
+    (FLOW[id] ?? []).flatMap((n) => {
+      if (!hidden.has(n)) return [n];
+      if (seen.has(n)) return [];
+      seen.add(n);
+      return after(n, seen);
+    });
+  return layOut(shown, Object.fromEntries(shown.map((id) => [id, [...new Set(after(id, new Set()))]])));
+}
 
 /** The height of a box of [lines] lines; of its name alone, with no statistics shown or of an event. */
 const boxHeight = (lines: number | undefined) => FRAME + NAME + (lines === undefined ? 0 : LINE * Math.max(1, lines));
@@ -65,12 +83,21 @@ export function TaskGraph() {
   const { t } = useTranslation("task");
   const [stats, setStats] = usePref("tasks.graph.stats", true);
   const [events, setEvents] = usePref("tasks.graph.events", false);
+  // The events the user hid, of those the graph still has
+  const [hiddenKept, setHidden] = usePref<string[]>("tasks.graph.hiddenEvents", []);
+  const hidden = graph.events.filter((e) => hiddenKept.includes(e));
+  const hiddenKey = hidden.join(",");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: [hiddenKey] names the events hidden, [hidden] a new array every drawing
+  const layout = useMemo(() => (events ? withEventsBut(new Set(hidden)) : KINDS), [events, hiddenKey]);
   // The boxes move to their places as the user chooses what the graph shows
-  const moves = useBoxMoves(`${stats}|${events}`);
-  const choose = (set: (on: boolean) => void) => (on: boolean) => {
-    moves.remember();
-    set(on);
-  };
+  const moves = useBoxMoves(`${stats}|${events}|${hiddenKey}`);
+  const choose =
+    <T,>(set: (v: T) => void) =>
+    (v: T) => {
+      moves.remember();
+      set(v);
+    };
+  const hide = (event: string) => choose(setHidden)([...hidden, event]);
   return (
     <RefreshableSection
       id="tasks"
@@ -84,11 +111,21 @@ export function TaskGraph() {
         <span className="flex items-center gap-3 text-xs font-normal">
           <Toggle on={stats} set={choose(setStats)} word={t("TaskGraph.stats")} hint={t("TaskGraph.stats.hint")} />
           <Toggle on={events} set={choose(setEvents)} word={t("TaskGraph.events")} hint={t("TaskGraph.events.hint")} />
+          {events && hidden.length > 0 && (
+            <button
+              type="button"
+              onClick={() => choose(setHidden)([])}
+              title={t("TaskGraph.unhide.hint")}
+              className="flex items-center gap-1 text-muted-foreground hover:text-foreground"
+            >
+              <EyeIcon className="size-3.5" /> {t("TaskGraph.unhide", { count: hidden.length })}
+            </button>
+          )}
         </span>
       )}
       hint={t("TaskGraph.hint")}
     >
-      {(queue) => <KindsGraph queue={queue.data} stats={stats} events={events} moves={moves} />}
+      {(queue) => <KindsGraph queue={queue.data} stats={stats} layout={layout} hide={hide} moves={moves} />}
     </RefreshableSection>
   );
 }
@@ -105,11 +142,23 @@ function Toggle({ on, set, word, hint }: { on: boolean; set: (on: boolean) => vo
 
 /**
  * The boxes of the kinds as the queue read tells them — their lines of the rows, with [stats] — and the arrows between
- * them, with the [events] between them as boxes of their own; the kinds of no arrow apart.
+ * them as [layout] places them, with the events it holds between them as boxes of their own, each of which the user may
+ * [hide]; the boxes of no arrow apart.
  */
-function KindsGraph({ queue, stats, events, moves }: { queue?: Queue; stats: boolean; events: boolean; moves: ReturnType<typeof useBoxMoves> }) {
+function KindsGraph({
+  queue,
+  stats,
+  layout,
+  hide,
+  moves,
+}: {
+  queue?: Queue;
+  stats: boolean;
+  layout: GraphLayout;
+  hide: (event: string) => void;
+  moves: ReturnType<typeof useBoxMoves>;
+}) {
   const { t } = useTranslation("task");
-  const layout = events ? WITH_EVENTS : KINDS;
   const rows = rowsByKind(queue?.rows ?? []);
   const lines = new Map<string, RunLine[] | undefined>(graph.kinds.map((k) => [k, stats ? linesOf(rows.get(k) ?? [], (r) => told(r, t)) : undefined]));
   const heights = rowHeights(layout, lines);
@@ -138,7 +187,13 @@ function KindsGraph({ queue, stats, events, moves }: { queue?: Queue; stats: boo
           <div className="relative grid h-full" style={{ ...columns, gridTemplateRows: heights.map((h) => `${h}px`).join(" ") }}>
             {[...layout.placed].map(([id, cell]) =>
               EVENTS.has(id) ? (
-                <EventBox key={id} event={id as EventName} place={moves.boxRef(id)} style={{ gridColumn: cell.layer + 1, gridRow: cell.row + 1 }} />
+                <EventBox
+                  key={id}
+                  event={id as EventName}
+                  hide={() => hide(id)}
+                  place={moves.boxRef(id)}
+                  style={{ gridColumn: cell.layer + 1, gridRow: cell.row + 1 }}
+                />
               ) : (
                 <KindBox key={id} kind={id as Kind} lines={lines.get(id)} place={moves.boxRef(id)} style={{ gridColumn: cell.layer + 1, gridRow: cell.row + 1 }} />
               ),
@@ -149,9 +204,13 @@ function KindsGraph({ queue, stats, events, moves }: { queue?: Queue; stats: boo
           <>
             <h3 className="text-sm text-muted-foreground">{t("TaskGraph.alone")}</h3>
             <div className="grid items-start" style={{ ...columns, rowGap: GAP }}>
-              {layout.alone.map((kind) => (
-                <KindBox key={kind} kind={kind as Kind} lines={lines.get(kind)} place={moves.boxRef(kind)} />
-              ))}
+              {layout.alone.map((id) =>
+                EVENTS.has(id) ? (
+                  <EventBox key={id} event={id as EventName} hide={() => hide(id)} place={moves.boxRef(id)} />
+                ) : (
+                  <KindBox key={id} kind={id as Kind} lines={lines.get(id)} place={moves.boxRef(id)} />
+                ),
+              )}
             </div>
           </>
         )}
@@ -211,9 +270,10 @@ function KindBox({ kind, lines, place, style }: { kind: Kind; lines?: RunLine[];
 
 /**
  * An event's box, told apart from the kinds' (owner, 2026-12-16): round, its frame dashed, its name slanted; the kinds
- * it leads to, through other events, in its hint.
+ * it leads to, through other events, in its hint; a button to [hide] it from the graph, the arrows through it going on
+ * straight.
  */
-function EventBox({ event, place, style }: { event: EventName; place: (e: HTMLElement | null) => void; style?: CSSProperties }) {
+function EventBox({ event, hide, place, style }: { event: EventName; hide: () => void; place: (e: HTMLElement | null) => void; style?: CSSProperties }) {
   const { t } = useTranslation("task");
   const { t: named } = useTranslation("background-tasks");
   const { t: told } = useTranslation("events");
@@ -230,9 +290,12 @@ function EventBox({ event, place, style }: { event: EventName; place: (e: HTMLEl
       ref={place}
       title={hint}
       style={{ ...style, height: boxHeight(undefined) }}
-      className="flex w-[88%] items-center self-center justify-self-center overflow-hidden rounded-full border border-dashed border-muted-foreground/60 bg-muted/40 px-3 py-1.5 leading-4 text-muted-foreground italic"
+      className="flex w-[88%] items-center gap-1 self-center justify-self-center overflow-hidden rounded-full border border-dashed border-muted-foreground/60 bg-muted/40 py-1.5 pr-2 pl-3 leading-4 text-muted-foreground italic"
     >
-      <span className="line-clamp-2 break-words hyphens-auto">{told(event)}</span>
+      <span className="line-clamp-2 min-w-0 flex-1 break-words hyphens-auto">{told(event)}</span>
+      <button type="button" onClick={hide} title={t("TaskGraph.hide")} className="shrink-0 rounded-full p-0.5 hover:bg-muted hover:text-foreground">
+        <EyeOffIcon className="size-3.5" />
+      </button>
     </div>
   );
 }
