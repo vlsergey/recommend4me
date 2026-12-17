@@ -146,6 +146,12 @@ the line is the same. What comes takes the passage's place in the card and on th
 the card moving; the snippet the user judges stays the passage the card came with. A place not found leaves the
 passage, and nothing says it was asked.
 
+The list of works counts matching site items before grouping them (#166). The server pages these items
+in order, then sends one card per work in that page. The first item encountered sets the position of
+a work. Its card can come from a different matching item. The board keeps the first card per `work`
+across pages. It follows `nextOffset` while more rows are needed, even when a page adds no new cards.
+The length of the list on screen does not determine the next offset.
+
 The server gives one list of a page, its cards as the index of the list holds them — their title,
 numbers, prediction, what the search found —, and the interface reads itself what their sites say —
 their cover, links, the user's grade and interest — and their facets, the two at once

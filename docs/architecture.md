@@ -176,9 +176,11 @@ interest, their product — set in place, many rows by one `UPDATE … FROM` of 
 pending — and, in the tables beside, keyed by the item, the values of every filter facet as the
 user sees them (the site's, the models' kept, the user's word on top: `item_value`), the values the
 models give it — kept here alone (`item_model`, `ListModelValues`) —, every number
-(`item_number`), every text held whole and every vector of a text. The filters, the orders, the
-count and the page are one SQL query of it; only the cards of the page are read of the databases,
-by their keys. It is written through one connection whose transaction stays open till a commit,
+(`item_number`), every text held whole and every vector of a text. The count and the page of matching site items use one snapshot of the index.
+`ListQuery` counts rows before grouping and applies the requested offset and limit to the sorted items.
+`ListWorks` resolves the linked works on that page alone. The first matching item sets the position,
+the matching member with the lowest display rank supplies the card, and a search uses its best match.
+The next offset advances by the items read, so the client can skip works seen on earlier pages (#166). It is written through one connection whose transaction stays open till a commit,
 and read by the requests as last committed. When the user gives or takes back a grade or any of the
 three marks of interest, an asynchronous listener (`ListUserMarks`) updates the work's items together
 by key, even with computations paused. It reads the latest marks under the writer's lock and uses the

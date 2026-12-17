@@ -34,38 +34,32 @@ class ListAsked(
     val surprise: Map<ItemKey, Double> = emptyMap(),
 )
 
-/**
- * A page of the list: how many works it has in all, the items the works of the page are shown with, and the works of
- * several items among them ([clusters]) as the cards read them.
- */
-class ListPage(val total: Int, val keys: List<ItemKey>, val clusters: WorkClusters)
+/** [total] and [nextOffset] count matching items before grouping. [keys] holds one card per work on this page. */
+class ListPage(val total: Int, val nextOffset: Int?, val keys: List<ItemKey>, val clusters: WorkClusters)
 
 /**
- * THE LIST ASKED OF ITS INDEX ([ListIndex]): the filters a condition of the rows of the items, a work of several items
- * one row — of those that pass, the one the work is shown with first ([ListRow.rank]), of a search the one it found
- * best — sorted, counted and cut into a page, no database read. A work of several items is rare: every item is sorted
- * as it is and the works of several collapsed after ([ListWorks]), no group looked up for every item.
+ * Count and page the matching items in the same snapshot. Only then group the page by work ([ListWorks]). The client
+ * keeps the first occurrence of a work across pages.
  */
 internal object ListQuery {
 
-    /** The page of [limit] works from [offset] of what is [asked], of the content type [type]. */
+    /** Up to [limit] items from [offset] of what is [asked], of the content type [type]. */
     fun page(index: ListIndex, type: TypeStore, asked: ListAsked, offset: Int, limit: Int): ListPage =
         index.searching { db ->
             val where = condition(type, asked)
+            val start = offset.coerceAtLeast(0)
             val (total, keys) =
                 when {
-                    asked.relevance != null -> byRelevance(db, where, asked.relevance, offset, limit)
-                    asked.order == ItemOrder.SURPRISE -> bySurprise(db, where, asked.surprise, offset, limit)
-                    else -> sorted(db, where, asked, offset, limit)
+                    asked.relevance != null -> byRelevance(db, where, asked.relevance, start, limit)
+                    asked.order == ItemOrder.SURPRISE -> bySurprise(db, where, asked.surprise, start, limit)
+                    else -> sorted(db, where, asked, start, limit)
                 }
-            ListPage(total, keys, ListWorks.clustersOf(db, keys))
+            val next = (start + keys.size).takeIf { it > start && it < total }
+            val groups = ListWorks(db, keys, where, asked.relevance)
+            ListPage(total, next, groups.cards, groups.clusters)
         }
 
-    /**
-     * The works the [where] picks in the order [asked] from [offset], [limit] of them, each shown with its first item
-     * that passes; and how many works there are. Every item sorted, so many more than the page as there are items of
-     * works of several that pass — each of them may stand for a work already shown.
-     */
+    /** The sorted slice of matching items, counted before collapsing repeated works. */
     private fun sorted(
         db: DSLContext,
         where: Condition,
@@ -73,32 +67,23 @@ internal object ListQuery {
         offset: Int,
         limit: Int,
     ): Pair<Int, List<ItemKey>> {
-        val linked = ListWorks.linkedOf(db, where)
-        val shown = linked.values.groupBy { it.work }.mapValues { (_, items) -> items.minBy { it.rank }.key }
-        val total =
-            (db.selectCount().from(ITEM).where(where).fetchOne(0, Int::class.java) ?: 0) -
-                linked.values.groupBy { it.work }.values.sumOf { it.size - 1 }
-        val start = offset.coerceAtLeast(0)
-        val wanted = start + limit.coerceAtLeast(1) + linked.size
+        val total = db.selectCount().from(ITEM).where(where).fetchOne(0, Int::class.java) ?: 0
         val number = asked.sortNumber?.takeIf { asked.order == ItemOrder.NUMBER }
         val n = ITEM_NUMBER.`as`("sorted_by")
         val from =
             if (number == null) ITEM else ITEM.leftJoin(n).on(n.ITEM_KEY.eq(ITEM.ITEM_KEY), n.NUMBER_ID.eq(number))
-        val works = LinkedHashSet<ItemKey>()
-        db.select(ITEM.ITEM_KEY)
-            .from(from)
-            .where(where)
-            .orderBy(sort(asked.order, n.CONTENT.takeIf { number != null }))
-            .limit(wanted)
-            .fetch {
-                val key = ItemKey.parse(it.value1()!!)
-                works += linked[key]?.work ?: key
-            }
-        val page = works.drop(start).take(limit.coerceAtLeast(1)).map { shown[it] ?: it }
-        return total to page
+        val keys =
+            db.select(ITEM.ITEM_KEY)
+                .from(from)
+                .where(where)
+                .orderBy(sort(asked.order, n.CONTENT.takeIf { number != null }))
+                .offset(offset)
+                .limit(limit)
+                .fetch { ItemKey.parse(it.value1()!!) }
+        return total to keys
     }
 
-    /** Of a search, the works it found that pass in the order it found them, each shown with the item it found best. */
+    /** The matching items in search order. */
     private fun byRelevance(
         db: DSLContext,
         where: Condition,
@@ -108,14 +93,12 @@ internal object ListQuery {
     ): Pair<Int, List<ItemKey>> {
         if (relevance.isEmpty()) return 0 to emptyList()
         val found =
-            ListAmong.of(db, relevance.keys.map { it.toString() }) { ListWorks.found(db, where.and(ListIndex.AMONG)) }
-        val best =
-            found
-                .groupBy { it.work }
-                .values
-                .map { items -> items.minBy { relevance.getValue(it.key) }.key }
-                .sortedBy { relevance.getValue(it) }
-        return best.size to best.drop(offset.coerceAtLeast(0)).take(limit.coerceAtLeast(1))
+            ListAmong.of(db, relevance.keys.map { it.toString() }) {
+                db.select(ITEM.ITEM_KEY).from(ITEM).where(where.and(ListIndex.AMONG)).fetch {
+                    ItemKey.parse(it.value1()!!)
+                }
+            }
+        return found.size to found.sortedBy { relevance.getValue(it) }.drop(offset).take(limit)
     }
 
     /**
@@ -138,14 +121,13 @@ internal object ListQuery {
                 sorted(db, gradedWhere, byUpdate, 0, graded).second.sortedByDescending {
                     surprise[it] ?: Double.NEGATIVE_INFINITY
                 }
-        val start = offset.coerceAtLeast(0)
-        val fromFirst = first.drop(start).take(limit.coerceAtLeast(1))
+        val fromFirst = first.drop(offset).take(limit)
         val (others, rest) =
             sorted(
                 db,
                 where.and(ITEM.GRADED.isFalse),
                 byUpdate,
-                (start - first.size).coerceAtLeast(0),
+                (offset - first.size).coerceAtLeast(0),
                 (limit - fromFirst.size).coerceAtLeast(1),
             )
         val keys = fromFirst + if (fromFirst.size < limit) rest else emptyList()

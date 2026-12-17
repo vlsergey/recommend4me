@@ -151,7 +151,8 @@ class ItemList(
             fun kept(made: List<ItemSummary>) = made.forEach { card ->
                 this.made[ItemKey(card.source, card.item)] = card
             }
-            fun shown() = ItemPage(total = page.total, items = page.keys.mapNotNull { made[it] })
+            fun shown() =
+                ItemPage(total = page.total, nextOffset = page.nextOffset, items = page.keys.mapNotNull { made[it] })
             if (todo.isNotEmpty()) {
                 val matches = found?.let { search.matches(type.id, it, todo) }.orEmpty()
                 // The user's word on the snippet every work is shown with: of another snippet of it, none

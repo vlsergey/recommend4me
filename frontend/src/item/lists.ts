@@ -69,6 +69,7 @@ export function applyGrade(queryClient: QueryClient, updated: ItemSummary) {
       pages: data.pages.map((page) => {
         const had = page.items.some((s) => ofWork(s, updated));
         return {
+          ...page,
           total: leaves && had ? page.total - 1 : page.total,
           items: leaves ? page.items.filter((s) => !ofWork(s, updated)) : page.items.map((s) => (ofWork(s, updated) ? graded(s, updated) : s)),
         };

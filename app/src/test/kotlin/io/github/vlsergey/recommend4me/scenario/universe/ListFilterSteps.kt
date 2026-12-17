@@ -51,10 +51,12 @@ class ListFilterSteps(
     private fun listed(source: String, query: ItemQuery): Set<Long> {
         val type = stores.typeOf(source).id
         val read = HashSet<Long>()
-        do {
-            val page = items.page(type, query.copy(offset = read.size))
+        var offset = 0
+        while (true) {
+            val page = items.page(type, query.copy(offset = offset))
             read += page.items.map { it.item }
-        } while (page.items.isNotEmpty() && read.size < page.total)
+            offset = page.nextOffset ?: break
+        }
         return read
     }
 

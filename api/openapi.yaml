@@ -100,9 +100,11 @@ paths:
       tags: [items]
       operationId: listItems
       x-internal: true
-      summary: A page of the works of a content type, one card per work, as the index of the list holds them
+      summary: A page of matching items with one card per work on the page
       description: |
-        The works of the page in their order and their count, every card as the index of the list holds
+        The count and offset refer to matching items before grouping. Follow nextOffset even if the
+        page has only works already shown. Keep the first card of each work across pages.
+        The works of the page in their order, every card as the index of the list holds
         it (partial SITES) with what a search found in it; what its sites' databases say and its facets
         are read by the interface apart, of the cards it does not show already (readItemCards,
         readItemFacets). Answered as lines of JSON (NDJSON), one ItemPage a line: of a search, a version
@@ -5797,7 +5799,7 @@ components:
           description: |
             The work the item is of, as "<source>/<item>" of the first of its items by key — the
             same for every item of the work; the item's own key when it is linked to no other.
-            Every item has its own card all the same
+            Use this key to show a work only once across pages of the list.
         source:
           type: string
         item:
@@ -5920,6 +5922,10 @@ components:
       properties:
         total:
           type: integer
+          description: Number of matching items before grouping them by work
+        nextOffset:
+          type: integer
+          description: Offset of the next matching item before grouping, absent at the end of the list
         items:
           type: array
           items:
@@ -6220,9 +6226,11 @@ components:
         offset:
           type: integer
           default: 0
+          description: Matching items to skip before grouping, from the preceding page's nextOffset
         limit:
           type: integer
           default: 60
+          description: Maximum matching items to read before grouping, up to 500
 
     FacetChoice:
       type: object

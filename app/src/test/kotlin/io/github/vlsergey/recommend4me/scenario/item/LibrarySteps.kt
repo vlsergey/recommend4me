@@ -65,6 +65,21 @@ class LibrarySteps(
         }
     }
 
+    /** Follow the offset the list returns even when the next page repeats an earlier work. */
+    @Then("the list of {string} by last update, limit {int}, gives these pages:")
+    fun pages(source: String, limit: Int, rows: DataTable) {
+        var offset: Int? = 0
+        for (row in rows.asMaps()) {
+            val query =
+                ItemQuery(view = ItemView.ALL, sort = ItemSort.UPDATED, offset = checkNotNull(offset), limit = limit)
+            val page = list(source, query)
+            assertEquals(row.getValue("total")!!.toInt(), page.total)
+            assertEquals(row.getValue("cards")!!.split(", ").map { idOf(source, it) }, page.items.map { it.item })
+            assertEquals(row["next"]?.toInt(), page.nextOffset)
+            offset = page.nextOffset
+        }
+    }
+
     private fun queryOf(how: String): ItemQuery {
         val words = how.split(' ')
         val all = ItemQuery(view = ItemView.ALL, sort = ItemSort.SCORE)

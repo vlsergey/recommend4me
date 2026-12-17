@@ -147,15 +147,10 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
     // A new filter or order keeps the list it changes until the new one comes: a checkbox ticked
     // after another blanked the whole board each time
     placeholderData: keepPreviousData,
-    getNextPageParam: (last, pages) => {
-      const loaded = pages.reduce((n, p) => n + p.items.length, 0);
-      return loaded < last.total && last.items.length > 0 ? loaded : undefined;
-    },
+    // The cursor counts matching site items. A page may add fewer cards, even none.
+    getNextPageParam: (last) => last.nextOffset,
   });
 
-  // An item may come twice: pages are asked for by offset, and between two pages the order can
-  // change under them — a job adds works and re-scores them as it goes. Two items of one work
-  // are two cards: a link hides neither
   // The early version of a page of this list not in it yet: the list's own pages are of this list unless they are
   // the placeholder of the list before
   const ownPages = list.isPlaceholderData ? undefined : list.data;
@@ -168,13 +163,16 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
     [shownEarly, ownPages, list.data],
   );
   const items: ItemSummary[] = useMemo(() => {
-    const seen = new Set<string>();
-    return pages
-      .flatMap((p) => p.items)
-      .filter((s) => {
-        const key = refKey(s);
-        return !seen.has(key) && !!seen.add(key);
-      });
+    // A work can span pages. An item may also move between pages or works during a refresh.
+    const works = new Set<string>();
+    const refs = new Set<string>();
+    return pages.flatMap((p) => p.items).filter((card) => {
+      const key = refKey(card);
+      if (works.has(card.work) || refs.has(key)) return false;
+      works.add(card.work);
+      refs.add(key);
+      return true;
+    });
   }, [pages]);
   const total = pages[0]?.total;
   // The list shown is of the conditions before while the new one is asked for
@@ -199,10 +197,12 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
   // Where the line is said in the works shown by meaning, asked once they are shown
   const placeOf = useSearchPlaces(type.id, search, rows);
 
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
+  const { isFetchingNextPage, fetchNextPage } = list;
+  // Recheck the sentinel on every cursor advance, even if every work was already visible.
+  const nextOffset = ownPages?.pages.at(-1)?.nextOffset;
   const more = useCallback(() => {
-    if (hasNextPage && !isFetchingNextPage) fetchNextPage();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+    if (nextOffset != null && !isFetchingNextPage) fetchNextPage();
+  }, [nextOffset, isFetchingNextPage, fetchNextPage]);
 
   // What the handlers handed to the cards read as they are called: the cards are given the same handlers every drawing
   const rowsNow = useRef(rows);

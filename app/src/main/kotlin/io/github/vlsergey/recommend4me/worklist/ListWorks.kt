@@ -6,36 +6,43 @@ import io.github.vlsergey.recommend4me.work.WorkClusters
 import org.jooq.Condition
 import org.jooq.DSLContext
 
-/** An item of the list found: its key, the work it is of, its [rank] among the work's items, the shown one 0. */
-class FoundItem(val key: ItemKey, val work: ItemKey, val rank: Long)
-
 /**
- * THE WORKS OF SEVERAL ITEMS OF THE INDEX OF THE LIST ([ListIndex]): few — made by hand — so read item by item, while
- * every other item is a work of its own and a row by itself, sorted as it is, no group looked up for it.
+ * Resolve only the linked works touched by the sorted slice. Its first occurrence sets a work's position. Even an item
+ * outside the slice can be its card if it passes the filters and ranks first for display. The full membership gives the
+ * card the same work key on every page, including when a source is hidden.
  */
-internal object ListWorks {
+internal class ListWorks(db: DSLContext, keys: List<ItemKey>, where: Condition, relevance: Map<ItemKey, Int>?) {
+    val cards: List<ItemKey>
+    val clusters: WorkClusters
 
-    /** Every item of a work of several that the [where] picks, by its key. */
-    fun linkedOf(db: DSLContext, where: Condition): Map<ItemKey, FoundItem> =
-        found(db, where.and(ITEM.LINKED.isTrue)).associateBy { it.key }
-
-    /** Every item the [where] picks, with its work and its rank: of few items alone — every one is read. */
-    fun found(db: DSLContext, where: Condition): List<FoundItem> =
-        db.select(ITEM.ITEM_KEY, ITEM.WORK, ITEM.WORK_RANK).from(ITEM).where(where).fetch { r ->
-            FoundItem(ItemKey.parse(r.value1()!!), ItemKey.parse(r.value2()!!), r.value3()!!.toLong())
+    init {
+        val groups = if (keys.isEmpty()) emptyList() else members(db, keys, where)
+        clusters = WorkClusters.of(groups.map { group -> group.map { it.key } })
+        val shown = HashMap<ItemKey, ItemKey>()
+        for (group in groups) {
+            val eligible = group.filter { it.matches }
+            val card =
+                if (relevance == null) eligible.first() else eligible.minBy { relevance[it.key] ?: Int.MAX_VALUE }
+            group.forEach { shown[it.key] = card.key }
         }
+        cards = keys.map { shown[it] ?: it }.distinct()
+    }
 
-    /**
-     * The works of the items [keys] as the cards read them: of a work of several every item of it, the one it is shown
-     * with first — of the index, not of every work of the type.
-     */
-    fun clustersOf(db: DSLContext, keys: Collection<ItemKey>): WorkClusters {
+    private class Member(val key: ItemKey, val matches: Boolean)
+
+    /** Read the page's groups in display order. Test the filters without dropping the other members. */
+    private fun members(db: DSLContext, keys: List<ItemKey>, where: Condition): Collection<List<Member>> {
         val works =
-            if (keys.isEmpty()) emptySet()
-            else linkedOf(db, ITEM.ITEM_KEY.`in`(keys.map { it.toString() })).values.mapTo(HashSet()) { it.work }
-        val members = if (works.isEmpty()) emptyList() else found(db, ITEM.WORK.`in`(works.map { it.toString() }))
-        return WorkClusters.of(
-            members.groupBy { it.work }.values.filter { it.size > 1 }.map { g -> g.sortedBy { it.rank }.map { it.key } }
-        )
+            db.select(ITEM.WORK)
+                .from(ITEM)
+                .where(ITEM.ITEM_KEY.`in`(keys.map { it.toString() }), ITEM.LINKED.isTrue)
+                .fetchSet(ITEM.WORK)
+        if (works.isEmpty()) return emptyList()
+        return db.select(ITEM.WORK, ITEM.ITEM_KEY, where)
+            .from(ITEM)
+            .where(ITEM.WORK.`in`(works))
+            .orderBy(ITEM.WORK_RANK)
+            .fetchGroups({ it.value1()!! }, { Member(ItemKey.parse(it.value2()!!), it.value3() == true) })
+            .values
     }
 }

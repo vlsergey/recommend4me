@@ -127,6 +127,22 @@ Feature: A site's pages captured become its works, graded, answered on, filtered
     When the background has run
     Then the search of "books" is a model not stale on the page of the models
 
+  Scenario: The list counts and pages site items before showing one card per work
+    # w3 sorts first, w2 has more text and represents the work even on a page containing only w3.
+    When the user links the work "w2" of "test" to the work "w3" of "test"
+    Then the list of "test" by last update, limit 2, gives these pages:
+      | total | cards | next |
+      | 3     | w2    | 2    |
+      | 3     | w1    |      |
+    And the list of "test" by last update, limit 1, gives these pages:
+      | total | cards | next |
+      | 3     | w2    | 1    |
+      | 3     | w2    | 2    |
+      | 3     | w1    |      |
+    And the list of the works of "test" shows:
+      | showing test.tag fantasy alone | w3, w1 |
+    When the user unlinks the work "w2" of "test" from the work "w3" of "test"
+
   Scenario: Two items linked are one work: a grade, a mark of interest and an answer of either are of both
     When the user links the work "w2" of "test" to the work "w3" of "test"
     And the background has run
@@ -135,7 +151,7 @@ Feature: A site's pages captured become its works, graded, answered on, filtered
     Then the work "w3" of "test" shows:
       | grade | 3 |
     And the list of the works of "test" shows:
-      | graded     | 1  |
+      | graded     | 2  |
       | not graded | w1 |
     # Taken back of one, taken back of both
     When the user takes back the grades of the works "w3" of "test"
