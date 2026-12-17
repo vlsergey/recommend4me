@@ -19,8 +19,10 @@ Feature: The notes and the decisions of the AI agents
 
   Scenario: An MCP client reads a chapter and submits checked evidence and matches, even after a lost response
     Given the extension sends the works of "notesite":
-      | work | title       | tags           | annotation      |
-      | amcp | The harbour | mcpsky,mcpboat | A boat arrives. |
+      | work  | title       | tags           | annotation      |
+      | amcp  | The harbour | mcpsky,mcpboat | A boat arrives. |
+      | amcp2 | At sea      |                | A boat departs. |
+    And the extension sends the page "https://notesite.example/series/voyage": "Voyage|A trip.|amcp,amcp2"
     And the work "amcp" of "notesite" has the chapters:
       """
       Mcpsky and Mcpboat.
@@ -29,7 +31,11 @@ Feature: The notes and the decisions of the AI agents
       | work | field | value  | answer |
       | amcp | tags  | mcpsky | no     |
     When a local MCP reader opens the work "amcp" of "notesite"
-    Then the MCP reader reads the first chapter as "Mcpsky and Mcpboat." and a false quotation saves nothing
+    Then the MCP reader sees the series in the order given by "notesite":
+      | work  | title       |
+      | amcp  | The harbour |
+      | amcp2 | At sea      |
+    And the MCP reader reads the first chapter as "Mcpsky and Mcpboat." and a false quotation saves nothing
     When the MCP reader submits "Mcpsky" and "Mcpboat" and the matcher answers their tags twice
     And the MCP reader marks all pairings named after reading the entire work
     Then the answers on the work "amcp" of "notesite" are said by:

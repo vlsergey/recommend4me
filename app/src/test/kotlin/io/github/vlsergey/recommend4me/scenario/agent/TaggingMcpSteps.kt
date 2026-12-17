@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.scenario.agent
 
+import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.scenario.tag.workOf
@@ -17,6 +18,7 @@ import tools.jackson.databind.json.JsonMapper
 class TaggingMcpSteps(private val stores: Stores, private val json: JsonMapper, context: WebApplicationContext) {
     private val http = MockMvcBuilders.webAppContextSetup(context).build()
     private lateinit var item: Map<String, Any>
+    private lateinit var book: JsonNode
 
     @When("a local MCP reader opens the work {string} of {string}")
     fun open(work: String, source: String) {
@@ -30,10 +32,24 @@ class TaggingMcpSteps(private val stores: Stores, private val json: JsonMapper, 
         assertTrue(tools.any { it["name"].asString() == "match_field" })
         assertTrue(call("book_tops", mapOf("limit" to 1))["books"].isArray)
         item = mapOf("source" to source, "item" to stores.workOf(source, work))
-        val book = call("book", item)
+        book = call("book", item)
         assertEquals(source, book["textEdition"]["source"].asString())
         assertEquals(item.getValue("item"), book["textEdition"]["item"].asLong())
         assertEquals("p0", book["parts"].first()["part"].asString())
+    }
+
+    @Then("the MCP reader sees the series in the order given by {string}:")
+    fun series(source: String, expected: DataTable) {
+        val rows = expected.asMaps()
+        val series = book["series"]
+        assertEquals(rows.size, series.size())
+        rows.forEachIndexed { index, row ->
+            val entry = series[index]
+            assertEquals(source, entry["source"].asString())
+            assertEquals(stores.workOf(source, row["work"]!!), entry["item"].asLong())
+            assertEquals(row.getValue("title"), entry["title"].asString())
+            assertEquals(index + 1, entry["positions"][source].asInt())
+        }
     }
 
     private fun discover() {
