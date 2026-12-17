@@ -158,9 +158,11 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   Effect Shepard) — "Гарри (девушка)"; and alpha, beta or omega in an omegaverse — "Драко (омега)". Age, being,
   fate and the rest are no marks: they are the work's tags. A попаданец is aged by his mind, not by the body he came
   into (owner, 2026-12-09, of an adult scientist in an eleven-year-old heir). A character's age in a work — for its
-  tags of age and of `sex` (underage among them) alike — is what the work's text says or shows, not the canon's (owner,
-  2026-12-17: "age must be judged not by the canon but by the text"): a canon minor the work makes an adult is an adult
-  there, and one the text leaves unaged is judged by what the text shows of them. A mark is a normative tag of the group `characters`, no dictionary of its own; kept beside the answer, with its author. A pairing
+  tags of age and of `sex` (underage among them) alike — is judged by the work's text, not by the canon blindly (owner,
+  2026-12-17: "age must be judged not by the canon but by the text"). A work telling the canon's events and saying
+  nothing of the age otherwise keeps the canon's age; a work that says the age changed, or whose action goes before
+  or after the canon's, is reasoned out — the age the text gives, else the canon's age moved by the years between
+  (a canon minor the work makes an adult, or meets years later, is an adult there). A mark is a normative tag of the group `characters`, no dictionary of its own; kept beside the answer, with its author. A pairing
   shows its members with their marks of the work. A mark brings its tag to the work by the hierarchy ("омега" under
   "Омегаверс"). Nothing more is computed of marks by a rule (owner, 2026-12-09: "the model must compute it from the
   data"): the marks and what the catalogue says of the characters (their sex on Wikidata, P21) are features the
