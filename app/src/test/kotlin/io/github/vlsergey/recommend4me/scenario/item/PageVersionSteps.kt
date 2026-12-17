@@ -47,6 +47,10 @@ class PageVersionSteps(
         items.listItems(type, query, response)
         assertEquals(MediaType.APPLICATION_NDJSON_VALUE, response.contentType?.substringBefore(';'))
         versions = items.versions(type, query)
+        if (query.search != null) {
+            val total = items.countItems(type, query.copy(offset = 1, limit = 1)).body
+            assertEquals(total, versions.last().total)
+        }
     }
 
     /**

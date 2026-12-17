@@ -152,6 +152,11 @@ a work. Its card can come from a different matching item. The board keeps the fi
 across pages. It follows `nextOffset` while more rows are needed, even when a page adds no new cards.
 The length of the list on screen does not determine the next offset.
 
+The board requests the count after receiving the first page. The count is shared across pages and
+sorts with the same filters. Changing a filter leaves the old count behind. A slow or failed count
+keeps the cards usable and scrolling follows the cursor. A text search returns the size of the matches
+it already has with each version of the page, so the board never repeats the search for the count.
+
 The server gives one list of a page, its cards as the index of the list holds them — their title,
 numbers, prediction, what the search found —, and the interface reads itself what their sites say —
 their cover, links, the user's grade and interest — and their facets, the two at once

@@ -4,6 +4,7 @@ import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.api.model.FacetChoice
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
 import io.github.vlsergey.recommend4me.api.model.ItemSort
+import io.github.vlsergey.recommend4me.api.model.ItemView
 import io.github.vlsergey.recommend4me.contenttype.AgeRating
 import io.github.vlsergey.recommend4me.item.ExplanationController
 import io.github.vlsergey.recommend4me.item.ItemsController
@@ -101,7 +102,7 @@ class ExpectationSteps(
     fun listed(type: String, lists: List<String>) = lists.forEach { list ->
         val query =
             when {
-                list == "sorted by surprise" -> ItemQuery(sort = ItemSort.SURPRISE)
+                list == "sorted by surprise" -> ItemQuery(view = ItemView.ALL, sort = ItemSort.SURPRISE)
                 list.startsWith(RATED) -> {
                     val (from, to) = list.removePrefix(RATED).split(" to ")
                     ItemQuery(facets = listOf(FacetChoice(facet = AgeRating.KEY, from = from, to = to)))

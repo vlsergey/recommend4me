@@ -6,7 +6,6 @@ import io.github.vlsergey.recommend4me.api.model.ItemFacet
 import io.github.vlsergey.recommend4me.api.model.ItemPage
 import io.github.vlsergey.recommend4me.api.model.ItemPrediction
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
-import io.github.vlsergey.recommend4me.api.model.PageRefinement
 import io.github.vlsergey.recommend4me.api.model.PartText
 import io.github.vlsergey.recommend4me.picture.PictureService
 import io.github.vlsergey.recommend4me.picture.Served
@@ -22,7 +21,6 @@ import java.net.URI
 import java.time.Duration
 import org.apache.catalina.connector.ClientAbortException
 import org.slf4j.LoggerFactory
-import org.springframework.context.i18n.LocaleContextHolder
 import org.springframework.core.io.FileSystemResource
 import org.springframework.core.io.Resource
 import org.springframework.http.CacheControl
@@ -56,7 +54,6 @@ internal inline fun <T : Any> Stores.answerOn(
 class ItemsController(
     private val stores: Stores,
     private val list: ItemList,
-    private val filters: ListFilters,
     private val details: ItemDetailsReader,
     private val models: ItemModelsReader,
     private val pictures: PictureService,
@@ -90,51 +87,14 @@ class ItemsController(
             out.flush()
         }
         try {
-            send(pageOf(type, itemQuery) { page, next -> send(page.copy(refining = next)) })
+            send(list.page(type, itemQuery) { page, next -> send(page.copy(refining = next)) })
         } catch (e: ClientAbortException) {
             log.info("{}: a page of the list given up by the one who asked: {}", type, e.message)
         }
     }
 
-    /** The page of the list of the [type] the query [q] asks; of a search, its [versions] told as they are made. */
-    private fun pageOf(
-        type: String,
-        q: ItemQuery,
-        versions: ((ItemPage, PageRefinement) -> Unit)?,
-    ): ItemPage {
-        // A field sent as null is the field left out: the defaults of the API's own schema
-        val d = ItemQuery()
-        val ranges =
-            q.ranges.orEmpty().map {
-                NumberRange.parse(it)
-                    ?: throw Refusal.BAD_RANGE.refuse(
-                        HttpStatus.BAD_REQUEST,
-                        "The range '$it' is not 'number=from..to'",
-                        "range" to it,
-                    )
-            }
-        val facets =
-            q.facets.orEmpty().map { c ->
-                // Of a scale, the values from one to the other alone
-                val range = if (c.from == null && c.to == null) null else filters.rangeOf(type, c.facet, c.from, c.to)
-                FacetChoice(c.facet, c.hidden.orEmpty().toSet(), c.shown?.toSet(), c.withoutHidden == true, range)
-            }
-        return list.page(
-            type,
-            ItemView.valueOf((q.view ?: d.view!!).name),
-            ItemOrder.valueOf((q.sort ?: d.sort!!).name),
-            q.sortNumber,
-            q.search,
-            facets,
-            q.sources?.toSet()?.takeIf { it.isNotEmpty() },
-            ranges,
-            q.offset ?: d.offset!!,
-            q.limit ?: d.limit!!,
-            // The line searched read as the interface's language: the one it is typed in
-            language = LocaleContextHolder.getLocale().language,
-            versions = versions,
-        )
-    }
+    override fun countItems(type: String, itemQuery: ItemQuery): ResponseEntity<Int> =
+        ResponseEntity.ok(list.count(type, itemQuery))
 
     override fun getItem(source: String, item: Long): ResponseEntity<ItemDetails> =
         details.read(ItemKey(source, item))?.let { ResponseEntity.ok(it) }

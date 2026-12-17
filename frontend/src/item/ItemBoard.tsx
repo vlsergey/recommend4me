@@ -1,8 +1,8 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { keepPreviousData, useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { InboxIcon, Loader2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, ensureOk, refKey, type ContentTypeInfo, type Grade, type ItemPage, type ItemSummary, type ItemView, type PageRefinement, type SearchFit } from "@/api/client";
+import { api, ensureOk, refKey, unwrap, type ContentTypeInfo, type Grade, type ItemPage, type ItemSummary, type ItemView, type PageRefinement, type SearchFit } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCalmUpdates } from "@/lib/useCalmUpdates";
@@ -17,7 +17,7 @@ import { ItemCard } from "./ItemCard";
 import { workDialogOpen } from "./dialogStack";
 import { ItemDialog } from "./ItemDialog";
 import { ItemRow } from "./ItemRow";
-import { ITEMS } from "./lists";
+import { countKey, pageKey } from "./lists";
 import { readVersions } from "./pageVersions";
 import { KEY_GRADES } from "./pieces";
 import { asShown, type CardsChange, useCardFill } from "./useCardFill";
@@ -89,7 +89,15 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
 
   // Every facet's choice as kept — the shorter list at the choice: two fandoms checked are sent as two
   const facetChoices = useMemo(() => facetQuery(facets), [facets]);
-  const queryKey = useMemo(() => [ITEMS, type.id, view, sort, search, facetChoices, sources, ranges], [type.id, view, sort, search, facetChoices, sources, ranges]);
+  const filters = useMemo(() => ({
+    view,
+    offset: 0,
+    limit: PAGE_SIZE,
+    facets: facetChoices.length ? facetChoices : undefined,
+    sources: sources.length ? sources : undefined,
+    ranges: Object.keys(ranges).length ? rangeParams(ranges) : undefined,
+  }), [view, facetChoices, sources, ranges]);
+  const queryKey = useMemo(() => pageKey(type.id, filters, sort, search), [type.id, filters, sort, search]);
   const listKey = useMemo(() => JSON.stringify(queryKey), [queryKey]);
   // THE EARLY VERSION OF A PAGE NOT SHOWN YET, of the list of [key]: shown over the pages kept till the page itself
   // comes — kept here, never in the cache of the list, which a page given up mid-way (a list read again cancels the
@@ -111,15 +119,11 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
     // search is seconds of the reranker, and those left to run piled up behind the one waited for
     queryFn: async ({ pageParam, signal, queryKey }): Promise<ItemPage> => {
       const body = {
-        view,
+        ...filters,
         sort: sort.sort,
         sortNumber: sort.sort === "NUMBER" ? sort.number : undefined,
         search: search || undefined,
-        facets: facetChoices.length ? facetChoices : undefined,
-        sources: sources.length ? sources : undefined,
-        ranges: Object.keys(ranges).length ? rangeParams(ranges) : undefined,
         offset: pageParam,
-        limit: PAGE_SIZE,
       };
       // Of a search, the page in versions as it is found: a page not shown yet shows its every version as it comes, a
       // page read again keeps what it shows till its last. Every version's cards as the screen shows them, the rest
@@ -174,9 +178,18 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
       return true;
     });
   }, [pages]);
-  const total = pages[0]?.total;
   // The list shown is of the conditions before while the new one is asked for
   const waiting = list.isPlaceholderData && !shownEarly;
+  // Let the first page arrive first. A text search already has its count. Scrolling and sorting share the same count.
+  const first = waiting ? undefined : pages[0];
+  const needsCount = first !== undefined && first.total == null;
+  const count = useQuery({
+    queryKey: countKey(type.id, filters),
+    enabled: needsCount,
+    staleTime: 30_000,
+    queryFn: async ({ signal }) => unwrap(await api.POST("/api/types/{type}/items/count", { params: { path: { type: type.id } }, body: filters, signal })),
+  });
+  const total = needsCount ? count.data : first?.total;
   const stale = useShownLate(waiting);
   // The step of the search still at work after the early version shown: none once the page itself is in the list
   const refining = shownEarly?.version.refining;
@@ -445,7 +458,7 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
         items={rows}
         placeOf={placeOf}
         index={opened}
-        total={total ?? rows.length}
+        total={total}
         onIndex={(i) => {
           setOpened(i);
           if (i !== null) select(i);

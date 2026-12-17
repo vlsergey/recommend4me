@@ -20,7 +20,7 @@ type Props = {
   /** Where the line searched for is said in a work, once found: shown in place of its passage. */
   placeOf?: (summary: ItemSummary) => SearchMatch | undefined;
   index: number | null;
-  total: number;
+  total?: number;
   onIndex: (index: number | null) => void;
   onRate: (summary: ItemSummary, grade: Grade | null) => unknown;
   /** The graded work leaves the list, so the next one takes its place under the same index. */

@@ -23,7 +23,7 @@ class PredictionSteps(private val stores: Stores, private val items: ItemsContro
     /** Every work of the [source], graded or not, as the list of the [type] shows it, by its number. */
     private fun listed(type: String, source: String): Map<Long, ItemSummary> {
         val page = items.page(type, ItemQuery(view = ItemView.ALL, sources = listOf(source), limit = LISTED))
-        assertTrue(page.total <= LISTED, "${page.total} works of $source, more than a page")
+        assertTrue(page.nextOffset == null, "more than one page of works of $source")
         return page.items.associateBy { it.item }
     }
 

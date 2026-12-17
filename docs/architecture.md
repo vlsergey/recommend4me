@@ -176,8 +176,11 @@ interest, their product — set in place, many rows by one `UPDATE … FROM` of 
 pending — and, in the tables beside, keyed by the item, the values of every filter facet as the
 user sees them (the site's, the models' kept, the user's word on top: `item_value`), the values the
 models give it — kept here alone (`item_model`, `ListModelValues`) —, every number
-(`item_number`), every text held whole and every vector of a text. The count and the page of matching site items use one snapshot of the index.
-`ListQuery` counts rows before grouping and applies the requested offset and limit to the sorted items.
+(`item_number`), every text held whole and every vector of a text. Each page reads one snapshot.
+`ListQuery` fetches one row beyond the limit to decide whether another page follows. It drops that row
+before grouping. A separate request (`countItems`) uses the same filters to count site items before
+grouping in its own snapshot. The index may change between requests. The count never drives pagination.
+A text search already has the filtered matches and returns their number with each version of the page.
 `ListWorks` resolves the linked works on that page alone. The first matching item sets the position,
 the matching member with the lowest display rank supplies the card, and a search uses its best match.
 The next offset advances by the items read, so the client can skip works seen on earlier pages (#166). It is written through one connection whose transaction stays open till a commit,

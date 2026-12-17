@@ -85,7 +85,7 @@ export function WorkScreen({
   summary: ItemSummary;
   index: number;
   count: number;
-  total: number;
+  total?: number;
   onIndex: (index: number | null) => void;
   onRate: (grade: Grade | null) => unknown;
   /** Found by a search: the user's word on whether it answers the line. */
@@ -205,7 +205,7 @@ export function WorkScreen({
               <ChevronLeftIcon />
             </Button>
             <span className="text-xs tabular-nums text-muted-foreground">
-              {index + 1}/{total}
+              {index + 1}/{total ?? "…"}
             </span>
             <Button variant="ghost" size="icon-sm" onClick={() => onIndex(Math.min(index + 1, count - 1))} disabled={index >= count - 1} title={t("ItemDialog.next")}>
               <ChevronRightIcon />

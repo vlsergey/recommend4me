@@ -1,8 +1,17 @@
-import type { InfiniteData, QueryClient, QueryKey } from "@tanstack/react-query";
-import { sameItem, type ItemDetails, type ItemPage, type ItemPrediction, type ItemRef, type ItemSummary } from "@/api/client";
+import { hashKey, type InfiniteData, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import { sameItem, type ItemDetails, type ItemPage, type ItemPrediction, type ItemQuery, type ItemRef, type ItemSummary } from "@/api/client";
+import type { SortChoice } from "./sort";
 
-/** The cache key of a page list: ["items", type, view, …the rest of the query]. */
+/** Invalidating a list by type also invalidates its counts. Only the pages contain cards. */
 export const ITEMS = "items";
+
+export function pageKey(type: string, filters: ItemQuery, sort: SortChoice, search: string) {
+  return [ITEMS, type, "pages", filters, sort, search] as const;
+}
+
+export function countKey(type: string, filters: ItemQuery) {
+  return [ITEMS, type, "count", filters] as const;
+}
 
 export function itemKey(ref: ItemRef): QueryKey {
   return ["item", ref.source, ref.item];
@@ -21,14 +30,14 @@ export function predictionKey(ref: ItemRef): QueryKey {
 type Lists = InfiniteData<ItemPage>;
 
 function eachList(queryClient: QueryClient, change: (data: Lists, key: QueryKey) => Lists) {
-  for (const [key] of queryClient.getQueriesData<Lists>({ queryKey: [ITEMS] })) {
+  for (const [key] of queryClient.getQueriesData<Lists>({ queryKey: [ITEMS], predicate: (q) => q.queryKey[2] === "pages" })) {
     queryClient.setQueryData<Lists>(key, (data) => (data ? change(data, key) : data));
   }
 }
 
 /** The cards of every loaded list of the [type] as [change] makes them: their order is not touched. */
 export function patchLists(queryClient: QueryClient, type: string, change: (cards: ItemSummary[]) => ItemSummary[]) {
-  for (const [key] of queryClient.getQueriesData<Lists>({ queryKey: [ITEMS, type] })) {
+  for (const [key] of queryClient.getQueriesData<Lists>({ queryKey: [ITEMS, type, "pages"] })) {
     queryClient.setQueryData<Lists>(key, (data) => data && { ...data, pages: data.pages.map((page) => ({ ...page, items: change(page.items) })) });
   }
 }
@@ -61,16 +70,26 @@ function graded(card: ItemSummary, updated: ItemSummary): ItemSummary {
  * up under the cursor; one ungraded in the "rated" view leaves that. Elsewhere it is replaced.
  */
 export function applyGrade(queryClient: QueryClient, updated: ItemSummary) {
+  // The same work can occur on several pages and in several sorts of one filter.
+  const changed = new Set<string>();
   eachList(queryClient, (data, key) => {
-    const view = key[2];
-    const leaves = (view === "UNRATED" && updated.grade) || (view === "RATED" && !updated.grade);
+    const [, type, , filters, , search] = key as ReturnType<typeof pageKey>;
+    const leaves = (filters.view === "UNRATED" && updated.grade) || (filters.view === "RATED" && !updated.grade);
+    if (leaves && !search && data.pages.some((page) => page.items.some((s) => ofWork(s, updated)))) {
+      const count = countKey(type, filters);
+      const hash = hashKey(count);
+      if (!changed.has(hash)) {
+        changed.add(hash);
+        queryClient.setQueryData<number>(count, (n) => n === undefined ? n : Math.max(0, n - 1));
+      }
+    }
     return {
       ...data,
       pages: data.pages.map((page) => {
         const had = page.items.some((s) => ofWork(s, updated));
         return {
           ...page,
-          total: leaves && had ? page.total - 1 : page.total,
+          total: leaves && had && page.total != null ? Math.max(0, page.total - 1) : page.total,
           items: leaves ? page.items.filter((s) => !ofWork(s, updated)) : page.items.map((s) => (ofWork(s, updated) ? graded(s, updated) : s)),
         };
       }),

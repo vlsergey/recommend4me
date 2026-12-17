@@ -102,8 +102,9 @@ paths:
       x-internal: true
       summary: A page of matching items with one card per work on the page
       description: |
-        The count and offset refer to matching items before grouping. Follow nextOffset even if the
+        The offset refers to matching items before grouping. Follow nextOffset even if the
         page has only works already shown. Keep the first card of each work across pages.
+        Ask countItems separately for the size of a filtered list. A text search already knows its size.
         The works of the page in their order, every card as the index of the list holds
         it (partial SITES) with what a search found in it; what its sites' databases say and its facets
         are read by the interface apart, of the cards it does not show already (readItemCards,
@@ -132,6 +133,33 @@ paths:
             application/x-ndjson:
               schema:
                 $ref: '#/components/schemas/ItemPage'
+
+  /api/types/{type}/items/count:
+    post:
+      tags: [items]
+      operationId: countItems
+      summary: Number of matching site items before grouping them by work
+      description: |
+        Uses the same filters as listItems and ignores sort, sortNumber, offset and limit.
+        A text search also gives its size with the page, so a client can avoid searching twice.
+      parameters:
+        - $ref: '#/components/parameters/Type'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemQuery'
+      responses:
+        default:
+          $ref: '#/components/responses/Problem'
+        '200':
+          description: Number of matching items in the current index
+          content:
+            application/json:
+              schema:
+                type: integer
+                minimum: 0
 
   /api/types/{type}/items/cards:
     post:
@@ -5918,11 +5946,11 @@ components:
       description: |
         A page of the list (listItems), its cards as the index of the list holds them; of a search, a version
         of it as the search makes it, the versions told apart by their works and their order alone
-      required: [total, items]
+      required: [items]
       properties:
         total:
           type: integer
-          description: Number of matching items before grouping them by work
+          description: Number of matching items already known to a text search. For other lists use countItems.
         nextOffset:
           type: integer
           description: Offset of the next matching item before grouping, absent at the end of the list

@@ -5,7 +5,6 @@ import io.cucumber.java.en.Then
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
 import io.github.vlsergey.recommend4me.capture.CaptureController
 import io.github.vlsergey.recommend4me.item.ItemsController
-import io.github.vlsergey.recommend4me.item.page
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import kotlin.random.Random
 import kotlin.test.assertEquals
@@ -47,9 +46,9 @@ class ListSteps(
     @Given("the site {string} has the work {string} titled as its work {string}")
     fun titledAs(source: String, work: String, other: String) = capture(source, work, titles.getValue(other))
 
-    /** The total of the list as its first page tells it: every work the index of the list holds. */
+    /** The size of the list, read independently of the first page. */
     @Then("the list of {string} holds {int} works")
-    fun holds(type: String, count: Int) = assertEquals(count, items.page(type, ItemQuery()).total)
+    fun holds(type: String, count: Int) = assertEquals(count, items.countItems(type, ItemQuery()).body)
 
     companion object {
         /**

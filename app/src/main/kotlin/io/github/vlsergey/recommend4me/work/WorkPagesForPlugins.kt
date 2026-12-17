@@ -1,15 +1,15 @@
 package io.github.vlsergey.recommend4me.work
 
+import io.github.vlsergey.recommend4me.api.model.ItemQuery
+import io.github.vlsergey.recommend4me.api.model.ItemSort
+import io.github.vlsergey.recommend4me.api.model.ItemView
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemList
-import io.github.vlsergey.recommend4me.item.ItemOrder
-import io.github.vlsergey.recommend4me.item.ItemView
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
 import io.github.vlsergey.recommend4me.tag.TagsController
 import io.github.vlsergey.recommend4me.universe.UniversesController
-import org.springframework.context.i18n.LocaleContextHolder
 import org.springframework.stereotype.Component
 
 /** Project the application's work screens and dictionary pages onto the plugins' API. */
@@ -23,21 +23,14 @@ class WorkPagesForPlugins(
     private val corrections: CorrectionsController,
 ) : PluginWorkPages {
     override fun books(rated: Boolean, order: BookOrder, offset: Int, limit: Int): BookPage {
-        val page =
-            list.page(
-                "books",
-                if (rated) ItemView.RATED else ItemView.UNRATED,
-                ItemOrder.valueOf(order.name),
-                sortNumber = null,
-                line = null,
-                facets = emptyList(),
-                sources = null,
-                ranges = emptyList(),
+        val query =
+            ItemQuery(
+                view = if (rated) ItemView.RATED else ItemView.UNRATED,
+                sort = ItemSort.valueOf(order.name),
                 offset = offset,
                 limit = limit,
-                language = LocaleContextHolder.getLocale().language,
-                versions = null,
             )
+        val page = list.page("books", query, versions = null)
         return BookPage(page.items.map { RankedBook(ItemKey(it.source, it.item), it.title, it.work) }, page.nextOffset)
     }
 

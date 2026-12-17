@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.api.model.ItemPage
+import io.github.vlsergey.recommend4me.api.model.ItemQuery
 import io.github.vlsergey.recommend4me.api.model.ItemSummary
 import io.github.vlsergey.recommend4me.api.model.PageRefinement
 import io.github.vlsergey.recommend4me.model.FeatureNames
@@ -13,10 +14,12 @@ import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
-import io.github.vlsergey.recommend4me.worklist.ListAsked
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
+import io.github.vlsergey.recommend4me.worklist.ListOrder
 import io.github.vlsergey.recommend4me.worklist.ListQuery
+import io.github.vlsergey.recommend4me.worklist.ListSelection
 import kotlin.math.abs
+import org.springframework.context.i18n.LocaleContextHolder
 import org.springframework.stereotype.Component
 
 enum class ItemView {
@@ -87,43 +90,54 @@ internal fun filterId(store: SourceStore, facet: FacetDef) = FeatureNames.facetI
 @Component
 class ItemList(
     private val stores: Stores,
+    private val filters: ListFilters,
     private val cards: ItemCards,
     private val search: Search,
     private val recommendations: Recommendations,
     private val indexes: ListIndexes,
 ) {
 
+    /** A direct count by text needs the final matches. The board already receives their size with the page. */
+    fun count(typeId: String, query: ItemQuery): Int {
+        val type = stores.type(typeId) ?: return 0
+        val selection = filters.selection(typeId, query)
+        val found =
+            query.search
+                ?.takeIf { it.isNotBlank() }
+                ?.let {
+                    search.search(typeId, it, LocaleContextHolder.getLocale().language)
+                }
+        return ListQuery.count(indexes.of(typeId), type, selection, found?.keys)
+    }
+
+    /** Every version of a search before its last is told to [versions] with the step that follows. */
     fun page(
         typeId: String,
-        view: ItemView,
-        order: ItemOrder,
-        sortNumber: String?,
-        line: String?,
-        facets: List<FacetChoice>,
-        sources: Set<String>?,
-        ranges: List<NumberRange>,
-        offset: Int,
-        limit: Int,
-        /** The language the [line] is read as (ISO 639-1). */
-        language: String,
-        /**
-         * Every version of the page of a search before the last, told as it is made, with the step of the search that
-         * follows ([SearchProgress]).
-         */
+        query: ItemQuery,
         versions: ((ItemPage, PageRefinement) -> Unit)?,
     ): ItemPage {
-        val type = stores.type(typeId) ?: return ItemPage(0, emptyList())
+        val type = stores.type(typeId) ?: return ItemPage(items = emptyList())
+        val selection = filters.selection(typeId, query)
+        val defaults = ItemQuery()
+        val offset = query.offset ?: defaults.offset!!
+        val limit = (query.limit ?: defaults.limit!!).coerceIn(1, MAX_PAGE)
+        val order = ItemOrder.valueOf((query.sort ?: defaults.sort!!).name)
         val surprise =
             if (order != ItemOrder.SURPRISE) emptyMap()
             else recommendations.gradePlaces(typeId)?.let { surprises(type, it) }.orEmpty()
         val paging =
-            Paging(type, offset, limit) { relevance ->
-                ListAsked(view, order, sortNumber, relevance, facets, sources, ranges, surprise)
+            Paging(type, selection, offset, limit) { relevance ->
+                ListOrder(order, query.sortNumber, relevance, surprise)
             }
         val progress = versions?.let { told ->
             SearchProgress { found, next -> told(paging.of(found), PageRefinement.valueOf(next.name)) }
         }
-        val found = line?.takeIf { it.isNotBlank() }?.let { search.search(typeId, it, language, progress = progress) }
+        val found =
+            query.search
+                ?.takeIf { it.isNotBlank() }
+                ?.let {
+                    search.search(typeId, it, LocaleContextHolder.getLocale().language, progress = progress)
+                }
         return paging.of(found)
     }
 
@@ -137,16 +151,17 @@ class ItemList(
      */
     private inner class Paging(
         private val type: TypeStore,
+        private val selection: ListSelection,
         private val offset: Int,
         private val limit: Int,
-        private val asked: (relevance: Map<ItemKey, Int>?) -> ListAsked,
+        private val asked: (relevance: Map<ItemKey, Int>?) -> ListOrder,
     ) {
         private val made = HashMap<ItemKey, ItemSummary>()
 
         /** The page of what the search [found], when searched. */
         fun of(found: SearchResult?): ItemPage {
             val relevance = found?.keys?.withIndex()?.associate { (i, k) -> k to i }
-            val page = ListQuery.page(indexes.of(type.id), type, asked(relevance), offset, limit.coerceIn(1, MAX_PAGE))
+            val page = ListQuery.page(indexes.of(type.id), type, selection, asked(relevance), offset, limit)
             val todo = page.cards.keys.filter { it !in made }
             fun kept(made: List<ItemSummary>) = made.forEach { card ->
                 this.made[ItemKey(card.source, card.item)] = card

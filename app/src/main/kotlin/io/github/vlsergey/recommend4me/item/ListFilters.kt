@@ -3,8 +3,10 @@ package io.github.vlsergey.recommend4me.item
 import io.github.vlsergey.recommend4me.api.model.FacetFilter
 import io.github.vlsergey.recommend4me.api.model.FilterValue
 import io.github.vlsergey.recommend4me.api.model.FilterValues
+import io.github.vlsergey.recommend4me.api.model.ItemQuery
 import io.github.vlsergey.recommend4me.contenttype.StandardFacet
 import io.github.vlsergey.recommend4me.i18n.I18nKeys
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -12,6 +14,8 @@ import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.worklist.ListCounts
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
+import io.github.vlsergey.recommend4me.worklist.ListSelection
+import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Component
 
 /** THE FILTERS OF THE LIST of a content type: its filter facets, the values of each, the steps of a scale. */
@@ -154,11 +158,36 @@ class ListFilters(private val stores: Stores, private val indexes: ListIndexes) 
         }
     }
 
+    /** Both the page and its count apply the same defaults, validation and scale ranges. */
+    fun selection(type: String, q: ItemQuery): ListSelection {
+        val ranges =
+            q.ranges.orEmpty().map {
+                NumberRange.parse(it)
+                    ?: throw Refusal.BAD_RANGE.refuse(
+                        HttpStatus.BAD_REQUEST,
+                        "The range '$it' is not 'number=from..to'",
+                        "range" to it,
+                    )
+            }
+        val facets =
+            q.facets.orEmpty().map { c ->
+                // Of a scale, the values from one to the other alone
+                val range = if (c.from == null && c.to == null) null else rangeOf(type, c.facet, c.from, c.to)
+                FacetChoice(c.facet, c.hidden.orEmpty().toSet(), c.shown?.toSet(), c.withoutHidden == true, range)
+            }
+        return ListSelection(
+            ItemView.valueOf((q.view ?: ItemQuery().view!!).name),
+            facets,
+            q.sources?.toSet()?.takeIf { it.isNotEmpty() },
+            ranges,
+        )
+    }
+
     /**
      * The values of the scale from [from] to [to] of the filter facet [facet] of the type; null of a facet that is no
      * scale.
      */
-    fun rangeOf(typeId: String, facet: String, from: String?, to: String?): Set<String>? =
+    private fun rangeOf(typeId: String, facet: String, from: String?, to: String?): Set<String>? =
         stores
             .type(typeId)
             ?.sources

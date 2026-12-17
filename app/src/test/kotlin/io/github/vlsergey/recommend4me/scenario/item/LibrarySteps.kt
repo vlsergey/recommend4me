@@ -14,6 +14,7 @@ import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 /**
  * The list of a site's works as the library shows it: its views by the grades, sorted — by the date updated on the
@@ -32,7 +33,7 @@ class LibrarySteps(
     /** The list of the site's works, once the background has done what it does a second after a change. */
     private fun list(source: String, query: ItemQuery): ItemPage {
         background.run()
-        return items.page(stores.typeOf(source).id, query.copy(sources = listOf(source)))
+        return items.page(stores.typeOf(source).id, query)
     }
 
     /**
@@ -47,16 +48,21 @@ class LibrarySteps(
         rows.asLists().forEach { (how, shown) -> check(source, how.orEmpty(), shown.orEmpty()) }
 
     private fun check(source: String, how: String, shown: String) {
-        val query = queryOf(how)
+        val query = queryOf(how).copy(sources = listOf(source))
         if (shown == "refused") {
             val refused = assertFailsWith<Refused>(how) { list(source, query) }
             assertEquals(mapOf("range" to query.ranges!!.single()), refused.params, how)
+            val count = assertFailsWith<Refused>(how) { items.countItems(stores.typeOf(source).id, query) }
+            assertEquals(refused.params, count.params)
             return
         }
-        val page = list(source, query)
-        val listed = page.items.map { it.item }
+        if (shown.toIntOrNull() != null) {
+            background.run()
+            assertEquals(shown.toInt(), items.countItems(stores.typeOf(source).id, query).body, how)
+            return
+        }
+        val listed = list(source, query).items.map { it.item }
         when {
-            shown.toIntOrNull() != null -> assertEquals(shown.toInt(), page.total, how)
             shown.endsWith(", …") -> {
                 val first = shown.removeSuffix(", …").split(", ").map { idOf(source, it) }
                 assertEquals(first, listed.take(first.size), how)
@@ -68,12 +74,11 @@ class LibrarySteps(
     /** Follow the offset the list returns even when the next page repeats an earlier work. */
     @Then("the list of {string} by last update, limit {int}, gives these pages:")
     fun pages(source: String, limit: Int, rows: DataTable) {
+        val query = ItemQuery(view = ItemView.ALL, sources = listOf(source), sort = ItemSort.UPDATED, limit = limit)
         var offset: Int? = 0
         for (row in rows.asMaps()) {
-            val query =
-                ItemQuery(view = ItemView.ALL, sort = ItemSort.UPDATED, offset = checkNotNull(offset), limit = limit)
-            val page = list(source, query)
-            assertEquals(row.getValue("total")!!.toInt(), page.total)
+            val page = list(source, query.copy(offset = checkNotNull(offset)))
+            assertNull(page.total)
             assertEquals(row.getValue("cards")!!.split(", ").map { idOf(source, it) }, page.items.map { it.item })
             assertEquals(row["next"]?.toInt(), page.nextOffset)
             offset = page.nextOffset

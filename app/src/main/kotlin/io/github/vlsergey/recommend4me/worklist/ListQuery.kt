@@ -16,68 +16,89 @@ import org.jooq.Field
 import org.jooq.SortField
 import org.jooq.impl.DSL
 
-/**
- * What the list is asked for: the [view] and the [order] — by the number [sortNumber] of an order by a number — the
- * works a search found in the order it found them ([relevance]) when searched, the [choices] of the filter facets, the
- * [sources], the [ranges] of the numbers, and of an order by the surprise how far the model that had not seen a graded
- * work puts it from its grade ([surprise], by item).
- */
-class ListAsked(
+/** The filter of a list, shared by the page and its independent count. */
+class ListSelection(
     val view: ItemView,
-    val order: ItemOrder,
-    val sortNumber: String?,
-    val relevance: Map<ItemKey, Int>?,
     val choices: List<FacetChoice>,
     val sources: Set<String>?,
     val ranges: List<NumberRange>,
-    val surprise: Map<ItemKey, Double> = emptyMap(),
 )
 
-/** [cards] maps each displayed item to its work, in page order. Offsets count the items before grouping. */
-class ListPage(val total: Int, offset: Int, read: Int, val cards: Map<ItemKey, String>) {
-    val nextOffset = (offset + read).takeIf { read > 0 && it < total }
-}
+/** The order of a page, with the ranks of a text search or the surprise of graded works when requested. */
+class ListOrder(
+    val order: ItemOrder,
+    val sortNumber: String?,
+    val relevance: Map<ItemKey, Int>?,
+    val surprise: Map<ItemKey, Double>,
+)
 
-/**
- * Count and page the matching items in the same snapshot. Only then group the page by work ([ListWorks]). The client
- * keeps the first occurrence of a work across pages.
- */
+/** Only a text search already has the [total]. The cursor always advances over site items before grouping. */
+class ListPage(val cards: Map<ItemKey, String>, val nextOffset: Int?, val total: Int? = null)
+
 internal object ListQuery {
 
-    /** Up to [limit] items from [offset] of what is [asked], of the content type [type]. */
-    fun page(index: ListIndex, type: TypeStore, asked: ListAsked, offset: Int, limit: Int): ListPage =
+    /** How many items match, before grouping by work. The page never needs this query. */
+    fun count(index: ListIndex, type: TypeStore, selection: ListSelection, matches: List<ItemKey>?): Int =
         index.searching { db ->
-            val where = condition(type, asked)
-            val start = offset.coerceAtLeast(0)
-            if (asked.relevance != null) return@searching byRelevance(db, where, asked.relevance, start, limit)
-            val (total, items) =
-                if (asked.order == ItemOrder.SURPRISE) bySurprise(db, where, asked.surprise, start, limit)
-                else sorted(db, where, asked, start, limit)
-            ListPage(total, start, items.size, ListWorks.cards(db, items, where))
+            val where = condition(type, selection)
+            fun count(filter: Condition) = db.selectCount().from(ITEM).where(filter).fetchSingle().value1()
+            when {
+                matches == null -> count(where)
+                matches.isEmpty() -> 0
+                else -> ListAmong.of(db, matches.map { it.toString() }) { count(where.and(ListIndex.AMONG)) }
+            }
         }
 
-    /** The sorted slice of matching items, counted before collapsing repeated works. */
+    /** Look one item ahead. The extra item belongs to the next page, even if it repeats a work on this one. */
+    fun page(
+        index: ListIndex,
+        type: TypeStore,
+        selection: ListSelection,
+        asked: ListOrder,
+        offset: Int,
+        limit: Int,
+    ): ListPage = index.searching { db ->
+        val where = condition(type, selection)
+        val start = offset.coerceAtLeast(0)
+        if (asked.relevance != null) return@searching byRelevance(db, where, asked.relevance, start, limit)
+        val items = sorted(db, where, asked, start, limit + 1)
+        val next = if (items.size > limit) start + limit else null
+        ListPage(ListWorks.cards(db, items.take(limit), where), next)
+    }
+
+    /** The database cuts the page for every order, including the surprise of the graded works. */
     private fun sorted(
         db: DSLContext,
         where: Condition,
-        asked: ListAsked,
+        asked: ListOrder,
         offset: Int,
         limit: Int,
-    ): Pair<Int, List<ListEntry>> {
-        val total = db.selectCount().from(ITEM).where(where).fetchOne(0, Int::class.java) ?: 0
+    ): List<ListEntry> {
         val number = asked.sortNumber?.takeIf { asked.order == ItemOrder.NUMBER }
         val n = ITEM_NUMBER.`as`("sorted_by")
+        val scores =
+            asked.surprise
+                .takeIf { it.isNotEmpty() }
+                ?.let { values ->
+                    val rows = values.map { (key, score) -> DSL.row(DSL.inline(key.toString()), DSL.inline(score)) }
+                    DSL.values(*rows.toTypedArray()).`as`("surprises", "item_key", "score")
+                }
         val from =
-            if (number == null) ITEM else ITEM.leftJoin(n).on(n.ITEM_KEY.eq(ITEM.ITEM_KEY), n.NUMBER_ID.eq(number))
-        val keys =
-            db.select(ITEM.ITEM_KEY, ITEM.WORK, ITEM.WORK_RANK)
-                .from(from)
-                .where(where)
-                .orderBy(sort(asked.order, n.CONTENT.takeIf { number != null }))
-                .offset(offset)
-                .limit(limit)
-                .fetch { ListEntry(ItemKey.parse(it.value1()!!), it.value2()!!, it.value3()!!) }
-        return total to keys
+            when {
+                number != null -> ITEM.leftJoin(n).on(n.ITEM_KEY.eq(ITEM.ITEM_KEY), n.NUMBER_ID.eq(number))
+                scores != null ->
+                    ITEM.leftJoin(scores)
+                        .on(ITEM.GRADED.isTrue, ITEM.ITEM_KEY.eq(scores.field("item_key", String::class.java)))
+                else -> ITEM
+            }
+        val value = if (number != null) n.CONTENT else scores?.field("score", Double::class.java)
+        return db.select(ITEM.ITEM_KEY, ITEM.WORK, ITEM.WORK_RANK)
+            .from(from)
+            .where(where)
+            .orderBy(sort(asked.order, value))
+            .offset(offset)
+            .limit(limit)
+            .fetch { ListEntry(ItemKey.parse(it.value1()!!), it.value2()!!, it.value3()!!) }
     }
 
     /** A search already knows every match. Show a work with its best match even across a page boundary. */
@@ -88,7 +109,7 @@ internal object ListQuery {
         offset: Int,
         limit: Int,
     ): ListPage {
-        if (relevance.isEmpty()) return ListPage(0, offset, 0, emptyMap())
+        if (relevance.isEmpty()) return ListPage(emptyMap(), null, 0)
         val found =
             ListAmong.of(db, relevance.keys.map { it.toString() }) {
                 db.select(ITEM.ITEM_KEY, ITEM.WORK).from(ITEM).where(where.and(ListIndex.AMONG)).fetch {
@@ -98,40 +119,8 @@ internal object ListQuery {
         val ranked = found.sortedBy { relevance.getValue(it.first) }
         val best = ranked.distinctBy { it.second }.associate { (key, work) -> work to key }
         val slice = ranked.drop(offset).take(limit)
-        return ListPage(ranked.size, offset, slice.size, slice.associate { (_, work) -> best.getValue(work) to work })
-    }
-
-    /**
-     * By the surprise: the graded works first, the most surprising first — a graded work the model put where its grade
-     * stands after them, the newest update first —, then every other, the newest update first.
-     */
-    private fun bySurprise(
-        db: DSLContext,
-        where: Condition,
-        surprise: Map<ItemKey, Double>,
-        offset: Int,
-        limit: Int,
-    ): Pair<Int, List<ListEntry>> {
-        val byUpdate = ListAsked(ItemView.ALL, ItemOrder.UPDATED, null, null, emptyList(), null, emptyList())
-        val gradedWhere = where.and(ITEM.GRADED.isTrue)
-        val graded = db.selectCount().from(ITEM).where(gradedWhere).fetchOne(0, Int::class.java) ?: 0
-        val first =
-            if (graded == 0) emptyList()
-            else
-                sorted(db, gradedWhere, byUpdate, 0, graded).second.sortedByDescending {
-                    surprise[it.key] ?: Double.NEGATIVE_INFINITY
-                }
-        val fromFirst = first.drop(offset).take(limit)
-        val (others, rest) =
-            sorted(
-                db,
-                where.and(ITEM.GRADED.isFalse),
-                byUpdate,
-                (offset - first.size).coerceAtLeast(0),
-                (limit - fromFirst.size).coerceAtLeast(1),
-            )
-        val keys = fromFirst + if (fromFirst.size < limit) rest else emptyList()
-        return first.size + others to keys
+        val next = (offset + slice.size).takeIf { it < ranked.size }
+        return ListPage(slice.associate { (_, work) -> best.getValue(work) to work }, next, ranked.size)
     }
 
     /** The order of the list asked, the newest update first among the equal, a value of none last. */
@@ -144,8 +133,8 @@ internal object ListQuery {
             ItemOrder.GRADE -> listOf(down(ITEM.PREDICTION), down(ITEM.INTEREST), updated, key)
             ItemOrder.ADDED -> listOf(ITEM.ADDED.desc(), updated, key)
             ItemOrder.NUMBER -> listOfNotNull(number?.let(::down), updated, key)
-            ItemOrder.UPDATED,
-            ItemOrder.SURPRISE -> listOf(updated, key)
+            ItemOrder.SURPRISE -> listOfNotNull(ITEM.GRADED.desc(), number?.let(::down), updated, key)
+            ItemOrder.UPDATED -> listOf(updated, key)
         }
     }
 
@@ -153,10 +142,10 @@ internal object ListQuery {
     private fun down(field: Field<Double?>) = field.desc().nullsLast()
 
     /**
-     * The filters of what is [asked] as one condition: the view, the sources, every filter facet and every range of a
-     * number — a source that has no such facet or number not limited by it.
+     * The filters of [asked] as one condition: the view, the sources, every filter facet and every range of a number —
+     * a source that has no such facet or number not limited by it.
      */
-    private fun condition(type: TypeStore, asked: ListAsked): Condition {
+    private fun condition(type: TypeStore, asked: ListSelection): Condition {
         val all = ArrayList<Condition>()
         when (asked.view) {
             ItemView.RATED -> all += ITEM.GRADED.isTrue
