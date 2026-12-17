@@ -1,4 +1,4 @@
-@ci
+@ci @ai-notes
 Feature: The notes and the decisions of the AI agents
   What the AI readers say a work has - of its tags, its main and secondary characters, its pairings -, the values a
   matcher finds saying it answered on the work as the user's are, the digests of the portions of its items, what the
@@ -16,6 +16,29 @@ Feature: The notes and the decisions of the AI agents
       | ai-notes  | en       | Tab.notes: AI notes   |
       | ai-notes  | ru       | Tab.notes: Заметки ИИ |
       | ai-notes  | sr       | Tab.notes: Beleške VI |
+
+  Scenario: An MCP client reads a chapter and submits checked evidence and matches, even after a lost response
+    Given the extension sends the works of "notesite":
+      | work | title       | tags           | annotation      |
+      | amcp | The harbour | mcpsky,mcpboat | A boat arrives. |
+    And the work "amcp" of "notesite" has the chapters:
+      """
+      Mcpsky and Mcpboat.
+      """
+    And the user answers on the works of "notesite":
+      | work | field | value  | answer |
+      | amcp | tags  | mcpsky | no     |
+    When a local MCP reader opens the work "amcp" of "notesite"
+    Then the MCP reader reads the first chapter as "Mcpsky and Mcpboat." and a false quotation saves nothing
+    When the MCP reader submits "Mcpsky" and "Mcpboat" and the matcher answers their tags twice
+    And the MCP reader marks all pairings named after reading the entire work
+    Then the answers on the work "amcp" of "notesite" are said by:
+      | field | value   | by                        | answer |
+      | tags  | mcpsky  | the user                  | no     |
+      | tags  | mcpboat | ai-notes/matcher-of-tests | yes    |
+    And the fields of the work "amcp" of "notesite" named whole are said by:
+      | field    | by                        |
+      | pairings | ai-notes/matcher-of-tests |
 
   Scenario: Statements written, read, matched and answered on the work, kept as its works are merged and split
     Given the user adds the universe "U2" of "fake"
@@ -311,6 +334,80 @@ Feature: The notes and the decisions of the AI agents
       | secondary-characters | fake:C2               | Captain: Amgirl by the user                                                                          |
       | pairings             | pair:fake:C1\|fake:C2 | Captain: Amgirl by the user, Pilot: Amgirl by the user, Pilot: Amomega by ai-notes/matcher-of-tests |
 
+  Scenario: A matcher replaces several findings of one field together, keeping other evidence and the owner's word
+    Given the extension sends the works of "notesite":
+      | work | title     | tags                              | annotation                  |
+      | ab1  | The shore | absea,abwave,abfog,abrock,abrain | Waves strike the rocks.     |
+    And the background has run
+    And the user says on the screens of the tags of "notesite":
+      | tag    | says     | what  |
+      | abwave | is under | absea |
+    And the user answers on the works of "notesite":
+      | work | field | value | answer |
+      | ab1  | tags  | abfog | yes    |
+    When a reader says of the work "ab1" of "notesite":
+      | field    | group | text              |
+      | tags     | place | A rocky beach     |
+      | tags     | place | Waves break       |
+      | tags     | place | A clear sky       |
+      | universe |       | The sea kingdom   |
+    And the matcher finds the statement "A rocky beach" of the work "ab1" of "notesite" said by:
+      | abrock |
+    # A rejected batch neither changes the first statement nor answers on the work.
+    Then the matcher's batch for the work "ab1" of "notesite" is refused with 404 notFound:
+      | text              | values |
+      | Waves break       | abwave |
+      | missing statement |        |
+    And the matcher's batch for the work "ab1" of "notesite" is refused with 400 badRequest:
+      | text        | values |
+      | Waves break | abwave |
+      | Waves break | abrock |
+    And the matcher's batch for the work "ab1" of "notesite" is refused with 400 badRequest:
+      | text            | values |
+      | Waves break     | abwave |
+      | The sea kingdom |        |
+    And the matcher's batch for the work "ab1" of "notesite" is refused with 400 badRequest:
+      | text        | values | rules out | why      |
+      | Waves break | abwave |           |          |
+      | A clear sky |        | abwave    | No waves |
+    And the matcher's batch for the work "ab1" of "notesite" is refused with 409 tagImplied:
+      | text        | values | rules out | why    |
+      | Waves break | abwave |           |        |
+      | A clear sky |        | absea     | No sea |
+    And the answers on the work "ab1" of "notesite" are said by:
+      | field | value  | by     | answer |
+      | tags  | abwave | nobody | none   |
+      | tags  | absea  | nobody | none   |
+    And the statements of the work "ab1" of "notesite" are:
+      | text            | values | rules out |
+      | A rocky beach   | Abrock |           |
+      | Waves break     |        |           |
+      | A clear sky     |        |           |
+      | The sea kingdom |        |           |
+    When the matcher answers one field of the work "ab1" of "notesite" in one batch:
+      | text        | values         | rules out | why          | proposed |
+      | A clear sky |                | abrain    | No rain      | Blue sky |
+      | Waves break | abwave, abrock | abfog     | Clear water  |          |
+    And the matcher answers one field of the work "ab1" of "notesite" in one batch:
+      | text        | values         | rules out | why          | proposed |
+      | A clear sky |                | abrain    | No rain      | Blue sky |
+      | Waves break | abwave, abrock | abfog     | Clear water  |          |
+    Then the answers on the work "ab1" of "notesite" are said by:
+      | field | value  | by                        | answer |
+      | tags  | abwave | ai-notes/matcher-of-tests | yes    |
+      | tags  | abrain | ai-notes/matcher-of-tests | no     |
+      | tags  | abfog  | the user                  | yes    |
+    When the matcher answers one field of the work "ab1" of "notesite" in one batch:
+      | text        | values |
+      | A clear sky |        |
+      | Waves break |        |
+    Then the answers on the work "ab1" of "notesite" are said by:
+      | field | value  | by                        | answer |
+      | tags  | abwave | nobody                    | none   |
+      | tags  | abrain | nobody                    | none   |
+      | tags  | abrock | ai-notes/matcher-of-tests | yes    |
+      | tags  | abfog  | the user                  | yes    |
+
   Scenario: An agent's word that a work has not a value, ruled out by a statement with why, never over the user's
     Given the extension sends the works of "notesite":
       | work | title    | tags                              | annotation                                   |
@@ -447,9 +544,16 @@ Feature: The notes and the decisions of the AI agents
       | universe |       |      | The divers of the deep sea |       |      |
     And the matcher finds the statement "The fleet of ships sails" of the work "au1" of "notesite" said by:
       | U2 of fake |
-    And the matcher finds the statement "The divers of the deep sea" of the work "au1" of "notesite" said by:
-      | U3 of fake |
-    Then the statements of the work "au1" of "notesite" are:
+    And an agent says of the work "au1" of "notesite" that its "universe" are "all named"
+    # A crossover discovered later can still be added without reopening the field.
+    And the matcher answers one field of the work "au1" of "notesite" in one batch:
+      | text                       | values     |
+      | The fleet of ships sails   | U2 of fake |
+      | The divers of the deep sea | U3 of fake |
+    Then the fields of the work "au1" of "notesite" named whole are said by:
+      | field    | by                        |
+      | universe | ai-notes/matcher-of-tests |
+    And the statements of the work "au1" of "notesite" are:
       | field    | text                       | values   |
       | universe | The fleet of ships sails   | Fleet    |
       | universe | The divers of the deep sea | Deep sea |

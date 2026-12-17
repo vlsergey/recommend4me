@@ -8,6 +8,8 @@ import io.github.vlsergey.recommend4me.api.ainotes.model.NewStatementRejection
 import io.github.vlsergey.recommend4me.api.ainotes.model.NewUniverseFact
 import io.github.vlsergey.recommend4me.api.ainotes.model.NewWorkDigest
 import io.github.vlsergey.recommend4me.api.ainotes.model.NewWorkStatement
+import io.github.vlsergey.recommend4me.api.ainotes.model.StatementMatch
+import io.github.vlsergey.recommend4me.api.ainotes.model.StatementMatchesRequest
 import io.github.vlsergey.recommend4me.api.ainotes.model.StatementRole
 import io.github.vlsergey.recommend4me.api.ainotes.model.StatementValuesRequest
 import io.github.vlsergey.recommend4me.api.ainotes.model.UniverseFact
@@ -117,6 +119,50 @@ class AgentNoteSteps(
 
     private fun valuesOf(source: String, id: Long, statement: WorkStatement) =
         "${statementsOf(source, id)}/${statement.id}/values"
+
+    /** Each row replaces one statement's matches. The response follows the request, even across groups. */
+    @When("the matcher answers one field of the work {string} of {string} in one batch:")
+    fun matchesTogether(work: String, source: String, rows: DataTable) {
+        val id = stores.workOf(source, work)
+        val request = batch(source, id, rows)
+        val result = ask.answer(HttpMethod.PUT, "${statementsOf(source, id)}/values", STATEMENTS, request)
+        assertEquals(request.matches.map { it.id }, result.map { it.id })
+        request.matches.zip(result).forEach { (sent, kept) ->
+            assertEquals(sent.propertyValues.toSet(), kept.propertyValues.map { it.key }.toSet())
+            assertEquals(
+                sent.rejected.orEmpty().associate { it.key to it.why },
+                kept.rejected.associate { it.key to it.why },
+            )
+            assertEquals(sent.proposed, kept.proposed)
+        }
+    }
+
+    @Then("the matcher's batch for the work {string} of {string} is refused with {int} {word}:")
+    fun batchRefused(work: String, source: String, status: Int, code: String, rows: DataTable) {
+        val id = stores.workOf(source, work)
+        val path = "${statementsOf(source, id)}/values"
+        ask.assertRefusedAs(HttpMethod.PUT, path, batch(source, id, rows), status, code)
+    }
+
+    private fun batch(source: String, id: Long, rows: DataTable): StatementMatchesRequest {
+        val statements = listedStatements(source, id).associateBy { it.text }
+        val matches =
+            rows.asMaps().map { row ->
+                val text = row.getValue("text")!!
+                if (text == "missing statement") return@map StatementMatch(Long.MAX_VALUE, emptyList())
+                val statement = statements.getValue(text)
+                fun key(value: String) = keyOf(source, statement.facet, value)
+                val values = row["values"].orEmpty().split(", ").filter { it.isNotBlank() }.map(::key)
+                val rejected =
+                    row[RULES_OUT]
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.let {
+                            listOf(NewStatementRejection(key(it), row.getValue("why")!!))
+                        }
+                StatementMatch(statement.id, values, rejected, row[PROPOSED]?.takeIf { it.isNotEmpty() })
+            }
+        return StatementMatchesRequest(MATCHER, matches)
+    }
 
     /** The statement [text] of the work gone. */
     @When("the statement {string} of the work {string} of {string} is deleted")

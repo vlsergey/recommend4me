@@ -12,7 +12,7 @@ plugins {
 
 dependencies {
     // Its API served by the application's Spring MVC, its JSON read and written by the application's Jackson
-    compileOnly(libs.spring.web)
+    compileOnly(libs.spring.boot.starter.webmvc)
     compileOnly(libs.jackson.kotlin)
 
     jooqCodegen(platform(libs.spring.boot.bom))

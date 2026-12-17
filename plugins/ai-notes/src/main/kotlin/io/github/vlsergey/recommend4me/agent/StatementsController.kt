@@ -4,6 +4,8 @@ import io.github.vlsergey.recommend4me.api.ainotes.StatementsApi
 import io.github.vlsergey.recommend4me.api.ainotes.model.CharacterMark
 import io.github.vlsergey.recommend4me.api.ainotes.model.CharacterMarksRequest
 import io.github.vlsergey.recommend4me.api.ainotes.model.NewWorkStatement
+import io.github.vlsergey.recommend4me.api.ainotes.model.StatementMatch
+import io.github.vlsergey.recommend4me.api.ainotes.model.StatementMatchesRequest
 import io.github.vlsergey.recommend4me.api.ainotes.model.StatementRejection
 import io.github.vlsergey.recommend4me.api.ainotes.model.StatementRole
 import io.github.vlsergey.recommend4me.api.ainotes.model.StatementValue
@@ -64,14 +66,7 @@ class StatementsController(
         val key = ItemKey(source, item)
         val work = works.workOf(key)
         val statement = statements.find(work, id) ?: throw NoSuchElementException("No statement $id of the work $work")
-        val named = answers.namedBesides(work, statement)
-        // Answered first: a value that is no number of one refuses it all, the statement kept
-        answers.answer(
-            key,
-            statement.facet,
-            StatementAnswers.Matched(emptyList(), emptyList(), named),
-            statement.reader,
-        )
+        answers.answer(key, work, listOf(MatchedStatement(id, emptyList(), emptyList(), null)), statement.reader)
         statements.delete(id)
         return ResponseEntity.ok(shown(source, work))
     }
@@ -89,22 +84,29 @@ class StatementsController(
         id: Long,
         statementValuesRequest: StatementValuesRequest,
     ): ResponseEntity<WorkStatement> {
+        val r = statementValuesRequest
+        val entry = StatementMatch(id, r.propertyValues, r.rejected, r.proposed)
+        return ResponseEntity.ok(match(source, item, StatementMatchesRequest(r.matcher, listOf(entry))).single())
+    }
+
+    override fun matchWorkStatements(
+        source: String,
+        item: Long,
+        statementMatchesRequest: StatementMatchesRequest,
+    ): ResponseEntity<List<WorkStatement>> = ResponseEntity.ok(match(source, item, statementMatchesRequest))
+
+    private fun match(source: String, item: Long, request: StatementMatchesRequest): List<WorkStatement> {
+        require(request.matcher.isNotBlank()) { "Name the matcher" }
         val key = ItemKey(source, item)
         val work = works.workOf(key)
-        val statement = statements.find(work, id) ?: throw NoSuchElementException("No statement $id of the work $work")
-        val r = statementValuesRequest
-        val values = r.propertyValues.distinct()
-        val rejected = r.rejected.orEmpty().map { Rejection(it.key, it.why) }
-        val named = answers.namedBesides(work, statement)
-        // Answered first: a value that is not there, or one said and ruled out at once, refuses it all, nothing kept
-        answers.answer(
-            key,
-            statement.facet,
-            StatementAnswers.Matched(values, rejected.map { it.value }, named),
-            r.matcher,
-        )
-        statements.match(id, values, rejected, r.proposed, Instant.now())
-        return ResponseEntity.ok(shown(source, work).first { it.id == id })
+        val matches =
+            request.matches.map { m ->
+                val rejected = m.rejected.orEmpty().distinctBy { it.key }.map { Rejection(it.key, it.why) }
+                MatchedStatement(m.id, m.propertyValues.distinct(), rejected, m.proposed)
+            }
+        answers.answer(key, work, matches, request.matcher)
+        statements.match(matches, Instant.now())
+        return named(source, statements.matched(work, matches.map { it.id }))
     }
 
     /**
@@ -129,12 +131,16 @@ class StatementsController(
     private fun shown(source: String, work: Long): List<WorkStatement> {
         val rows = statements.ofWork(work)
         val order = tags.groups().withIndex().associate { (at, group) -> group to at }
-        // The values named as their fields name them, a field's at once
+        return named(source, rows.sortedWith(compareBy({ it.facet }, { order[it.group] ?: Int.MAX_VALUE })))
+    }
+
+    /** Name all values of a field together, preserving the order of the statements. */
+    private fun named(source: String, rows: List<StatementRow>): List<WorkStatement> {
         val names =
             rows.groupBy({ it.facet }, { it.values + it.rejected.map { r -> r.value } }).mapValues { (facet, values) ->
                 works.names(source, facet, values.flatten().distinct())
             }
-        return rows.sortedWith(compareBy({ it.facet }, { order[it.group] ?: Int.MAX_VALUE })).map { r ->
+        return rows.map { r ->
             WorkStatement(
                 id = r.id,
                 facet = r.facet,

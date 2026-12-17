@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import java.time.Instant
 import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.Query
 import org.jooq.impl.DSL
 
 /**
@@ -35,6 +36,28 @@ class StatementRow(
 /** A value of a statement's field the statement rules out — the work has it not —, and [why]. */
 class Rejection(val value: String, val why: String)
 
+/** Everything the matcher found for one statement, replacing the previous findings. */
+class MatchedStatement(
+    val id: Long,
+    val values: List<String>,
+    val rejected: List<Rejection>,
+    val proposed: String?,
+) {
+    init {
+        // These columns are in a separate database. Refuse oversized evidence before changing the work's answers.
+        val keyLimit = WORK_STATEMENT_VALUE.VALUE.dataType.length()
+        require(values.all { it.length <= keyLimit } && rejected.all { it.value.length <= keyLimit }) {
+            "Value too long for statement $id"
+        }
+        require(rejected.all { it.why.length <= WORK_STATEMENT_VALUE.WHY.dataType.length() }) {
+            "Reason too long for statement $id"
+        }
+        require(proposed == null || proposed.length <= WORK_STATEMENT.PROPOSED.dataType.length()) {
+            "Proposal too long for statement $id"
+        }
+    }
+}
+
 /** A statement to write: of the work's field [facet], quoting its item when [quote] is given. */
 class NewStatement(
     val facet: String,
@@ -58,6 +81,12 @@ class WorkStatementRepository(private val db: DSLContext) {
 
     /** The statements of the work [work], as said. */
     fun ofWork(work: Long): List<StatementRow> = read(WORK_STATEMENT.WORK.eq(work))
+
+    /** Only the statements just matched, in the order the matcher sent them. */
+    fun matched(work: Long, ids: List<Long>): List<StatementRow> {
+        val rows = read(WORK_STATEMENT.WORK.eq(work).and(WORK_STATEMENT.ID.oneOf(ids))).associateBy { it.id }
+        return ids.map(rows::getValue)
+    }
 
     /** The statement [id], of the work [work]; none of another work's. */
     fun find(work: Long, id: Long): StatementRow? =
@@ -123,35 +152,28 @@ class WorkStatementRepository(private val db: DSLContext) {
         }
     }
 
-    /**
-     * The values [values] found saying the statement [id] and those [rejected] found ruled out by it, in place of those
-     * before, and the [proposed] one.
-     */
-    fun match(
-        id: Long,
-        values: Collection<String>,
-        rejected: Collection<Rejection>,
-        proposed: String?,
-        now: Instant,
-    ) = db.transaction { c ->
+    /** Replace just these statements' matches and proposals together, including those now naming no values. */
+    fun match(matches: List<MatchedStatement>, now: Instant) = db.transaction { c ->
         val tx = DSL.using(c)
         val t = WORK_STATEMENT_VALUE
-        tx.deleteFrom(t).where(t.STATEMENT.eq(id)).execute()
-        values.distinct().forEach {
-            tx.insertInto(t).set(t.STATEMENT, id).set(t.VALUE, it).set(t.HAS, true).set(t.MATCHED_AT, now).execute()
-        }
-        rejected
-            .distinctBy { it.value }
-            .forEach {
-                tx.insertInto(t)
-                    .set(t.STATEMENT, id)
-                    .set(t.VALUE, it.value)
-                    .set(t.HAS, false)
-                    .set(t.WHY, it.why)
-                    .set(t.MATCHED_AT, now)
-                    .execute()
+        val s = WORK_STATEMENT
+        tx.deleteFrom(t).where(t.STATEMENT.oneOf(matches.map { it.id })).execute()
+        val writes =
+            buildList<Query> {
+                for (m in matches) {
+                    for (value in m.values) {
+                        add(tx.insertInto(t, t.STATEMENT, t.VALUE, t.HAS, t.MATCHED_AT).values(m.id, value, true, now))
+                    }
+                    for (r in m.rejected) {
+                        add(
+                            tx.insertInto(t, t.STATEMENT, t.VALUE, t.HAS, t.WHY, t.MATCHED_AT)
+                                .values(m.id, r.value, false, r.why, now)
+                        )
+                    }
+                    add(tx.update(s).set(s.PROPOSED, m.proposed).where(s.ID.eq(m.id)))
+                }
             }
-        tx.update(WORK_STATEMENT).set(WORK_STATEMENT.PROPOSED, proposed).where(WORK_STATEMENT.ID.eq(id)).execute()
+        tx.batch(writes).execute()
     }
 
     /** The statements [where] tells gone, with the values found saying them. */

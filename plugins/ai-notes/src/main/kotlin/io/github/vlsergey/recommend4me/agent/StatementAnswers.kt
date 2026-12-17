@@ -24,21 +24,34 @@ class StatementAnswers(
      * The values of a field a statement is found saying ([has]) and ruling out ([hasNot]), and those the other
      * statements of the work of the field name ([named]).
      */
-    class Matched(val has: List<String>, val hasNot: List<String>, val named: List<String>)
+    private class Matched(val has: List<String>, val hasNot: List<String>, val named: List<String>)
 
-    /** The values the statements of the [work] of the field of the [statement] name, but the [statement] itself. */
-    fun namedBesides(work: Long, statement: StatementRow): List<String> =
-        statements
-            .ofWork(work)
-            .filter { it.id != statement.id && it.facet == statement.facet }
-            .flatMap { it.values + it.rejected.map { r -> r.value } }
-            .distinct()
+    /**
+     * Answer once for the field. Only statements outside the batch still support their previous values. The core checks
+     * all the new answers together before writing any of them.
+     */
+    fun answer(key: ItemKey, work: Long, matches: List<MatchedStatement>, matcher: String) {
+        require(matches.isNotEmpty()) { "No statements to match" }
+        val ids = matches.mapTo(mutableSetOf()) { it.id }
+        require(ids.size == matches.size) { "A statement may be matched only once in a batch" }
+        val rows = statements.ofWork(work).associateBy { it.id }
+        val facets = ids.map { rows[it]?.facet ?: throw NoSuchElementException("No statement $it of the work $work") }
+        val facet = requireNotNull(facets.distinct().singleOrNull()) { "Match one field at a time" }
+        val named =
+            rows.values
+                .filter { it.facet == facet && it.id !in ids }
+                .flatMap { it.values + it.rejected.map { r -> r.value } }
+                .distinct()
+        val has = matches.flatMap { it.values }.distinct()
+        val hasNot = matches.flatMap { it.rejected }.map { it.value }.distinct()
+        answer(key, facet, Matched(has, hasNot, named), matcher)
+    }
 
     /**
      * The [matched] answered on the [facet] of the work of the item [key], said by the [matcher]: a tag, a universe, a
      * character and a pairing by their numbers, a value that is no number of one refused.
      */
-    fun answer(key: ItemKey, facet: String, matched: Matched, matcher: String) {
+    private fun answer(key: ItemKey, facet: String, matched: Matched, matcher: String) {
         val saidBy = AiNotesAutoConfiguration.saidBy(matcher)
         val field = works.field(key.source, facet)
         val m = matched

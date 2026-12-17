@@ -1,5 +1,13 @@
 # recommend4me — rules of the repository
 
+## Tagging books with an AI agent
+
+For AI-assisted marking of works, follow [docs/tagging.md](docs/tagging.md). Section 7 describes the application's
+MCP server at `http://127.0.0.1:8095/api/plugins/ai-notes/mcp`. Use its tools, keeping reading separate from matching.
+Check unfinished works and the six current tops when choosing the next book. Preserve the owner's answers.
+Submit matches together by field. Once the whole text is read and all universes are known, mark the field
+complete. A crossover discovered later can be added without reopening it.
+
 ## The marking of a work exists twice: keep both alike
 
 The user answers on a work's values in two places with the same behaviour:
