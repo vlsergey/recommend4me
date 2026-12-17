@@ -55,11 +55,11 @@ object ListPredictions {
         type: TypeStore,
         predicted: List<Pair<ItemKey, Predicted>>,
         neutral: Double?,
-    ): List<ItemKey> {
+    ): List<ItemKey> = index.written { db ->
         val changed = ArrayList<ItemKey>()
         predicted.groupBy({ it.first.source }, { it.first.id to it.second }).forEach { (source, made) ->
             val s = type.source(source) ?: return@forEach
-            val kept = index.written { of(it, source, made.map { m -> m.first }) }
+            val kept = of(db, source, made.map { m -> m.first })
             val marks = s.interest.ofItems(made.map { it.first })
             val other =
                 made
@@ -69,19 +69,19 @@ object ListPredictions {
             index.setValues(ListRows.valuesOf(s, other, marks, neutral).mapKeys { (id, _) -> ItemKey(source, id) })
             other.keys.forEach { changed += ItemKey(source, it) }
         }
-        return changed
+        changed
     }
 
     /**
      * Every prediction of the [type] gone from the [index] — of no model of the grades any more —, the interest of a
      * work the user marked left as the mark says it, a neutral of none with no model; not committed.
      */
-    fun forget(index: ListIndex, type: TypeStore) {
+    fun forget(index: ListIndex, type: TypeStore) = index.written { db ->
         type.sources.forEach { s ->
             index.forgetPredictions(s.id)
             val marked = s.interest.all()
             if (marked.isEmpty()) return@forEach
-            val graded = index.written { db -> gradedOf(db, s.id, marked.keys) }
+            val graded = gradedOf(db, s.id, marked.keys)
             index.setValues(
                 marked.entries.associate { (id, mark) ->
                     ItemKey(s.id, id) to

@@ -46,6 +46,31 @@ Feature: A site's pages captured become its works, graded, answered on, filtered
       | graded     | 0 |
       | not graded | 3 |
 
+  Scenario: Grades and interest move works in the list even while the computation queue is paused
+    Given the background has run
+    When the user pauses the background works
+    And the user grades the works of "test":
+      | work   | grade | interest        |
+      | w1     | 4     | interesting     |
+      | w2, w3 |       | not interesting |
+    Then the list of the works of "test" shows:
+      | graded      | w1     |
+      | not graded  | w2, w3 |
+      | by interest | w1, …  |
+    When the user grades the works of "test":
+      | work | grade      | interest        |
+      | w1   | taken back | not interesting |
+      | w2   |            | interesting     |
+    Then the list of the works of "test" shows:
+      | graded      | 0     |
+      | not graded  | 3     |
+      | by interest | w2, … |
+    When the user grades the works of "test":
+      | work       | interest   |
+      | w1, w2, w3 | taken back |
+    And the user lets the background works go on
+    And the background has run
+
   Scenario: The site's tags its word, the list filtered by them, sorted by a number and limited to its range
     Then saying the work "w2" of "test" has the "tag" "fantasy" is refused: the site's field "test:facet.tag"
     # Showing a value alone hides every other, though the value itself is hidden
@@ -104,17 +129,21 @@ Feature: A site's pages captured become its works, graded, answered on, filtered
 
   Scenario: Two items linked are one work: a grade, a mark of interest and an answer of either are of both
     When the user links the work "w2" of "test" to the work "w3" of "test"
+    And the background has run
+    And the user pauses the background works
     And the user grades the work "w2" of "test" 3
     Then the work "w3" of "test" shows:
       | grade | 3 |
     And the list of the works of "test" shows:
-      | graded | 1 |
+      | graded     | 1  |
+      | not graded | w1 |
     # Taken back of one, taken back of both
     When the user takes back the grades of the works "w3" of "test"
     Then the work "w2" of "test" shows:
       | grade | none |
     And the list of the works of "test" shows:
       | graded | 0 |
+    When the user lets the background works go on
     # The link taken back leaves both their grades; graded after, each is its own
     When the user grades the work "w3" of "test" 4
     Then the work "w2" of "test" shows:

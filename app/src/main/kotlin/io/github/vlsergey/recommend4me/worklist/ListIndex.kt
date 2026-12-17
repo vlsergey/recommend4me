@@ -29,9 +29,9 @@ import org.jooq.impl.DSL
  * every work without a row made anew.
  *
  * The databases are the truth: the index is made of them ([ListIndexing]), a file of its own made anew, empty, as its
- * tables are other than its script makes ([DuckDatabase]). Written in the queue of the computations alone, one writing
- * at a time, through a connection of its own whose transaction is kept open till a [commit] — what [written] reads —;
- * read by any request as last committed ([searching]).
+ * tables are other than its script makes ([DuckDatabase]). The queue and [ListUserMarks] share one writer. A writing
+ * that reads the user's marks holds it from that reading through the update ([written]), so it cannot put an older mark
+ * back over a newer one. Requests read the last commit on their own connections ([searching]).
  */
 class ListIndex(private val store: DuckDatabase) : AutoCloseable {
 
@@ -42,6 +42,9 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
 
     /** One user of the writing's connection at a time: a connection is no thread's of its own. */
     private val lock = ReentrantLock()
+
+    /** The queue has begun a batch. Only its own commit may publish the batch and its stage dates. */
+    private var pending = false
 
     /** Since when each stage of the tasks over the works holds, kept with the commits ([StageTimes]). */
     val stages =
@@ -76,6 +79,8 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
      * [gone] removed.
      */
     fun replace(rows: List<ListRow>, gone: Collection<ItemKey> = emptyList()) = lock.withLock {
+        if (rows.isEmpty() && gone.isEmpty()) return@withLock
+        pending = true
         remove(rows.map { it.key.toString() } + gone.map { it.toString() })
         ListDocuments.append(writer, rows)
     }
@@ -84,6 +89,7 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
     fun keepSources(sources: Set<String>) = lock.withLock {
         // Of no such source, nothing: not every table gone through to remove nothing, a writing's every portion
         if (writing.selectDistinct(ITEM.SOURCE).from(ITEM).fetch { it.value1() }.all { it in sources }) return@withLock
+        pending = true
         val others = ITEM.SOURCE.notIn(sources)
         OTHERS.forEach { (table, key) ->
             writing.deleteFrom(table).where(key.`in`(DSL.select(ITEM.ITEM_KEY).from(ITEM).where(others))).execute()
@@ -96,6 +102,7 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
      */
     fun set(column: Field<Instant?>, values: Map<ItemKey, Instant>) = lock.withLock {
         if (values.isEmpty()) return@withLock
+        pending = true
         writer.createAppender(DuckDBConnection.DEFAULT_SCHEMA, PENDING_DATE.name.lowercase()).use { a ->
             values.forEach { (key, at) ->
                 a.beginRow()
@@ -119,6 +126,7 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
      */
     fun setValues(values: Map<ItemKey, RowValues>) = lock.withLock {
         if (values.isEmpty()) return@withLock
+        pending = true
         writer.createAppender(DuckDBConnection.DEFAULT_SCHEMA, PENDING_VALUES.name.lowercase()).use { a ->
             values.forEach { (key, v) ->
                 a.beginRow()
@@ -144,6 +152,7 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
 
     /** Of every item of the [source], its prediction, its chances of interest and their product forgotten. */
     fun forgetPredictions(source: String) = lock.withLock {
+        pending = true
         writing
             .update(ITEM)
             .setNull(ITEM.PREDICTION)
@@ -152,6 +161,24 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
             .setNull(ITEM.INTEREST)
             .where(ITEM.SOURCE.eq(source))
             .execute()
+    }
+
+    /**
+     * Read the current marks and the predictions they apply to under the writer's lock. Publish every item of the work
+     * together, at once or with the batch already being written. Leave the model's columns and dates alone.
+     */
+    internal fun updateMarks(read: (DSLContext) -> Map<ItemKey, RowValues>) = lock.withLock {
+        read(writing).forEach { (key, values) ->
+            writing
+                .update(ITEM)
+                .set(ITEM.GRADED, values.graded)
+                .set(ITEM.MARKED, values.marked)
+                .set(ITEM.INTEREST, ListDocuments.kept(values.interest))
+                .set(ITEM.EXPECTED, ListDocuments.kept(values.expected))
+                .where(ITEM.ITEM_KEY.eq(key.toString()))
+                .execute()
+        }
+        if (!pending) writer.commit()
     }
 
     /** What was written made what the requests read, and kept, with where every stage stands. */
@@ -170,6 +197,7 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
             }
         }
         writer.commit()
+        pending = false
     }
 
     /** The writing under way committed, as an index's writer did as it closed; the connection given back. */
@@ -180,7 +208,6 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
 
     /** The rows of the items [keys] removed of every table. */
     private fun remove(keys: List<String>) {
-        if (keys.isEmpty()) return
         ListAmong.of(writing, keys) {
             OTHERS.forEach { (table, key) -> writing.deleteFrom(table).where(ListAmong.keyIn(key)).execute() }
             writing.deleteFrom(ITEM).where(AMONG).execute()

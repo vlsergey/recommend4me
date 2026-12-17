@@ -74,7 +74,7 @@ internal class ListIndexEvents(
     fun gradesChanged(event: WorkGradeChangeEvent) =
         relisting.worksChanged(
             stores.type(event.type)!!,
-            listOf(ItemKey(event.source, event.itemId)),
+            event.items,
             WorkDatum.USER_GRADES_AND_INTEREST,
             if (event.merged) "regrouped" else "grade",
         )
@@ -83,7 +83,7 @@ internal class ListIndexEvents(
     fun interestChanged(event: WorkInterestChangeEvent) =
         relisting.worksChanged(
             stores.type(event.type)!!,
-            listOf(ItemKey(event.source, event.itemId)),
+            event.items,
             WorkDatum.USER_GRADES_AND_INTEREST,
             if (event.merged) "regrouped" else "interest",
         )

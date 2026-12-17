@@ -97,6 +97,18 @@ Feature: The page of the models, press by press
       | mic1, mic2, mic3, mic4, mic5, mic6 | 3     | interesting     |
     When the user has the model of the grades of "books" fitted
     Then the graded works of "books" of "alpha" by interest stand by their marks: "interesting, neutral, not interesting"
+    When the user pauses the background works
+    And the user grades the works of "alpha":
+      | work | interest        |
+      | mih1 | interesting     |
+      | mic1 | neutral         |
+      | mir1 | not interesting |
+    And the background has run
+    Then the graded works of "books" of "alpha" by interest stand by their marks: "interesting, neutral, not interesting"
+    # The default order multiplies the predicted grade by interest. The highly graded hills were all at zero.
+    And the list of the works of "alpha" shows:
+      | graded | mih1, … |
+    When the user lets the background works go on
     And the user grades the works of "alpha":
       | work                                                                                       | grade      | interest   |
       | mih1, mih2, mih3, mih4, mih5, mih6, mir1, mir2, mir3, mir4, mir5, mir6, mic1, mic2, mic3, mic4, mic5, mic6 | taken back | taken back |

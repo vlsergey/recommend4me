@@ -120,10 +120,12 @@ class ListIndexing(
         val changed = HashSet<WorkDatum>()
         val made = ArrayList<ItemKey>()
         // Where the model of interest places the neutral, read once for the portion
-        val neutral = kept.loadInterest(type)?.meta?.neutral()
+        val neutral = kept.neutral(type)
         named.forEach { (namedSource, ids) ->
             type.source(namedSource)?.let { n ->
-                ids.chunked(PORTION).forEach { writeNamed(n, it.toSet(), index, clusters, neutral, changed, made) }
+                ids.chunked(PORTION).forEach { chunk ->
+                    index.written { writeNamed(n, chunk.toSet(), index, clusters, neutral, changed, made) }
+                }
             }
         }
         // The documents of the items removed, journaled as they went ([RemovedItems])

@@ -33,7 +33,7 @@ class TrainingTriggers(
     @EventListener
     fun gradesChanged(event: WorkGradeChangeEvent) {
         settings.set(Recommendations.gradesChangedAt(event.type), System.currentTimeMillis().toString())
-        heldOuts.forget(event.source, event.itemId)
+        event.items.forEach { heldOuts.forget(it.source, it.id) }
         // The user's change, learnt soon, first only of a press (owner, 2026-11-19: first only "the button 'find the
         // duplicates anew' and the choice of the model; the button 'train'; a page of a graded work opened; the buttons
         // of the page of the models; a field's model searched anew")

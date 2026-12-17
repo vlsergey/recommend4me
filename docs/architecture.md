@@ -179,8 +179,12 @@ models give it — kept here alone (`item_model`, `ListModelValues`) —, every 
 (`item_number`), every text held whole and every vector of a text. The filters, the orders, the
 count and the page are one SQL query of it; only the cards of the page are read of the databases,
 by their keys. It is written through one connection whose transaction stays open till a commit,
-and read by the requests as last committed. The
-databases stay the truth: the index is written in the queue of the computations (`ListIndexing`),
+and read by the requests as last committed. When the user gives or takes back a grade or any of the
+three marks of interest, an asynchronous listener (`ListUserMarks`) updates the work's items together
+by key, even with computations paused. It reads the latest marks under the writer's lock and uses the
+stored predictions to update the order and the graded and marked flags. It leaves the dates for the
+usual indexing, so stages still see the change and an interrupted update is recovered.
+The databases stay the truth. The queue writes the full documents (`ListIndexing`),
 a work of every source, a second after something it holds changed, by the dates of the rows themselves
 (owner, 2026-12-15: "there must be no tasks of several anchors"): an item keeps when its document was
 written (`item.listed_at`) and waits since its change after it (`item.listing_waits`), ten thousand a

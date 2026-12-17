@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.interest
 
+import io.github.vlsergey.recommend4me.item.ItemKey
+
 /**
  * WHETHER A WORK IS INTERESTING AT ALL — beside how good it is, not instead of it: a work the model would grade 10 may
  * be of no interest to the user. The user marks one of three levels ([LEVELS]: not interesting, neutral, interesting;
@@ -50,9 +52,4 @@ object Interest {
  * The mark of interest of a work of a content type changed: the user marked or unmarked it — or its item now stands
  * under the mark of another work it was [merged] with.
  */
-data class WorkInterestChangeEvent(
-    val type: String,
-    val source: String,
-    val itemId: Long,
-    val merged: Boolean,
-)
+data class WorkInterestChangeEvent(val type: String, val items: List<ItemKey>, val merged: Boolean)

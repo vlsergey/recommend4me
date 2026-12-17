@@ -54,9 +54,11 @@ class PictureService(
      */
     @EventListener
     fun gradesChanged(event: WorkGradeChangeEvent) {
-        val store = stores.source(event.source) ?: return
-        if (!keepsOriginals(store, event.itemId)) store.files.delete(store.pictures.forgetOriginals(event.itemId))
-        else downloads.begin()
+        event.items.forEach { key ->
+            val store = stores.source(key.source) ?: return@forEach
+            if (!keepsOriginals(store, key.id)) store.files.delete(store.pictures.forgetOriginals(key.id))
+            else downloads.begin()
+        }
     }
 
     private fun keepsOriginals(store: SourceStore, itemId: Long): Boolean =

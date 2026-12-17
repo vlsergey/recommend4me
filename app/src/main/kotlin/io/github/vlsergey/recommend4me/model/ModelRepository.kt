@@ -32,6 +32,9 @@ class ModelRepository(private val db: DSLContext) {
 
     fun loadInterest(): StoredModel? = load(INTEREST)
 
+    /** The scale of interest is in the description. Reading it for a mark needs no scorer weights. */
+    fun interestMeta(): String? = db.select(MODEL.META).from(MODEL).where(MODEL.ID.eq(INTEREST)).fetchOne(MODEL.META)
+
     /** The model of interest, when there are too few marks of either kind to train one. */
     fun forgetInterest() {
         db.deleteFrom(MODEL).where(MODEL.ID.eq(INTEREST)).execute()

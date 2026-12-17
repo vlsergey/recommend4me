@@ -123,12 +123,13 @@ class WorkFields(
         val items = taken.works
         val clusters = works.ofKeys(type, items.map { it.key })
         // Where the model of interest places the neutral, read once for the portion
-        val neutral = kept.loadInterest(type)?.meta?.neutral()
+        val neutral = kept.neutral(type)
         val written =
             items.groupBy({ it.key.source }, { it.key.id }).mapNotNull { (source, ids) ->
                 val s = type.source(source) ?: return@mapNotNull null
                 val known = EveryItemFacets(s.items.facetsOf(ids), s.corrections.facetsOf(ids))
-                write(s, index, taken.at, clusters, modelValues.of(s, ids, known), ids, neutral)
+                val fresh = modelValues.of(s, ids, known)
+                index.written { write(s, index, taken.at, clusters, fresh, ids, neutral) }
             }
         val changed = written.sumOf { it.changed }
         // A work whose document waits for the writing of the index stays due: done again once it is written anew

@@ -72,6 +72,7 @@ class LibrarySteps(
             how == "all" -> all
             how == "graded" -> all.copy(view = ItemView.RATED)
             how == "not graded" -> all.copy(view = ItemView.UNRATED)
+            how == "by interest" -> all.copy(sort = ItemSort.INTEREST)
             how == "updated last first" -> all.copy(sort = ItemSort.UPDATED)
             how == "added last first" -> all.copy(sort = ItemSort.ADDED)
             how.startsWith("by ") -> all.copy(sort = ItemSort.NUMBER, sortNumber = words[1])

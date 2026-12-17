@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.scorer.FittedScorer
 import io.github.vlsergey.recommend4me.source.TypeStore
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
+import tools.jackson.core.JacksonException
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.readValue
 
@@ -49,6 +50,15 @@ class KeptModels(private val plugins: Plugins, private val json: JsonMapper) {
             }
         } catch (e: Exception) {
             log.warn("{}: the stored model cannot be read and will be retrained: {}", type.id, e.message)
+            null
+        }
+
+    /** Where a neutral mark belongs in the list, without unpacking the scorer under the index writer's lock. */
+    fun neutral(type: TypeStore): Double? =
+        try {
+            type.models.interestMeta()?.let { json.readValue<InterestMeta>(it).neutral() }
+        } catch (e: JacksonException) {
+            log.warn("{}: the stored scale of interest cannot be read: {}", type.id, e.message)
             null
         }
 

@@ -51,6 +51,28 @@ class ListKeptRowsTest {
     }
 
     @Test
+    fun `a mark never publishes a batch in progress or replaces its prediction`() {
+        temporaryIndex { index ->
+            val first = row(1L)
+            index.replace(listOf(first))
+            index.commit()
+            val graded = row(1L, graded = true)
+            index.replace(listOf(row(2L)))
+            index.updateMarks { mapOf(first.key to RowValues(true, null, 1.0, null)) }
+            fun visible() = index.searching { ListKeptRows.of(it, "site", listOf(1L, 2L)) }
+            val before = visible()
+            assertEquals(setOf(1L), before.keys)
+            assertTrue(first.sameAs(before.getValue(1L)))
+            index.commit()
+            val after = visible()
+            assertEquals(setOf(1L, 2L), after.keys)
+            assertTrue(graded.sameAs(after.getValue(1L)))
+            val visiblePrediction = ListGlances.of(index, listOf(first.key)).getValue(first.key).prediction
+            assertEquals(ListDocuments.kept(first.values.prediction), visiblePrediction)
+        }
+    }
+
+    @Test
     fun `the order of a facet's values is no change — neither another row nor a dictionary's draft`() {
         temporaryIndex { index ->
             index.replace(listOf(row(1L, facets = mapOf("tags" to listOf("t1", "t2", "t3")))))

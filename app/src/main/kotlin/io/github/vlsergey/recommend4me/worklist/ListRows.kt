@@ -139,6 +139,8 @@ internal object ListRows {
     ): List<ListRow> {
         val heads = s.items.heads(ids)
         if (heads.isEmpty()) return emptyList()
+        // A mark made during the reading must leave a newer date for the next writing, even after a stop.
+        val workDates = s.works.changes.ofItems(s.id, ids)
         val ratings = s.ratings.ofItems(ids).groupBy { it.itemId }
         val marks = s.interest.ofItems(ids)
         val corrections = s.corrections.facetsOf(ids)
@@ -146,9 +148,7 @@ internal object ListRows {
         val numbers = numbersOf(s, ids)
         val titles = heads.mapValues { (_, h) -> h.title }
         val texts = textsOf(s, ids)
-        // When every outer kind of data of each changed last: of its item, and of the user's word on its work
         val itemDates = s.changes.of(ids)
-        val workDates = s.works.changes.ofItems(s.id, ids)
         return heads.map { (id, h) ->
             val key = ItemKey(s.id, id)
             val members = clusters.fullestFirst(key)
@@ -198,16 +198,16 @@ internal object ListRows {
         s.schema.facets.filter { it.filter }.mapTo(HashSet()) { FeatureNames.facetId(s.source, it) }
 
     /**
-     * The values of the items of the source that change without the item — the grade, prediction and interest —, of
-     * each of them [predicted] so, [marks]ed of interest so, the neutral of interest placed at [neutral].
+     * The grade, prediction and interest of the items [ids], including those without a prediction when the user marks a
+     * work before a model was fitted. The model places a neutral mark at [neutral].
      */
     fun valuesOf(
         s: SourceStore,
         predicted: Map<Long, Predicted>,
         marks: Map<Long, InterestMark>,
         neutral: Double?,
+        ids: Collection<Long> = predicted.keys,
     ): Map<Long, RowValues> {
-        val ids = predicted.keys
         // Of many — the predictions of a training — their versions by their keys a batch at a time, never every item
         val versions =
             if (ids.size > MANY) s.items.keysOf(ids).associate { it.id to it.version }
