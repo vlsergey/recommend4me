@@ -147,12 +147,16 @@ class ItemList(
         fun of(found: SearchResult?): ItemPage {
             val relevance = found?.keys?.withIndex()?.associate { (i, k) -> k to i }
             val page = ListQuery.page(indexes.of(type.id), type, asked(relevance), offset, limit.coerceIn(1, MAX_PAGE))
-            val todo = page.keys.filter { it !in made }
+            val todo = page.cards.keys.filter { it !in made }
             fun kept(made: List<ItemSummary>) = made.forEach { card ->
                 this.made[ItemKey(card.source, card.item)] = card
             }
             fun shown() =
-                ItemPage(total = page.total, nextOffset = page.nextOffset, items = page.keys.mapNotNull { made[it] })
+                ItemPage(
+                    total = page.total,
+                    nextOffset = page.nextOffset,
+                    items = page.cards.keys.mapNotNull { made[it] },
+                )
             if (todo.isNotEmpty()) {
                 val matches = found?.let { search.matches(type.id, it, todo) }.orEmpty()
                 // The user's word on the snippet every work is shown with: of another snippet of it, none
@@ -161,7 +165,7 @@ class ItemList(
                         ?.let { type.searchJudgments.of(it.line) }
                         ?.let { SearchSnippet.judgedShown(it, matches.mapValues { (_, m) -> SearchSnippet.of(m) }) }
                         .orEmpty()
-                kept(cards.glances(type, todo, page.clusters, matches, search.places(matches), judged))
+                kept(cards.glances(type, todo, page.cards, matches, search.places(matches), judged))
             }
             return shown()
         }

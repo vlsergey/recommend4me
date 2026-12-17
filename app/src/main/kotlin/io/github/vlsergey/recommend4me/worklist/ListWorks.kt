@@ -2,47 +2,33 @@ package io.github.vlsergey.recommend4me.worklist
 
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.work.WorkClusters
 import org.jooq.Condition
 import org.jooq.DSLContext
 
-/**
- * Resolve only the linked works touched by the sorted slice. Its first occurrence sets a work's position. Even an item
- * outside the slice can be its card if it passes the filters and ranks first for display. The full membership gives the
- * card the same work key on every page, including when a source is hidden.
- */
-internal class ListWorks(db: DSLContext, keys: List<ItemKey>, where: Condition, relevance: Map<ItemKey, Int>?) {
-    val cards: List<ItemKey>
-    val clusters: WorkClusters
+/** A matching item in sort order, with its work key and its display rank in that work. */
+internal class ListEntry(val key: ItemKey, val work: String, val rank: Int)
 
-    init {
-        val groups = if (keys.isEmpty()) emptyList() else members(db, keys, where)
-        clusters = WorkClusters.of(groups.map { group -> group.map { it.key } })
-        val shown = HashMap<ItemKey, ItemKey>()
-        for (group in groups) {
-            val eligible = group.filter { it.matches }
-            val card =
-                if (relevance == null) eligible.first() else eligible.minBy { relevance[it.key] ?: Int.MAX_VALUE }
-            group.forEach { shown[it.key] = card.key }
-        }
-        cards = keys.map { shown[it] ?: it }.distinct()
-    }
-
-    private class Member(val key: ItemKey, val matches: Boolean)
-
-    /** Read the page's groups in display order. Test the filters without dropping the other members. */
-    private fun members(db: DSLContext, keys: List<ItemKey>, where: Condition): Collection<List<Member>> {
-        val works =
-            db.select(ITEM.WORK)
+/** The first occurrence sets a work's position. Its lowest matching rank supplies the card. */
+internal object ListWorks {
+    /**
+     * The sorted slice already holds every work key. A work with its preferred item on the page needs no other lookup.
+     * Only a work missing that item may have a better matching member off the page.
+     */
+    fun cards(db: DSLContext, items: List<ListEntry>, where: Condition): Map<ItemKey, String> {
+        val shown = items.groupBy { it.work }.mapValues { (_, group) -> group.minBy { it.rank } }.toMutableMap()
+        val missing = shown.filterValues { it.rank > 0 }.keys
+        if (missing.isNotEmpty()) {
+            db.select(ITEM.ITEM_KEY, ITEM.WORK, ITEM.WORK_RANK)
                 .from(ITEM)
-                .where(ITEM.ITEM_KEY.`in`(keys.map { it.toString() }), ITEM.LINKED.isTrue)
-                .fetchSet(ITEM.WORK)
-        if (works.isEmpty()) return emptyList()
-        return db.select(ITEM.WORK, ITEM.ITEM_KEY, where)
-            .from(ITEM)
-            .where(ITEM.WORK.`in`(works))
-            .orderBy(ITEM.WORK_RANK)
-            .fetchGroups({ it.value1()!! }, { Member(ItemKey.parse(it.value2()!!), it.value3() == true) })
-            .values
+                .where(ITEM.LINKED.isTrue, ITEM.WORK.`in`(missing), where)
+                .fetch { r ->
+                    val work = r.value2()!!
+                    val rank = r.value3()!!
+                    if (rank < shown.getValue(work).rank) {
+                        shown[work] = ListEntry(ItemKey.parse(r.value1()!!), work, rank)
+                    }
+                }
+        }
+        return shown.values.associate { it.key to it.work }
     }
 }

@@ -10,7 +10,6 @@ import io.github.vlsergey.recommend4me.item.ItemView
 import io.github.vlsergey.recommend4me.item.NumberRange
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.source.TypeStore
-import io.github.vlsergey.recommend4me.work.WorkClusters
 import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.Field
@@ -34,8 +33,10 @@ class ListAsked(
     val surprise: Map<ItemKey, Double> = emptyMap(),
 )
 
-/** [total] and [nextOffset] count matching items before grouping. [keys] holds one card per work on this page. */
-class ListPage(val total: Int, val nextOffset: Int?, val keys: List<ItemKey>, val clusters: WorkClusters)
+/** [cards] maps each displayed item to its work, in page order. Offsets count the items before grouping. */
+class ListPage(val total: Int, offset: Int, read: Int, val cards: Map<ItemKey, String>) {
+    val nextOffset = (offset + read).takeIf { read > 0 && it < total }
+}
 
 /**
  * Count and page the matching items in the same snapshot. Only then group the page by work ([ListWorks]). The client
@@ -48,15 +49,11 @@ internal object ListQuery {
         index.searching { db ->
             val where = condition(type, asked)
             val start = offset.coerceAtLeast(0)
-            val (total, keys) =
-                when {
-                    asked.relevance != null -> byRelevance(db, where, asked.relevance, start, limit)
-                    asked.order == ItemOrder.SURPRISE -> bySurprise(db, where, asked.surprise, start, limit)
-                    else -> sorted(db, where, asked, start, limit)
-                }
-            val next = (start + keys.size).takeIf { it > start && it < total }
-            val groups = ListWorks(db, keys, where, asked.relevance)
-            ListPage(total, next, groups.cards, groups.clusters)
+            if (asked.relevance != null) return@searching byRelevance(db, where, asked.relevance, start, limit)
+            val (total, items) =
+                if (asked.order == ItemOrder.SURPRISE) bySurprise(db, where, asked.surprise, start, limit)
+                else sorted(db, where, asked, start, limit)
+            ListPage(total, start, items.size, ListWorks.cards(db, items, where))
         }
 
     /** The sorted slice of matching items, counted before collapsing repeated works. */
@@ -66,39 +63,42 @@ internal object ListQuery {
         asked: ListAsked,
         offset: Int,
         limit: Int,
-    ): Pair<Int, List<ItemKey>> {
+    ): Pair<Int, List<ListEntry>> {
         val total = db.selectCount().from(ITEM).where(where).fetchOne(0, Int::class.java) ?: 0
         val number = asked.sortNumber?.takeIf { asked.order == ItemOrder.NUMBER }
         val n = ITEM_NUMBER.`as`("sorted_by")
         val from =
             if (number == null) ITEM else ITEM.leftJoin(n).on(n.ITEM_KEY.eq(ITEM.ITEM_KEY), n.NUMBER_ID.eq(number))
         val keys =
-            db.select(ITEM.ITEM_KEY)
+            db.select(ITEM.ITEM_KEY, ITEM.WORK, ITEM.WORK_RANK)
                 .from(from)
                 .where(where)
                 .orderBy(sort(asked.order, n.CONTENT.takeIf { number != null }))
                 .offset(offset)
                 .limit(limit)
-                .fetch { ItemKey.parse(it.value1()!!) }
+                .fetch { ListEntry(ItemKey.parse(it.value1()!!), it.value2()!!, it.value3()!!) }
         return total to keys
     }
 
-    /** The matching items in search order. */
+    /** A search already knows every match. Show a work with its best match even across a page boundary. */
     private fun byRelevance(
         db: DSLContext,
         where: Condition,
         relevance: Map<ItemKey, Int>,
         offset: Int,
         limit: Int,
-    ): Pair<Int, List<ItemKey>> {
-        if (relevance.isEmpty()) return 0 to emptyList()
+    ): ListPage {
+        if (relevance.isEmpty()) return ListPage(0, offset, 0, emptyMap())
         val found =
             ListAmong.of(db, relevance.keys.map { it.toString() }) {
-                db.select(ITEM.ITEM_KEY).from(ITEM).where(where.and(ListIndex.AMONG)).fetch {
-                    ItemKey.parse(it.value1()!!)
+                db.select(ITEM.ITEM_KEY, ITEM.WORK).from(ITEM).where(where.and(ListIndex.AMONG)).fetch {
+                    ItemKey.parse(it.value1()!!) to it.value2()!!
                 }
             }
-        return found.size to found.sortedBy { relevance.getValue(it) }.drop(offset).take(limit)
+        val ranked = found.sortedBy { relevance.getValue(it.first) }
+        val best = ranked.distinctBy { it.second }.associate { (key, work) -> work to key }
+        val slice = ranked.drop(offset).take(limit)
+        return ListPage(ranked.size, offset, slice.size, slice.associate { (_, work) -> best.getValue(work) to work })
     }
 
     /**
@@ -111,7 +111,7 @@ internal object ListQuery {
         surprise: Map<ItemKey, Double>,
         offset: Int,
         limit: Int,
-    ): Pair<Int, List<ItemKey>> {
+    ): Pair<Int, List<ListEntry>> {
         val byUpdate = ListAsked(ItemView.ALL, ItemOrder.UPDATED, null, null, emptyList(), null, emptyList())
         val gradedWhere = where.and(ITEM.GRADED.isTrue)
         val graded = db.selectCount().from(ITEM).where(gradedWhere).fetchOne(0, Int::class.java) ?: 0
@@ -119,7 +119,7 @@ internal object ListQuery {
             if (graded == 0) emptyList()
             else
                 sorted(db, gradedWhere, byUpdate, 0, graded).second.sortedByDescending {
-                    surprise[it] ?: Double.NEGATIVE_INFINITY
+                    surprise[it.key] ?: Double.NEGATIVE_INFINITY
                 }
         val fromFirst = first.drop(offset).take(limit)
         val (others, rest) =

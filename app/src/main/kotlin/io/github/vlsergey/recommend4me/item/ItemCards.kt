@@ -117,7 +117,7 @@ class ItemCards(
     fun glances(
         type: TypeStore,
         keys: List<ItemKey>,
-        clusters: WorkClusters,
+        workKeys: Map<ItemKey, String>,
         matches: Map<ItemKey, io.github.vlsergey.recommend4me.search.SearchMatch>,
         places: Map<ItemKey, TextPlace>,
         judged: Map<ItemKey, SearchFit>,
@@ -131,7 +131,7 @@ class ItemCards(
             ItemSummary(
                 source = key.source,
                 item = key.id,
-                work = clusters.representative(key).toString(),
+                work = workKeys.getValue(key),
                 title = glance.title,
                 updatedAt = glance.updated.atOffset(ZoneOffset.UTC),
                 numbers = glance.numbers.mapNotNull { (id, value) -> byId[id]?.let { it to value } }.toMap(),
