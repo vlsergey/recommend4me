@@ -9,15 +9,7 @@ import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger(SourceCatchUp::class.java)
 
-/**
- * THE WORKS WRITTEN SINCE THEY WERE INDEXED, BROUGHT INTO THE INDEX: of a turn ([WorkTexts.PORTION]), the documents of
- * every source's works made — read in a batch per source — and written into the index in one writing, committed once
- * (owner, 2026-12-11: "a commit is desirable one per batch"; of eight sources, eight commits and their syncs to the
- * disk were a second of a turn), each document stemmed and put in on a thread of its own, [THREADS] side by side
- * (owner: "every document can be processed apart, in parallel on 16 threads"): the works are those whose data changed
- * since, as their dates tell ([WorkTexts]). Of the site's and the user's values alone: no refit of the models touches
- * the index of the search.
- */
+/** A turn reads only its own section, then commits all its documents together. */
 internal class SourceCatchUp(
     private val documents: SearchDocuments,
     private val background: Background,
@@ -28,48 +20,33 @@ internal class SourceCatchUp(
             override fun <T> sideBySide(tasks: List<() -> T>): List<T> = background.sideBySide(NAME, THREADS, tasks)
         }
 
-    /** The works [keys] of the sources of the [type] brought into its index of the search; how many were written. */
-    fun written(provider: SearchProvider, type: TypeStore, keys: List<ItemKey>): Int {
+    fun written(provider: SearchProvider, type: TypeStore, s: SourceStore, ids: List<Long>, section: SearchSection) {
         val started = System.currentTimeMillis()
-        val docs = ArrayList<SearchDocument>()
-        // A work of no item any more: taken out
-        val gone = ArrayList<ItemKey>()
-        keys
-            .groupBy { it.source }
-            .forEach { (source, ofSource) ->
-                val s = type.source(source) ?: return@forEach
-                val made = madeSideBySide(s, ofSource.map { it.id })
-                docs += made.values
-                gone += ofSource.filter { it !in made }
+        val parts = ids.chunked((ids.size + THREADS - 1) / THREADS)
+        val docs =
+            background
+                .sideBySide(
+                    NAME,
+                    Database.PARALLEL_READERS,
+                    parts.map { part -> { documents.indexed(s, part, section) } },
+                )
+                .flatten()
+        val gone =
+            if (docs.size == ids.size) emptyList()
+            else {
+                val read = docs.mapTo(HashSet()) { it.key.id }
+                ids.filter { it !in read }.map { ItemKey(s.id, it) }
             }
-        // Where the time goes, told in the log: the documents made, then written
         val made = System.currentTimeMillis()
         provider.update(type.id, docs, gone, threads)
         log.info(
-            "{}: {} works brought into the index of the search in {} ms: the documents made {}, written {}",
-            type.id,
-            keys.size,
-            System.currentTimeMillis() - started,
+            "{}: {} {} documents, read in {} ms, written in {} ms",
+            s.id,
+            docs.size,
+            section,
             made - started,
             System.currentTimeMillis() - made,
         )
-        return docs.size
-    }
-
-    /**
-     * Split [ids] into the same small batches for chapters and value names. The readers share the connection pool of
-     * the dictionaries, so fewer may run at once than during stemming and writing.
-     */
-    private fun madeSideBySide(s: SourceStore, ids: List<Long>): Map<ItemKey, SearchDocument> {
-        val hierarchies = s.hierarchies()
-        val parts = ids.chunked((ids.size + THREADS - 1) / THREADS)
-        return background
-            .sideBySide(
-                NAME,
-                Database.PARALLEL_READERS,
-                parts.map { part -> { documents.documents(s, part, models = false, hierarchies = hierarchies) } },
-            )
-            .fold(emptyMap()) { all, some -> all + some }
     }
 
     private companion object {

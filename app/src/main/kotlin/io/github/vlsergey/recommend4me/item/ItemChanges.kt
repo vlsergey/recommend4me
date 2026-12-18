@@ -70,18 +70,10 @@ class ItemChanges(private val db: DSLContext) {
             db.update(ITEM).set(ITEM.LISTED_AT, at).where(ITEM.INTERNAL_ID.oneOf(chunk)).execute()
         }
 
-    /**
-     * The documents of the items [ids] to be written anew, whatever their own dates — to the index of the list, waiting
-     * since their change as never written, and of the search, by the date their values changed [at]: what their works
-     * or the dictionaries they are drafted by changed.
-     */
-    fun relist(ids: Collection<Long>, at: Instant) =
+    /** Ask the list to read these items again after a change of their works or dictionaries. */
+    fun relist(ids: Collection<Long>) =
         ids.distinct().chunked(BATCH).forEach { chunk ->
-            db.update(ITEM)
-                .setNull(ITEM.LISTED_AT)
-                .set(ITEM.VALUES_AT, at)
-                .where(ITEM.INTERNAL_ID.oneOf(chunk))
-                .execute()
+            db.update(ITEM).setNull(ITEM.LISTED_AT).where(ITEM.INTERNAL_ID.oneOf(chunk)).execute()
         }
 
     private companion object {

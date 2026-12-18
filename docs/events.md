@@ -106,7 +106,8 @@ flowchart LR
     w_fitHeldOutModel{{"fitHeldOutModel"}}
     w_fitSearchWeights{{"fitSearchWeights"}}
     w_fitTagTextModel{{"fitTagTextModel"}}
-    w_indexWorkTexts{{"indexWorkTexts"}}
+    w_indexChapterTexts{{"indexChapterTexts"}}
+    w_indexSiteFields{{"indexSiteFields"}}
     w_keepOutWorks{{"keepOutWorks"}}
     w_keyNamedValues{{"keyNamedValues"}}
     w_letGoUnusedFandoms{{"letGoUnusedFandoms"}}
@@ -214,7 +215,7 @@ flowchart LR
     e_SiteItemChapterChangeEvent --> e_WorkFieldChangeEvent
     e_SiteItemChapterChangeEvent --> w_encodeSiteItemChapters
     e_SiteItemChapterChangeEvent --> w_fitFieldModels
-    e_SiteItemChapterChangeEvent --> w_indexWorkTexts
+    e_SiteItemChapterChangeEvent --> w_indexChapterTexts
     e_SiteItemChapterChangeEvent --> w_writeListIndex
     e_SiteItemMannerChangeEvent --> w_makeLanguageTops
     e_SiteItemMarkChangeEvent --> w_fitGradeModels
@@ -235,7 +236,6 @@ flowchart LR
     e_SiteItemTextVectorChangeEvent --> w_dropOtherEncoderVectors
     e_SiteItemTextVectorChangeEvent --> w_fitFieldModels
     e_SiteItemTextVectorChangeEvent --> w_writeListIndex
-    e_SiteItemValueChangeEvent --> w_indexWorkTexts
     e_SiteItemValueChangeEvent --> w_writeListIndex
     e_SiteItemWriteEvent --> e_SiteFandomBindingChangeEvent
     e_SiteItemWriteEvent --> e_SiteTagBindingChangeEvent
@@ -247,7 +247,7 @@ flowchart LR
     e_SiteItemWriteEvent --> w_encodeSiteItemCasts
     e_SiteItemWriteEvent --> w_encodeSiteItemTexts
     e_SiteItemWriteEvent --> w_fitFieldModels
-    e_SiteItemWriteEvent --> w_indexWorkTexts
+    e_SiteItemWriteEvent --> w_indexSiteFields
     e_SiteItemWriteEvent --> w_keyNamedValues
     e_SiteItemWriteEvent --> w_letGoUnusedFandoms
     e_SiteItemWriteEvent --> w_makeAuthorManners
@@ -263,7 +263,8 @@ flowchart LR
     e_SiteStoreOpenEvent --> w_encodeSiteItemCasts
     e_SiteStoreOpenEvent --> w_encodeSiteItemChapters
     e_SiteStoreOpenEvent --> w_encodeSiteItemTexts
-    e_SiteStoreOpenEvent --> w_indexWorkTexts
+    e_SiteStoreOpenEvent --> w_indexChapterTexts
+    e_SiteStoreOpenEvent --> w_indexSiteFields
     e_SiteStoreOpenEvent --> w_makeSiteItemSetVectors
     e_SiteStoreOpenEvent --> w_relateTagsBySites
     e_SiteStoreOpenEvent --> w_removeSiteItems
@@ -286,7 +287,8 @@ flowchart LR
     e_TypeStoreOpenEvent --> w_encodeSiteItemChapters
     e_TypeStoreOpenEvent --> w_encodeSiteItemTexts
     e_TypeStoreOpenEvent --> w_fitGradeModels
-    e_TypeStoreOpenEvent --> w_indexWorkTexts
+    e_TypeStoreOpenEvent --> w_indexChapterTexts
+    e_TypeStoreOpenEvent --> w_indexSiteFields
     e_TypeStoreOpenEvent --> w_makeAuthorManners
     e_TypeStoreOpenEvent --> w_makeLanguageTops
     e_TypeStoreOpenEvent --> w_makeSeriesManners

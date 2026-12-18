@@ -19,8 +19,8 @@ class Unread(val holds: (name: String, query: Query) -> Boolean, val texts: (Lis
  * THE PIECE OF A WORK'S TEXT WHERE THE WORDS OF A LINE ARE FOUND, the words marked ([found]): where they all stand
  * together, from the weightiest field that has them so — the place that made the item a match — or else from the
  * weightiest field that holds one. The [terms] are of the [language]. [stemmed]: the languages the document's texts
- * were stemmed as in the index ([IndexKept.languages]) — of one alone, every text of it is read as that one, none told
- * again; else a text is read as its field says it is written ([TextLanguages.of]).
+ * were stemmed as in the index ([IndexKept.languages]), by section, without detecting their languages again; else a
+ * text is read as its field says it is written ([TextLanguages.of]).
  *
  * The fields of the document named alone ([unread]: the chapters of a card) are looked into last, as the least weighty,
  * and only where the index holds the words of the item in them: their texts read [UNREAD_AT_ONCE] at a time, till one
@@ -33,7 +33,7 @@ internal class WorkSnippet(
     terms: List<String>,
     language: String,
     private val doc: SearchDocument,
-    private val stemmed: List<String>?,
+    private val stemmed: Map<String, String>?,
     private val unread: Unread?,
     private val apartInUnread: Boolean,
 ) {
@@ -102,9 +102,11 @@ internal class WorkSnippet(
     }
 
     /** The [content] of the [field] with what the [query] asks marked, read as it was put in the index. */
-    private fun marked(field: SearchField, content: String, name: String, query: Query): Snippet? =
-        highlighter(stemmed?.singleOrNull() ?: languages.getOrPut(field.key) { TextLanguages.of(field, doc) })
-            .highlightWithoutSearcher(name, query, content, 1) as Snippet?
+    private fun marked(field: SearchField, content: String, name: String, query: Query): Snippet? {
+        val section = if (field.group == SearchField.CHAPTERS) SearchSection.CHAPTERS else SearchSection.SITE
+        val language = stemmed?.get(section.name) ?: languages.getOrPut(field.key) { TextLanguages.of(field, doc) }
+        return highlighter(language).highlightWithoutSearcher(name, query, content, 1) as Snippet?
+    }
 
     private companion object {
         /** The texts of the fields named alone read at once as the words of a line are looked for in them. */

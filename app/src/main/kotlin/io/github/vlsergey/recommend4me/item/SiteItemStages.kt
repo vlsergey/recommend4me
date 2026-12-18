@@ -22,11 +22,11 @@ enum class SiteItemStage(internal val done: Field<Instant?>, internal val waits:
     /** The vectors of the sets: of the reviews and of the pictures analysed. */
     SET_VECTOR_MAKING(ITEM.SETS_MADE_AT, ITEM.SETS_MAKING_WAITS),
 
-    /**
-     * The documents of the search by words: of the texts, the other data, the chapters, and the values its work is
-     * given by the user's word and the dictionaries ([ItemChanges.relist]).
-     */
-    SEARCH_INDEXING(ITEM.SEARCH_INDEXED_AT, ITEM.SEARCH_INDEXING_WAITS),
+    /** The title, facets and texts published by the site. */
+    SITE_INDEXING(ITEM.SITE_INDEXED_AT, ITEM.SITE_INDEXING_WAITS),
+
+    /** Only the texts of chapters. A new item without chapters has no document to write. */
+    CHAPTER_INDEXING(ITEM.CHAPTER_INDEXED_AT, ITEM.CHAPTER_INDEXING_WAITS),
 }
 
 /** An item a [SiteItemStage] is to do: when it last did it, none of never. */
@@ -48,14 +48,16 @@ class SiteItemStages(private val db: DSLContext) {
                 .limit(n)
                 .fetch { DueItem(it.value1()!!, it.value2()) }
         if (changed.size >= n) return changed
+        // New chapters wait by chapters_at even on their first write. Skip items with no chapters.
+        val before = stage.done.lt(required)
         val older =
             db.select(ITEM.INTERNAL_ID, stage.done)
                 .from(ITEM)
-                .where(stage.done.isNull.or(stage.done.lt(required)))
+                .where(if (stage == SiteItemStage.CHAPTER_INDEXING) before else stage.done.isNull.or(before))
                 .orderBy(stage.done.asc().nullsFirst())
-                .limit(n - changed.size)
+                .limit(n)
                 .fetch { DueItem(it.value1()!!, it.value2()) }
-        return changed + older
+        return (changed + older).distinctBy { it.id }.take(n)
     }
 
     /** The items [ids] done by the [stage] of what they were [at]: a change of them meanwhile makes them wait again. */

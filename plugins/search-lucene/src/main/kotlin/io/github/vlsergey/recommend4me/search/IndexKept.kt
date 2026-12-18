@@ -1,7 +1,6 @@
 package io.github.vlsergey.recommend4me.search
 
 import org.apache.lucene.document.Document
-import org.apache.lucene.index.LeafReader
 import org.apache.lucene.index.Term
 import org.apache.lucene.search.DocIdSetIterator
 import org.apache.lucene.search.IndexSearcher
@@ -13,50 +12,43 @@ import org.apache.lucene.search.IndexSearcher
  */
 internal object IndexKept {
 
-    /**
-     * When the items' documents of [ids] were written, milliseconds, by id, as the [searcher] reads them; of a document
-     * written before the index kept when, nothing.
-     */
-    fun written(searcher: IndexSearcher, ids: List<String>): Map<String, Long> =
-        kept(searcher, ids, WRITTEN_FIELDS) { it.getField(LuceneIndex.WRITTEN)?.numericValue()?.toLong() }
-
-    /** The languages the texts of the items' documents of [ids] were stemmed as ([TextLanguages]), by id. */
-    fun languages(searcher: IndexSearcher, ids: List<String>): Map<String, List<String>> =
-        kept(searcher, ids, LANGUAGE_FIELDS) { d ->
-            d.get(LuceneIndex.LANGUAGES)?.split(',')?.filter { it.isNotBlank() }
-        }
-
-    /**
-     * What [read] reads of the stored [fields] of the items' documents of [ids], by id; of an item whose document has
-     * none of it, nothing.
-     */
-    private fun <T : Any> kept(
-        searcher: IndexSearcher,
-        ids: List<String>,
-        fields: Set<String>,
-        read: (Document) -> T?,
-    ): Map<String, T> {
-        val out = HashMap<String, T>()
-        for (leaf in searcher.indexReader.leaves()) ids.forEach { id ->
-            keptIn(leaf.reader(), id, fields, read)?.let { out[id] = it }
+    /** A change of either section invalidates the saved ranking. */
+    fun written(searcher: IndexSearcher, ids: List<String>): Map<String, Long> {
+        val out = HashMap<String, Long>()
+        kept(searcher, ids, setOf(LuceneIndex.WRITTEN)) { id, doc ->
+            doc.getField(LuceneIndex.WRITTEN)?.numericValue()?.toLong()?.let { out.merge(id, it, ::maxOf) }
         }
         return out
     }
 
-    /** What [read] reads of the item's live document of [id] in the segment [r]; null when it has none. */
-    private fun <T : Any> keptIn(r: LeafReader, id: String, fields: Set<String>, read: (Document) -> T?): T? {
-        val docs = r.postings(Term(LuceneIndex.ID, id)) ?: return null
-        val live = r.liveDocs
-        val stored = r.storedFields()
-        var kept: T? = null
-        var doc = docs.nextDoc()
-        while (doc != DocIdSetIterator.NO_MORE_DOCS) {
-            if (live == null || live.get(doc)) read(stored.document(doc, fields))?.let { kept = it }
-            doc = docs.nextDoc()
+    /** A snippet must use the same stemmer as its own section, even if the site describes a translation. */
+    fun languages(searcher: IndexSearcher, ids: List<String>): Map<String, Map<String, String>> {
+        val out = HashMap<String, MutableMap<String, String>>()
+        kept(searcher, ids, setOf(LuceneIndex.KIND, LuceneIndex.LANGUAGES)) { id, doc ->
+            val language = doc.get(LuceneIndex.LANGUAGES)?.split(',')?.singleOrNull()
+            if (!language.isNullOrEmpty()) out.getOrPut(id) { HashMap() }[doc.get(LuceneIndex.KIND)] = language
         }
-        return kept
+        return out
     }
 
-    private val WRITTEN_FIELDS = setOf(LuceneIndex.ID, LuceneIndex.WRITTEN)
-    private val LANGUAGE_FIELDS = setOf(LuceneIndex.LANGUAGES)
+    private fun kept(
+        searcher: IndexSearcher,
+        ids: List<String>,
+        fields: Set<String>,
+        read: (String, Document) -> Unit,
+    ) {
+        for (leaf in searcher.indexReader.leaves()) {
+            val r = leaf.reader()
+            val live = r.liveDocs
+            val stored = r.storedFields()
+            ids.forEach { id ->
+                val docs = r.postings(Term(LuceneIndex.ID, id)) ?: return@forEach
+                var doc = docs.nextDoc()
+                while (doc != DocIdSetIterator.NO_MORE_DOCS) {
+                    if (live == null || live.get(doc)) read(id, stored.document(doc, fields))
+                    doc = docs.nextDoc()
+                }
+            }
+        }
+    }
 }

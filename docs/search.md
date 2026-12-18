@@ -6,22 +6,26 @@ what is found and the place shown are the application's (`app/.../meaning`, `app
 
 ## The index of the words
 
-One Lucene index of a content type (`types/<type>/search-index/`, `LuceneIndex`): a document of every item, a field of
-every text and value of the item (`SearchDocuments`, `WorkTexts`), its weight in the field's name
-(`<marks>.<weight in hundredths>.<key>`). Every text is stemmed once, in its own language (`TextLanguages`,
-`Stemmers`), every word at its place — no stop word dropped, a function word may be of a name. A text's language is the
-one its work's values say (`SearchField.language`: the description's language of a text, the work's one language of a
-chapter — of the index's documents the site's and the user's word, of a card's the model's too, more likely than not as
-the list keeps it); of none said, a long text tells its own of its first 1 000 characters, a short one is the
-description's.
+Each content type has one Lucene index (`types/<type>/search-index/`, format 6). Two documents share the same
+item ID. Each has its own update key. Removing the item removes both documents.
 
-The documents are brought in by a work of each source over its items (`WorkTexts`, `indexWorkTexts`,
-`SiteItemStage.SEARCH_INDEXING`), by the dates of the items' own rows, never by the index of the list (owner, 2026-12-16):
-every item whose texts, other data, chapters or values its work is given (`values_at`: the user's word, the dictionaries)
-are dated past when its document was written, never written, or written before its type's index was made
-(`SearchProvider.madeAt`), has its document made and written again (`SourceCatchUp`) — what is to be written again is told by the dates alone, never by what a document is
-made of (owner, 2026-12-09) —, and the index keeps when every document was written (`IndexKept.written`). It knows nothing of the models, nor of the
-vectors: no passage and no vector is in it (its format 4).
+| Source event | Queue task | Inputs | Last indexed |
+| --- | --- | --- | --- |
+| `SiteItemWriteEvent` | `indexSiteFields` | Title, the site's own facet names and texts (`data_at`, `text_fields_at`) | `site_indexed_at` |
+| `SiteItemChapterChangeEvent` | `indexChapterTexts` | Available chapter texts (`chapters_at`) | `chapter_indexed_at` |
+
+`WorkTexts` takes up to 1,000 items of one source and section per turn. `SourceCatchUp` reads only that section.
+Each date records when the reading began and is saved after the commit. A change during the write leaves the
+section due. A new format requires both sections to be filled again. Existing vectors are independent of this index.
+
+The words come from the site's own schema and value names. The index, snippets and reranker read no answers,
+normalized dictionaries or model suggestions from the list. The site fields use the language the site supplies.
+The chapters use the language detected from their texts as they are indexed. The stored languages are used for
+highlighting and quotes. A field's name holds its marks, weight in hundredths and key.
+
+A query can match one word in the title and another in the chapters. `WordSearch` counts each query term once per
+item, using the best field weight across both documents. A phrase must occur in one field. Name counts combine the
+two documents, with paragraphs kept separate by field. The later writing date invalidates a saved ranking.
 
 ## The full-text vectors of the windows
 
@@ -99,8 +103,8 @@ centre they were made by kept with the part (`part.full_text`) and with the text
    finding at the top; of none learnt, the reranker's order.
 6. **What is shown** (`Search.matches`): where the words stand together; else the passage nearest by meaning, whole —
    where in it, or around it, the line is said the interface asks apart (below, "The place"). The documents of the
-   cards are read once (`SearchDocuments.shown`), the values the list keeps the model gave them among their values —
-   no model run —, of their chapters that of the passage nearest alone, every other named; a chapter named is read only
+   cards are read once (`SearchDocuments.shown`), with their site fields and only the chapter of the nearest passage.
+   The other chapters are named; a chapter named is read only
    where the index holds the line's words of the work in its chapters, eight at a time till one has them
    (`WorkSnippet`, `SearchContext.texts`), and for words apart only of a work found by no passage. A snippet the user
    judges is the one the card came with — the passage —, the place shown in it or around it no other snippet.

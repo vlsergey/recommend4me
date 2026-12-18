@@ -107,14 +107,8 @@ internal class NameReading(
 internal class AskedDocuments(searcher: IndexSearcher, asked: List<NamesAsked>) {
     private val reader = searcher.indexReader
 
-    /** Of every segment, its documents of items alive: what a work's id is looked for among. */
-    private val items = liveItems()
-
-    /**
-     * The document of every work asked, of the ids' terms of every segment gone through once in their order — not a
-     * search a work.
-     */
-    private val docOf = HashMap<ItemKey, Int>()
+    /** Both live sections of each item, possibly in different segments. */
+    private val docOf = HashMap<ItemKey, MutableList<Int>>()
 
     /** Of every asking, its documents. */
     val docsOf: List<IntArray>
@@ -135,12 +129,14 @@ internal class AskedDocuments(searcher: IndexSearcher, asked: List<NamesAsked>) 
         val wanted = asked.flatMap { it.items }.distinct().sortedBy { it.toString() }
         if (wanted.isNotEmpty()) reader.leaves().forEach { documentsIn(it, wanted) }
         docsOf = asked.map { a ->
-            if (a.names.isEmpty()) IntArray(0) else a.items.mapNotNull { docOf[it] }.toIntArray()
+            if (a.names.isEmpty()) IntArray(0) else a.items.flatMap { docOf[it].orEmpty() }.toIntArray()
         }
         docs = docsOf.flatMap { it.asIterable() }.distinct().sorted().toIntArray()
         docs.forEachIndexed { k, doc -> slotOf[doc] = k }
         keyOf = arrayOfNulls(docs.size)
-        docOf.forEach { (key, doc) -> slotOf[doc].takeIf { it >= 0 }?.let { keyOf[it] = key } }
+        docOf.forEach { (key, sections) ->
+            sections.forEach { doc -> slotOf[doc].takeIf { it >= 0 }?.let { keyOf[it] = key } }
+        }
         val stored = searcher.storedFields()
         val languageLists = HashMap<String, List<String>>()
         languages =
@@ -151,44 +147,23 @@ internal class AskedDocuments(searcher: IndexSearcher, asked: List<NamesAsked>) 
             }
     }
 
-    private fun liveItems(): FixedBitSet {
-        val items = FixedBitSet(reader.maxDoc().coerceAtLeast(1))
-        reader.leaves().forEach { leaf ->
-            val live = leaf.reader().liveDocs
-            val docs = leaf.reader().postings(LuceneIndex.ITEM_TERM) ?: return@forEach
-            var doc = docs.nextDoc()
-            while (doc != DocIdSetIterator.NO_MORE_DOCS) {
-                if (live == null || live.get(doc)) items.set(leaf.docBase + doc)
-                doc = docs.nextDoc()
-            }
-        }
-        return items
-    }
-
-    /** The documents of the works [wanted] of the segment [leaf], those not found in an earlier one. */
+    /** Look up the requested IDs once per segment and collect every live section. */
     private fun documentsIn(leaf: LeafReaderContext, wanted: List<ItemKey>) {
         val ids = leaf.reader().terms(LuceneIndex.ID)?.iterator() ?: return
+        val live = leaf.reader().liveDocs
         var postings: PostingsEnum? = null
         val term = BytesRefBuilder()
         wanted.forEach { key ->
             term.copyChars(key.toString())
-            if (key !in docOf && ids.seekExact(term.get())) {
+            if (ids.seekExact(term.get())) {
                 val docs = ids.postings(postings, PostingsEnum.NONE.toInt()).also { postings = it }
-                val first = firstLive(docs, leaf.docBase)
-                if (first != null) docOf[key] = first
+                var doc = docs.nextDoc()
+                while (doc != DocIdSetIterator.NO_MORE_DOCS) {
+                    if (live == null || live.get(doc)) docOf.getOrPut(key) { ArrayList() }.add(leaf.docBase + doc)
+                    doc = docs.nextDoc()
+                }
             }
         }
-    }
-
-    /** The first of the [docs] of a segment beginning at [base] that is an item alive; null of none. */
-    private fun firstLive(docs: PostingsEnum, base: Int): Int? {
-        var found: Int? = null
-        var doc = docs.nextDoc()
-        while (found == null && doc != DocIdSetIterator.NO_MORE_DOCS) {
-            if (items.get(base + doc)) found = base + doc
-            doc = docs.nextDoc()
-        }
-        return found
     }
 }
 

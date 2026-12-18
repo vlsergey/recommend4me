@@ -7419,7 +7419,8 @@ components:
           - fitHeldOutModel
           - fitSearchWeights
           - fitTagTextModel
-          - indexWorkTexts
+          - indexSiteFields
+          - indexChapterTexts
           - keepOutWorks
           - keyNamedValues
           - letGoUnusedFandoms

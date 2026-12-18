@@ -103,13 +103,12 @@ class ListRelisting(
 
     /** The values of the works of the [items] changed: their documents to be written anew, told so of every source. */
     fun relisted(items: Collection<ItemKey>) {
-        val at = Instant.now()
         items
             .also { tasks.running?.result(TaskResultKey.ASKED, it.size.toLong()) }
             .groupBy({ it.source }, { it.id })
             .forEach { (sourceId, ids) ->
                 stores.source(sourceId)?.let { s ->
-                    s.changes.relist(ids, at)
+                    s.changes.relist(ids)
                     events.publishEvent(SiteItemValueChangeEvent(sourceId))
                 }
             }

@@ -254,8 +254,7 @@ class SourceStore(
     }
 
     /**
-     * What the values [keys] of a facet are shown by, as [names] tells, the source's own names of them given by [own]:
-     * of many facets, the source's names of them all read together ([names] of many).
+     * What the values [keys] of a facet are shown by, as [names] tells, the source's own names of them given by [own].
      */
     private fun names(
         facet: String,
@@ -275,17 +274,6 @@ class SourceStore(
             }
             else -> dictionaryNames?.of(facet, keys, own) ?: own(keys)
         }
-
-    /**
-     * What the values of every facet of [wanted] — facet to keys — are shown by, as [names] tells of one: the source's
-     * own names of them read by their keys ([FacetDictionary.facetNames] of many).
-     */
-    fun names(wanted: Map<String, Collection<String>>): Map<String, Map<String, String>> {
-        val own = items.facetNames(wanted.filterValues { it.isNotEmpty() })
-        return wanted.mapValues { (facet, keys) ->
-            names(facet, keys) { asked -> own[facet].orEmpty().filterKeys { it in asked } }
-        }
-    }
 
     /**
      * What the catalogue says of the values [keys] of a facet of universes or characters: value to description; none of

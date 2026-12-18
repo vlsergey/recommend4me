@@ -441,8 +441,9 @@ every other —, nothing kept of where a stage stands but when it did each work 
 whose values changed made anew —, after the vectors of the site's text fields are dated (`TextVectors`,
 `encodeSiteItemTexts`, a task of the site's items; of a work the user waits on, at once), and the expected grade and
 interest (`WorkPredictions`, `predictWorks`), each planning the next of the works it did (`WorkFieldFillEvent`). The
-documents of the search by words are a task of the site's items (`WorkTexts`, `indexWorkTexts`, of each source by the
-dates of its items' rows: their texts, data, chapters and the values their works are given, `values_at`). When each stage was last done of an item is
+two documents of the search by words are updated independently per site (`WorkTexts`). `indexSiteFields`
+reads site fields changed since `site_indexed_at`. `indexChapterTexts` reads chapters changed since
+`chapter_indexed_at`. Neither depends on answers, normalized dictionaries or list updates. When each stage was last done of an item is
 kept in its document (`WorkStages`); a stage is done again of the documents done before what it
 depends on changed. A document made anew of a changed work keeps its fields of before, every stage
 of it to be done again, the vectors first (`WorkDocumentWriteEvent`). The fields of the last of the marked and rated works computed, the models of the grade

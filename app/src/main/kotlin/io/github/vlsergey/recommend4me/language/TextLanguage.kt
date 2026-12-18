@@ -48,9 +48,10 @@ object TextLanguage {
 
     /**
      * The language (ISO 639-1) the [texts] are written in, read as wanted — a chapter read only when the ones before
-     * did not make it sure —; none of too few words, nor of a language the application names not.
+     * made it sure. A short chapter can still suggest a stemmer ([allowShort]). An answer on a work needs at least
+     * [LONG_WORDS] words.
      */
-    fun of(texts: Sequence<String>): String? {
+    fun of(texts: Sequence<String>, allowShort: Boolean = false): String? {
         // Each piece's likeliest language, by the piece's length: a vote of every piece, as long as it is
         val votes = HashMap<String, Int>()
         var words = 0
@@ -62,7 +63,7 @@ object TextLanguage {
             read++
             if (read >= SURE_AFTER && votes.values.max() >= SURE * votes.values.sum()) break
         }
-        if (words < LONG_WORDS) return null
+        if (!allowShort && words < LONG_WORDS) return null
         return votes.maxByOrNull { it.value }?.key?.let(BY_THREE::get)?.takeIf { it in StandardLanguages.NAMES }
     }
 

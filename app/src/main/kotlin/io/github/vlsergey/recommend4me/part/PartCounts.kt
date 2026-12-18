@@ -53,14 +53,7 @@ class PartCounts(private val db: DSLContext, private val store: PartStore) {
                 COLUMNS.indices.map { k ->
                     if (some) classes[k] else null
                 }
-        val kept =
-            db.select(listOf(ITEM.TEXT_WORDS, ITEM.TEXT_CHARS) + COLUMNS)
-                .from(ITEM)
-                .where(ITEM.INTERNAL_ID.eq(itemId))
-                .fetchOne()
-                ?.intoList()
-        // Written, and the item's date with them, only as they change: what the index of the list holds of it
-        if (kept == null || kept == counts) return
+        // Called for a changed text or a changed set of chapters. Two texts can have identical counts.
         val now = Instant.now()
         var update =
             db.update(ITEM)

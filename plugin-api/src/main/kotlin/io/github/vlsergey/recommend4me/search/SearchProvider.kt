@@ -11,7 +11,18 @@ import java.time.Instant
  * [language]: the language its description is written in (ISO 639-1) — what a text of it too short to tell its own is
  * stemmed as; null when it is not known.
  */
-class SearchDocument(val key: ItemKey, val fields: List<SearchField>, val language: String?)
+class SearchDocument(
+    val key: ItemKey,
+    val fields: List<SearchField>,
+    val language: String?,
+    val section: SearchSection = SearchSection.SITE,
+)
+
+/** An update replaces only this section of the item. Removing the item removes both. */
+enum class SearchSection {
+    SITE,
+    CHAPTERS,
+}
 
 /**
  * A field of a document. [list]: several short values (tags), shown joined by commas; otherwise one or more texts.
@@ -37,11 +48,7 @@ class SearchField(
      * is of these alone, not searched.
      */
     val counted: Boolean = false,
-    /**
-     * The language its text is written in (ISO 639-1), as the site, the user or the model says it — the model's when
-     * more likely than not, or an agent's — the application telling it of the whole of the work's texts —; null when
-     * none says: read as the document's [SearchDocument.language].
-     */
+    /** The language used to stem this text, or null to use the document language. */
     val language: String? = null,
     /**
      * Whether its text came with the document: a chapter of a document of a card is named alone — a work's chapters are
@@ -49,6 +56,10 @@ class SearchField(
      */
     val read: Boolean = true,
 ) {
+    companion object {
+        const val CHAPTERS = "parts"
+    }
+
     /** The field's values as one text: what its passages' characters count in. */
     val text: String
         get() = values.joinToString(if (list) ", " else "\n\n")
@@ -196,6 +207,9 @@ interface SearchProvider : NameCounting {
      * between the runs: the application makes it anew ([rebuild]).
      */
     fun madeAt(contentType: String): Instant?
+
+    /** The language used to stem an item's chapters, for quoting names without running a detector on a request. */
+    fun chapterLanguage(contentType: String, key: ItemKey): String?
 
     /**
      * The [documents] of the items whose data changed since they were written brought into the index, every one written

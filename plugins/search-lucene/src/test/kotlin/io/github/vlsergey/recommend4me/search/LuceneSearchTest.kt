@@ -37,6 +37,43 @@ class LuceneSearchTest {
         }
 
     @Test
+    fun `the two documents match as one item and only the changed section is replaced`() {
+        val key = documents.first().key
+        fun chapters(text: String?) =
+            SearchDocument(
+                key,
+                listOfNotNull(
+                    text?.let { SearchField("part:1", "1", 0.5f, listOf(it), group = "parts", counted = true) }
+                ),
+                "en",
+                SearchSection.CHAPTERS,
+            )
+        LuceneSearch(Files.createTempDirectory("sections")).use { search ->
+            fun found(line: String) = search.search("books", line, "en", context).keys
+            fun write(doc: SearchDocument) = search.update("books", listOf(doc), emptyList(), Threads)
+            search.rebuild("books", sequenceOf(documents.first()))
+            write(chapters("Memories of the lighthouse"))
+            assertEquals("en", search.chapterLanguage("books", key))
+            assertEquals(listOf(key), found("detective lighthouse"))
+            assertTrue(found("memories absent").isEmpty())
+            write(doc(1, "Harbour", "Somebody", "A beach"))
+            assertEquals(listOf(key), found("harbour lighthouse"))
+            assertTrue(found("detective").isEmpty())
+            write(chapters(null))
+            assertTrue(found("lighthouse").isEmpty())
+            assertEquals(listOf(key), found("harbour"))
+            val name = SearchField("annotation", "Text", 0.6f, listOf("Alice"), counted = true)
+            write(SearchDocument(key, listOf(name), "en"))
+            write(chapters("Alice finds emeralds"))
+            val counts = search.mentions("books", listOf(key), mapOf("a" to listOf("Alice")))
+            assertEquals(2, counts[key]?.get("a"))
+            search.remove("books", listOf(key))
+            assertTrue(found("emeralds").isEmpty())
+            assertTrue(found("alice").isEmpty())
+        }
+    }
+
+    @Test
     fun `words in any form, names typed in part, Russian endings`() {
         LuceneSearch(Files.createTempDirectory("search")).use { search ->
             search.rebuild("books", documents.asSequence())

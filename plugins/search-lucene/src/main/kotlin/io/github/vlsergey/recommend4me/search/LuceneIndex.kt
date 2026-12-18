@@ -26,8 +26,8 @@ import org.apache.lucene.search.TermQuery
 import org.apache.lucene.store.FSDirectory
 
 /**
- * The index of one content type on disk: of every item a document of its fields — a field per [SearchField], searched
- * by words — under the item's [ID]. What is searched by meaning is not here: the application's, its windows' full-text
+ * The index of one content type on disk, with separate site and chapter documents under one ID. Fields are searched by
+ * words — under the item's [ID]. What is searched by meaning is not here: the application's, its windows' full-text
  * vectors read whole ([SearchContext.nearest]); the vectors of millions of windows in a graph of the index were minutes
  * of random reads a search on the disk of the data (2026-11-25).
  *
@@ -80,7 +80,7 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
         var built = false
         try {
             documents.forEach {
-                next.updateDocuments(idTerm(it.key), documents(it, System.currentTimeMillis()))
+                write(next, it, System.currentTimeMillis())
                 count++
             }
             commit(next, whole = true)
@@ -117,7 +117,7 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
             val writers = listOfNotNull(writer, building)
             writing.sideBySide(
                 documents.map { doc ->
-                    { writers.forEach { w -> w.updateDocuments(idTerm(doc.key), documents(doc, now)) } }
+                    { writers.forEach { w -> write(w, doc, now) } }
                 }
             )
             taken(writers, removed, documents.isNotEmpty())
@@ -154,6 +154,8 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
     /** The text fields of the index with their weights. */
     fun fields(searcher: IndexSearcher): Fields {
         val names = FieldInfos.getMergedFieldInfos(searcher.indexReader).map { it.name }
+        // A paused queue may not yet have replaced an old mixed index. Never query its corrected fields.
+        if (SearchSection.SITE.name !in names && SearchSection.CHAPTERS.name !in names) return Fields(emptyList())
         return Fields(names.mapNotNull(::textField).sortedByDescending { it.weight })
     }
 
@@ -163,7 +165,7 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
     }
 
     /** How many items the index has. */
-    fun items(searcher: IndexSearcher): Int = searcher.count(TermQuery(Term(KIND, ITEM)))
+    fun items(searcher: IndexSearcher): Int = searcher.count(TermQuery(Term(KIND, SearchSection.SITE.name)))
 
     /**
      * A text field of the index: its name there, its key in the documents, its weight, whether it names the item,
@@ -185,9 +187,7 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
     companion object {
         const val ID = "id"
 
-        /** What a document is: an item's fields ([ITEM]), the one kind there is. */
-        private const val KIND = "kind"
-        private const val ITEM = "item"
+        const val KIND = "kind"
 
         /** The languages an item's texts were stemmed as, by a comma. */
         const val LANGUAGES = "languages"
@@ -200,9 +200,10 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
          * index of another is made anew. 2: every text stemmed as its language, the paragraphs of the work's own words
          * marked, the fingerprints kept; 3: the fingerprints the application's, of what a document is made of; 4: no
          * passage and no vector, the search by meaning the application's; 5: every text of a work stemmed as its work's
-         * language, told by the application of the whole of its texts, no text's own told apart.
+         * language, told by the application of the whole of its texts, no text's own told apart. 6: separate site and
+         * chapter documents, with only words from the site.
          */
-        const val FORMAT = 5
+        const val FORMAT = 6
         private const val FORMAT_KEY = "format"
 
         private const val WHOLE_KEY = "whole"
@@ -218,16 +219,13 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
             val before = w.liveCommitData?.associate { it.key to it.value }.orEmpty()
             val made = whole?.toString() ?: before[WHOLE_KEY] ?: false.toString()
             val at = if (whole == true) System.currentTimeMillis().toString() else before[MADE_KEY]
+            // Removal may run before the first rebuild. It cannot upgrade an old index.
+            val format = if (whole == true) FORMAT.toString() else before[FORMAT_KEY] ?: FORMAT.toString()
             w.setLiveCommitData(
-                (mapOf(FORMAT_KEY to FORMAT.toString(), WHOLE_KEY to made) + listOfNotNull(at?.let { MADE_KEY to it }))
-                    .entries
+                (mapOf(FORMAT_KEY to format, WHOLE_KEY to made) + listOfNotNull(at?.let { MADE_KEY to it })).entries
             )
             w.commit()
         }
-
-        /** What an item's document is: the term of the documents of items, and their query. */
-        val ITEM_TERM = Term(KIND, ITEM)
-        private val ITEMS = TermQuery(ITEM_TERM)
 
         /** The languages the own words of [doc] are stemmed as ([TextLanguages]), in order. */
         fun languagesOf(doc: SearchDocument): List<String> =
@@ -296,8 +294,14 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
             )
         }
 
-        /** The documents of an item: of its fields, [written] when. */
-        private fun documents(doc: SearchDocument, written: Long): List<Document> {
+        /** Replace one section atomically. The shared ID is reserved for lookups and whole-item removal. */
+        private fun write(writer: IndexWriter, doc: SearchDocument, written: Long) {
+            val key = Term(doc.section.name, doc.key.toString())
+            if (doc.section == SearchSection.CHAPTERS && doc.fields.isEmpty()) writer.deleteDocuments(key)
+            else writer.updateDocument(key, document(doc, written))
+        }
+
+        private fun document(doc: SearchDocument, written: Long): Document {
             val id = doc.key.toString()
             // Every value stemmed as its language: a stream of its own each, of an analyzer that reuses none
             val stemmers = HashMap<String, Analyzer>()
@@ -305,7 +309,8 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
             val fields =
                 Document().apply {
                     add(StringField(ID, id, Field.Store.YES))
-                    add(StringField(KIND, ITEM, Field.Store.NO))
+                    add(StringField(doc.section.name, id, Field.Store.NO))
+                    add(StringField(KIND, doc.section.name, Field.Store.YES))
                     doc.fields.forEach { field ->
                         val name = fieldName(field)
                         field.values
@@ -325,7 +330,7 @@ class LuceneIndex(private val dir: Path) : AutoCloseable {
                     add(StoredField(LANGUAGES, used.joinToString(",")))
                     add(StoredField(WRITTEN, written))
                 }
-            return listOf(fields)
+            return fields
         }
     }
 }

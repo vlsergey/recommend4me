@@ -3,6 +3,43 @@ Feature: The search of the works by their words and their meaning
   The works found for a line are read against the line by the reranker, when the user has one: what it says of a
   work is a feature of the order, the page shown anew as it reads them.
 
+  Scenario: The words of the site alone are searchable even after answers and a restart
+    Given the site "penneda" has the works:
+      | work | title    | authors           |
+      | sic1 | Daybreak | sic-ann:Amarantha |
+    When the user answers on the works of "penneda":
+      | work | field      | value        | answer |
+      | sic1 | characters | Zorathiel    | yes    |
+    Then the search of "penned" by "Zorathiel" finds the work "sic1" of "penneda": not by its words
+    And the search of "penned" by "Amarantha" finds the work "sic1" of "penneda": by its words
+    When the application starts again
+    Then the search of "penned" by "Zorathiel" finds the work "sic1" of "penneda": not by its words
+
+  Scenario: A site field and a chapter remain searchable when the other changes
+    Given the site "penneda" has the works:
+      | work | title      | authors          |
+      | sic2 | Lighthouse | sic-bob:Bertrand |
+    And the work "sic2" of "penneda" has the chapters:
+      """
+      A sailor counts the emeralds.
+      """
+    Then the search of "penned" by "lighthouse" finds the work "sic2" of "penneda": by its words
+    And the search of "penned" by "emeralds" finds the work "sic2" of "penneda": by its words
+    When the site "penneda" has the works:
+      | work | title   | authors          |
+      | sic2 | Harbour | sic-bob:Bertrand |
+    Then the search of "penned" by "harbour" finds the work "sic2" of "penneda": by its words
+    And the search of "penned" by "emeralds" finds the work "sic2" of "penneda": by its words
+    And the search of "penned" by "lighthouse" finds the work "sic2" of "penneda": not by its words
+    # Same lengths, word counts and character classes
+    When the work "sic2" of "penneda" has the chapters:
+      """
+      A sailor counts the diamonds.
+      """
+    Then the search of "penned" by "harbour" finds the work "sic2" of "penneda": by its words
+    And the search of "penned" by "diamonds" finds the work "sic2" of "penneda": by its words
+    And the search of "penned" by "emeralds" finds the work "sic2" of "penneda": not by its words
+
   Scenario: The works found are read against the line by the reranker
     Given the site "penneda" has the works:
       | work | title                  | authors      |

@@ -2,33 +2,35 @@ package io.github.vlsergey.recommend4me.search
 
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.source.FacetDef
+import io.github.vlsergey.recommend4me.language.TextLanguage
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.SourceStore
-import io.github.vlsergey.recommend4me.source.StoredItem
 import io.github.vlsergey.recommend4me.source.TypeStore
-import io.github.vlsergey.recommend4me.suggestion.FacetSuggestions
-import io.github.vlsergey.recommend4me.suggestion.ModelValues
-import io.github.vlsergey.recommend4me.suggestion.WorkChances
-import io.github.vlsergey.recommend4me.tag.TagHierarchy
 import io.github.vlsergey.recommend4me.text.TextForm
-import io.github.vlsergey.recommend4me.value.ValueKey
-import io.github.vlsergey.recommend4me.worklist.ListIndexes
-import io.github.vlsergey.recommend4me.worklist.ListModelValues
 import org.springframework.stereotype.Component
 
-/**
- * THE DOCUMENTS OF THE WORKS the search plugin indexes and reads: their corrected titles, facets and texts, their
- * chapters: what they are found by by their words.
- */
+/** The words published by a site. Indexing, snippets, quotes and reranking all read the same fields. */
 @Component
-class SearchDocuments(private val suggestions: FacetSuggestions, private val lists: ListIndexes) {
+class SearchDocuments {
+    /** Only the section being replaced. An empty set of chapters drops any previous chapter text. */
+    fun indexed(s: SourceStore, ids: List<Long>, section: SearchSection): List<SearchDocument> =
+        when (section) {
+            SearchSection.SITE -> site(s, ids)
+            SearchSection.CHAPTERS -> {
+                val parts = s.parts.contentsOf(ids, TextForm.NORMALIZED)
+                ids.map { id ->
+                    val texts = parts[id].orEmpty()
+                    // A stemmer for the chapters alone, independent of answers, site metadata and the list.
+                    val language = TextLanguage.of(texts.asSequence().map { it.third }, allowShort = true)
+                    val fields = texts.mapIndexed { n, (partId, title, text) ->
+                        chapter(s.schema, partId, title, n, text, language)
+                    }
+                    SearchDocument(ItemKey(s.id, id), fields, language, section)
+                }
+            }
+        }
 
-    /**
-     * The documents of the works [keys] of the [type] as a card of the search and the reranker read them: with the
-     * values the list keeps the model gave them ([ListModelValues]) — no model run, the language of a text the model
-     * says among them —; of the chapters those of [chapters] read, every other named alone.
-     */
+    /** A card reads only the chapters it shows. The others are named so a match can be fetched on demand. */
     fun shown(
         type: TypeStore,
         keys: Collection<ItemKey>,
@@ -39,251 +41,97 @@ class SearchDocuments(private val suggestions: FacetSuggestions, private val lis
             .flatMap { (source, list) ->
                 val s = type.source(source) ?: return@flatMap emptyList()
                 val ids = list.map { it.id }
-                val given = lists.of(type.id).searching { ListModelValues.of(it, s, ids) }
-                val read = ids.associateWith { chapters[ItemKey(source, it)].orEmpty() }
-                documents(s, ids, models = false, given = given, chapters = read).entries
+                val titles = s.parts.titlesOf(ids)
+                site(s, ids).map { doc ->
+                    val id = doc.key.id
+                    val named = titles[id].orEmpty()
+                    val wanted = chapters[doc.key].orEmpty()
+                    val texts = s.parts.textsOf(id, named.map { it.first }.filter { it in wanted }, TextForm.NORMALIZED)
+                    val fields = named.mapIndexed { n, (partId, title) ->
+                        chapter(s.schema, partId, title, n, texts[partId], null)
+                    }
+                    SearchDocument(doc.key, doc.fields + fields, doc.language)
+                }
             }
-            .associate { it.key to it.value }
+            .associateBy { it.key }
 
-    /**
-     * The documents of the items [ids] of a source, read in one batch per table: their fields — the chapters read among
-     * them; what is searched by meaning is not in them, the full-text vectors of the windows ([FullTextNearest]
-     * [io.github.vlsergey.recommend4me.fulltext.FullTextNearest]). Of [models], the values the models give them too, of
-     * their [chances], made now of them when not given; else the [given] values the list keeps the model gave them
-     * ([io.github.vlsergey.recommend4me.worklist.ListModelValues]), when the caller read them; else the site's and the
-     * user's alone: the documents of the index of the search, which no refit of the models touches (user, 2026-11-18).
-     * The source's tree of tags [hierarchies] read now when not given. Of [chapters], of every item the chapters whose
-     * texts are read, every other one named alone ([SearchField.read]) — a card shows one place of a work, and its
-     * chapters are megabytes; every chapter read when null.
-     *
-     * THE WORK'S OWN WORDS ([SearchField.counted]) — every text of it, every chapter, every value its site gives it —
-     * are all in it, those not searched of weight 0: a name written in them is the work naming it
-     * ([SearchProvider.mentions]). The values the user or the model gave it are a field of their own beside the site's,
-     * searched, never counted: the model would count its own guesses. And the language its description is written in
-     * ([descriptionLanguage]); of every text the language it is in as its values say ([SearchField.language]).
-     */
-    fun documents(
-        s: SourceStore,
-        ids: List<Long>,
-        chances: WorkChances? = null,
-        hierarchies: Map<String, TagHierarchy> = s.hierarchies(),
-        models: Boolean = true,
-        given: Map<Long, Map<String, List<ValueKey>>>? = null,
-        chapters: Map<Long, Set<String>>? = null,
-    ): Map<ItemKey, SearchDocument> {
-        val made = if (models && given == null) chances ?: suggestions.chances(s, ids) else null
-        val read = Read(s, ids, made, hierarchies, given)
-        return read.heads
-            .map { (id, head) ->
-                ItemKey(s.id, id) to read.documentOf(id, head, chapters?.let { it[id].orEmpty() })
-            }
-            .toMap()
+    /** All the words of one work, for exact quotes of names in its own texts. */
+    fun whole(s: SourceStore, id: Long, language: String?): SearchDocument? {
+        val ids = listOf(id)
+        val doc = site(s, ids).singleOrNull() ?: return null
+        val parts = s.parts.contentsOf(ids, TextForm.NORMALIZED)[id].orEmpty()
+        val chapters = parts.mapIndexed { n, (partId, title, text) ->
+            chapter(s.schema, partId, title, n, text, language)
+        }
+        return SearchDocument(doc.key, doc.fields + chapters, doc.language)
     }
 
-    /**
-     * What the documents of the items [ids] of [s] are made of, read in one batch per table. The chapters' texts read
-     * only for a document made ([documentOf]). The values the model gives them of their [chances], else the [given]
-     * ones; null of both — none: the site's and the user's alone.
-     */
-    private inner class Read(
-        private val s: SourceStore,
-        private val ids: List<Long>,
-        chances: WorkChances?,
-        hierarchies: Map<String, TagHierarchy>,
-        given: Map<Long, Map<String, List<ValueKey>>>?,
-    ) {
-        private val schema = s.schema
-        val heads: Map<Long, StoredItem> = s.items.heads(ids)
-        private val site = s.items.facetsOf(ids)
-        private val siteKeys = site.mapValues { (_, values) -> s.kinds.keysOf(values) }
-        private val facets =
-            when {
-                chances != null -> siteKeys.mapValues { (id, values) -> ModelValues.of(schema, values, chances[id]) }
-                given != null -> ids.associateWith { id -> withGiven(siteKeys[id].orEmpty(), given[id].orEmpty()) }
-                else -> siteKeys
+    /** Resolve the site's keys exclusively in the site's own vocabulary. */
+    private fun site(s: SourceStore, ids: List<Long>): List<SearchDocument> {
+        val facets = s.items.facetsOf(ids)
+        val texts = s.items.textsOf(ids, null, TextForm.NORMALIZED)
+        val wanted =
+            s.source.schema.facets.associate { def ->
+                def.key to facets.values.flatMapTo(LinkedHashSet()) { it[def.key].orEmpty() }
             }
-
-        private val facetCorrections = s.corrections.facetsOf(ids)
-        // The texts of a document are cut into words by the index: in their normalized form, as the chapters
-        private val texts = s.items.textsOf(ids, null, TextForm.NORMALIZED)
-
-        /**
-         * The values of every item as the user says, the user's own among them: what is indexed — and named — written
-         * out, as a document holds them.
-         */
-        private val corrected = ids.associateWith { id ->
-            TagHierarchy.corrected(facets[id].orEmpty(), facetCorrections[id].orEmpty(), hierarchies, s.singleFacets)
-                .mapValues { (_, values) -> values.map { it.text } }
-        }
-        /**
-         * The names of the values of the items, the source's read in one pass over its dictionary; and the names the
-         * user gave them, read by the values — a value the user named on one work is named so on every work.
-         */
-        private val names: Map<String, Map<String, String>> = run {
-            val wanted =
-                schema.facets.associate { def ->
-                    def.key to
-                        ids.flatMapTo(LinkedHashSet()) {
-                            corrected[it]?.get(def.key).orEmpty() + site[it]?.get(def.key).orEmpty()
-                        }
-                }
-            s.names(wanted).mapValues { (facet, named) ->
-                val keys = s.kinds.of(facet).readAll(wanted[facet].orEmpty())
-                if (keys.isEmpty()) named
-                else
-                    named +
-                        s.corrections.onValues.facetsWith(facet, keys, named = true).associate {
-                            it.key.text to it.name!!
-                        }
+        val names = s.items.facetNames(wanted.filterValues { it.isNotEmpty() })
+        return s.items.heads(ids).map { (id, head) ->
+            val own = facets[id].orEmpty()
+            val language = descriptionLanguage(s.schema, own)
+            val fields = ArrayList<SearchField>()
+            fields += SearchField(TITLE, TITLE, 1.0f, listOf(head.title), naming = true)
+            s.source.schema.facets.forEach { def ->
+                val keys = own[def.key].orEmpty().distinct()
+                if (keys.isNotEmpty())
+                    fields +=
+                        SearchField(
+                            FACET + def.key,
+                            def.key,
+                            def.searchWeight,
+                            keys.map { names[def.key]?.get(it) ?: it },
+                            list = true,
+                            naming = def.names,
+                            counted = true,
+                        )
             }
-        }
-        /** Every chapter of every item with its text: of a document of the index. */
-        private val parts by lazy { s.parts.contentsOf(ids, TextForm.NORMALIZED) }
-
-        /** Every chapter of every item, no text read: of a document of a card. */
-        private val titles by lazy { s.parts.titlesOf(ids) }
-
-        /** A word in a chapter says the least of what the work is about: its weight the least of the texts'. */
-        private val partWeight = schema.texts.minOfOrNull { it.searchWeight } ?: 0f
-
-        /**
-         * The fields of the item [id] of the [head] but its chapters — its title, its facets, its texts — and the
-         * language its description is written in.
-         */
-        private fun ownFields(id: Long, head: StoredItem): Pair<List<SearchField>, String?> {
-            val itemFacets = corrected[id].orEmpty()
-            val itemTexts = texts[id].orEmpty()
-            val docFields = ArrayList<SearchField>()
-            // The fields' names are what the reranker reads them as, plain words; where a match is the
-            // interface is told by the field's key ([Search.places])
-            docFields += SearchField(TITLE, TITLE, 1.0f, listOf(head.title), naming = true)
-            schema.facets.forEach { def -> docFields += facetFields(id, def, itemFacets[def.key].orEmpty()) }
-            val language = descriptionLanguage(schema, itemFacets)
-            schema.texts.forEach { def ->
-                itemTexts[def.key]?.let {
-                    docFields +=
+            s.schema.texts.forEach { def ->
+                texts[id]?.get(def.key)?.let {
+                    fields +=
                         SearchField(def.key, def.key, def.searchWeight, listOf(it), counted = true, language = language)
                 }
             }
-            return docFields to language
+            SearchDocument(ItemKey(s.id, id), fields, language)
         }
-
-        /** The language the chapters of the item [id] are written in: the work's one, as its values say; else none. */
-        private fun textLanguage(id: Long): String? =
-            schema
-                .facet(StandardLanguages.KEY)
-                ?.takeIf { it.single }
-                ?.let { corrected[id]?.get(it.key)?.singleOrNull() }
-
-        /**
-         * The document of the item [id] of the [head]: of its chapters the texts of [read] alone, the others named; of
-         * null, every chapter's text.
-         */
-        fun documentOf(id: Long, head: StoredItem, read: Set<String>?): SearchDocument {
-            val (own, language) = ownFields(id, head)
-            val docFields = ArrayList(own)
-            if (read == null) chapters(id, docFields) else named(id, read, docFields)
-            return SearchDocument(ItemKey(s.id, id), docFields, language)
-        }
-
-        /**
-         * The fields of the facet [def] of the item [id] of the values [keys]: the site's own, as the user left them;
-         * the rest the user's and the model's.
-         */
-        private fun facetFields(id: Long, def: FacetDef, keys: List<String>): List<SearchField> {
-            val removed =
-                facetCorrections[id].orEmpty().filter { it.facet == def.key && !it.added }.map { it.key.text }.toSet()
-            val own = site[id]?.get(def.key).orEmpty().filter { it !in removed }.distinct()
-            val given = keys.filter { it !in own }
-            fun named(list: List<String>) = list.map { names[def.key]?.get(it) ?: it }
-            return listOfNotNull(
-                if (own.isEmpty()) null
-                else
-                    SearchField(
-                        FACET + def.key,
-                        def.key,
-                        def.searchWeight,
-                        named(own),
-                        list = true,
-                        naming = def.names,
-                        counted = true,
-                    ),
-                if (given.isNotEmpty() && def.searchWeight > 0)
-                    SearchField(
-                        FACET + def.key,
-                        def.key,
-                        def.searchWeight,
-                        named(given),
-                        list = true,
-                        naming = def.names,
-                        group = FACET + def.key + GIVEN,
-                    )
-                else null,
-            )
-        }
-
-        /** The chapters read of the item [id]: searched by their words. */
-        private fun chapters(id: Long, docFields: MutableList<SearchField>) {
-            val language = textLanguage(id)
-            parts[id].orEmpty().forEachIndexed { n, (partId, title, content) ->
-                docFields += chapter(partId, title, n, listOf(content), language)
-            }
-        }
-
-        /** The chapters of the item [id], the texts of [read] alone read: of a card, one place of the work shown. */
-        private fun named(id: Long, read: Set<String>, docFields: MutableList<SearchField>) {
-            val language = textLanguage(id)
-            val listed = titles[id].orEmpty()
-            val texts = s.parts.textsOf(id, listed.map { it.first }.filter { it in read }, TextForm.NORMALIZED)
-            listed.forEachIndexed { n, (partId, title) ->
-                docFields += chapter(partId, title, n, listOfNotNull(texts[partId]), language, partId in texts)
-            }
-        }
-
-        /** The field of the [n]th chapter [partId] of its [title] and its text's [values], none when not [read]. */
-        private fun chapter(
-            partId: String,
-            title: String?,
-            n: Int,
-            values: List<String>,
-            language: String?,
-            read: Boolean = true,
-        ) =
-            SearchField(
-                PART + partId,
-                title?.takeIf { it.isNotBlank() } ?: "part ${n + 1}",
-                partWeight,
-                values,
-                group = PARTS,
-                counted = true,
-                language = language,
-                read = read,
-            )
     }
 
+    private fun chapter(
+        schema: SourceSchema,
+        partId: String,
+        title: String?,
+        n: Int,
+        text: String?,
+        language: String?,
+    ) =
+        SearchField(
+            PART + partId,
+            title?.takeIf { it.isNotBlank() } ?: "part ${n + 1}",
+            schema.texts.minOfOrNull { it.searchWeight } ?: 0f,
+            listOfNotNull(text),
+            group = SearchField.CHAPTERS,
+            counted = true,
+            language = language,
+            read = text != null,
+        )
+
     companion object {
-        /** The values of a work of its [site] and the model's [given], facet by facet. */
-        private fun withGiven(
-            site: Map<String, List<ValueKey>>,
-            given: Map<String, List<ValueKey>>,
-        ): Map<String, List<ValueKey>> =
-            (site.keys + given.keys).associateWith { f -> (site[f].orEmpty() + given[f].orEmpty()).distinct() }
-
-        /** The items read and indexed at once: memory, not meaning. */
-        private const val CHUNK = 500
-
         /** The field of the title. */
         const val TITLE = "title"
 
         /** The fields of the facets: "facet.<facet key>". */
         const val FACET = "facet."
 
-        /** The fields of the chapters: "part:<part id>", searched as one field of the index, [PARTS]. */
+        /** The fields of the chapters: "part:<part id>", searched as one field of the index, [SearchField.CHAPTERS]. */
         const val PART = "part:"
-        private const val PARTS = "parts"
-
-        /** The field of the values of a facet the user and the model gave a work, beside the site's own. */
-        private const val GIVEN = "+given"
 
         /**
          * The language a work's description is written in: its own facet of it ([StandardLanguages.DESCRIPTION]); else,

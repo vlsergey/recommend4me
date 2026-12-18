@@ -237,7 +237,9 @@ class Search(
         places: (SearchProvider, SearchDocument) -> List<NamePlace>,
     ): List<Quote> {
         val provider = plugins.search
-        val doc = provider?.let { documents.documents(s, listOf(itemId))[ItemKey(s.id, itemId)] }
+        val doc = provider?.let {
+            documents.whole(s, itemId, it.chapterLanguage(s.type, ItemKey(s.id, itemId)))
+        }
         if (provider == null || doc == null) return emptyList()
         val found = places(provider, doc)
         val chapters =

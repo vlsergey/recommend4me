@@ -34,6 +34,12 @@ class LuceneSearch private constructor(private val indexes: LuceneIndexes) :
 
     override fun madeAt(contentType: String): Instant? = indexes.of(contentType).madeAt()
 
+    override fun chapterLanguage(contentType: String, key: ItemKey): String? =
+        indexes.of(contentType).search { searcher ->
+            val id = key.toString()
+            IndexKept.languages(searcher, listOf(id))[id]?.get(SearchSection.CHAPTERS.name)
+        }
+
     override fun update(
         contentType: String,
         documents: List<SearchDocument>,

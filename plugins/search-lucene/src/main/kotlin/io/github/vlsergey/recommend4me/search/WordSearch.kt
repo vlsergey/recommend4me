@@ -41,21 +41,50 @@ internal object WordSearch {
         if (fields.text.isEmpty()) return emptyMap()
         val out = HashMap<ItemKey, HashMap<String, Double>>()
         val stored = searcher.storedFields()
-        queries(fields, line, terms, language).forEach { (part, q) ->
-            searcher.search(q, searcher.indexReader.maxDoc().coerceAtLeast(1)).scoreDocs.forEach { hit ->
+        val separate = terms.mapNotNull { termQuery(fields, it, language) }
+        val apart = HashMap<ItemKey, TermScores>()
+        val limit = searcher.indexReader.maxDoc().coerceAtLeast(1)
+        val minimum = required(separate.size)
+        // Lucene returns the best fields first. A second hit of the same word in the other section
+        // cannot supply a missing word, nor improve that word's score.
+        separate.forEachIndexed { n, q ->
+            val left = separate.size - n
+            searcher.search(q, limit).scoreDocs.forEach { hit ->
                 val key = ItemKey.parse(stored.document(hit.doc).get(LuceneIndex.ID))
-                out.getOrPut(key) { HashMap() }[part] = hit.score.toDouble()
+                val scores = apart[key] ?: if (left >= minimum) TermScores().also { apart[key] = it } else null
+                scores?.found(n, hit.score)
+            }
+        }
+        apart.forEach { (key, scores) ->
+            if (scores.count >= minimum) {
+                val weight = if (separate.size > 1) APART else 1f
+                out[key] = hashMapOf(APART_PART to scores.sum * weight / separate.size)
+            }
+        }
+        queries(fields, line, terms, language).forEach { (part, q) ->
+            searcher.search(q, limit).scoreDocs.forEach { hit ->
+                val key = ItemKey.parse(stored.document(hit.doc).get(LuceneIndex.ID))
+                out.getOrPut(key) { HashMap() }.putIfAbsent(part, hit.score.toDouble())
             }
         }
         return out
     }
 
-    /**
-     * The queries of [byWords], each a part of what an item is found by — its score of one, a feature of it
-     * ([io.github.vlsergey.recommend4me.search.SearchResult.features]): the terms apart ([APART_PART]), the words
-     * together ([TOGETHER_PART]), the whole line in a naming field ([NAME_PART]). Their sum is the item's score by
-     * words.
-     */
+    private class TermScores {
+        private var last = -1
+        var count = 0
+        var sum = 0.0
+
+        fun found(term: Int, score: Float) {
+            if (term != last) {
+                last = term
+                count++
+                sum += score
+            }
+        }
+    }
+
+    /** A phrase, unlike separate terms, must occur within one field of one section. */
     private fun queries(
         fields: LuceneIndex.Fields,
         line: String,
@@ -63,12 +92,6 @@ internal object WordSearch {
         language: String,
     ): Map<String, Query> {
         val out = LinkedHashMap<String, Query>()
-        val termQueries = terms.mapNotNull { termQuery(fields, it, language) }
-        if (termQueries.isNotEmpty()) {
-            val byWords = BooleanQuery.Builder().setMinimumNumberShouldMatch(required(termQueries.size))
-            termQueries.forEach { byWords.add(BoostQuery(it, 1f / termQueries.size), BooleanClause.Occur.SHOULD) }
-            out[APART_PART] = BoostQuery(byWords.build(), if (termQueries.size > 1) APART else 1f)
-        }
         val all = terms.flatMap { LuceneIndex.tokens(it, language) }.distinct()
         if (all.size > 1) {
             val together =
