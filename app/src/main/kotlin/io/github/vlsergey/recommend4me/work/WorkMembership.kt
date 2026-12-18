@@ -190,9 +190,12 @@ class WorkMembership(
                 if (mark != null) putInterest(tx, id, mark.level!!, mark.markedAt!!)
                 giveWord(tx, old, id, newestOnly = false)
                 WorkChanges.changed(tx, listOf(old, id), WorkDatum.WORK_ITEMS, now)
+                old to id
+            }
+            .let { (old, id) ->
+                events?.publishEvent(WorkItemTakeOutEvent(key, id, old))
                 id
             }
-            .also { events?.publishEvent(WorkItemTakeOutEvent(key, it)) }
 
     /**
      * The item gone from the library: its work with it, of no other item, with all the user said; else what was given

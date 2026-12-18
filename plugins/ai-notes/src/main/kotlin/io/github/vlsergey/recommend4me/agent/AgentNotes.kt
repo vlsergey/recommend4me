@@ -31,6 +31,8 @@ class AgentNotes(db: DSLContext, private val tags: PluginTags) : UniversesHeld {
     fun workMerged(event: WorkMergeEvent) {
         statements.workMerged(event.from, event.into)
         digests.workMerged(event.from, event.into)
+        decisions.copyFields(event.from, event.into)
+        decisions.forgetFields(event.from)
     }
 
     /** An item taken out of its work: the notes of the item go with it. */
@@ -38,6 +40,7 @@ class AgentNotes(db: DSLContext, private val tags: PluginTags) : UniversesHeld {
     fun itemTakenOut(event: WorkItemTakeOutEvent) {
         statements.itemTakenOut(event.item, event.to)
         digests.itemTakenOut(event.item, event.to)
+        decisions.copyFields(event.from, event.to)
     }
 
     /** An item gone from the library: its notes go with it; of its work every one when it was the work's last item. */
@@ -45,6 +48,7 @@ class AgentNotes(db: DSLContext, private val tags: PluginTags) : UniversesHeld {
     fun itemRemoved(event: WorkItemRemoveEvent) {
         statements.forgotten(event.item, event.work, event.workGone)
         digests.forgotten(event.item, event.work, event.workGone)
+        if (event.workGone) decisions.forgetFields(event.work)
     }
 
     /**

@@ -1,6 +1,10 @@
 package io.github.vlsergey.recommend4me.work
 
 import io.github.vlsergey.recommend4me.item.ItemKey
+import java.time.Instant
+
+/** The current mark that a field is complete. A null [saidBy] means the owner marked it. */
+class FieldCompletion(val work: Long, val at: Instant, val saidBy: String?)
 
 /**
  * A field of the works of a source a plugin names: its key, and whether its values are tags of the dictionary ([tags]),
@@ -26,6 +30,9 @@ data class CharacterPair(val a: Long, val b: Long)
 interface PluginWorks {
     /** The normalized work of the item [item]; refused of no such source or item. */
     fun workOf(item: ItemKey): Long
+
+    /** Exactly the mark held by the normalized work, or null if the field is open. */
+    fun completion(item: ItemKey, field: String): FieldCompletion?
 
     /** The field [field] of the works of the [source]; refused of no such field. */
     fun field(source: String, field: String): WorkField

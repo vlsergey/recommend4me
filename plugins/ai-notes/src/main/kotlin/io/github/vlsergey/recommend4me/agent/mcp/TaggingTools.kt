@@ -74,7 +74,7 @@ class TaggingTools(read: ReadingTools, write: MatchingTools) {
                 ),
                 Tool(
                     "complete_field",
-                    "Mark a fully read field as complete. Keeps the owner's mark.",
+                    "Complete a fully read field. Returns decisionId only for this agent's mark.",
                     obj(
                         "source item agent facet readAll",
                         *item,

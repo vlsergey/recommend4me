@@ -323,7 +323,7 @@ paths:
     get:
       tags: [agentDecisions]
       operationId: listWorkDecisions
-      summary: The decisions made of the work's statements, the newest first
+      summary: The decisions on the work's statements and completed fields, newest first
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
@@ -632,6 +632,9 @@ paths:
       tags: [agentDecisions]
       operationId: addAgentDecisions
       summary: Decisions made, many at once
+      description: |
+        For fieldComplete supply subject.source, subject.item and subject.facet and decision.complete=true.
+        The named agent must hold the current completion mark. Replaying it returns the original decision.
       requestBody:
         required: true
         content:
@@ -1159,7 +1162,7 @@ components:
     AgentDecisionKind:
       type: string
       description: What an agent decided, a key the interface words
-      enum: [tagGroup, tagUniverse, tagMade, tagsMerged, tagSplit, tagPlaced, tagRenamed, statementMatched, proposalDecided]
+      enum: [tagGroup, tagUniverse, tagMade, tagsMerged, tagSplit, tagPlaced, tagRenamed, statementMatched, proposalDecided, fieldComplete]
 
     AgentReview:
       type: string
@@ -1170,6 +1173,16 @@ components:
       type: object
       description: The keys decided of
       properties:
+        source:
+          type: string
+          description: Source of the edition used to record a field completion
+        item:
+          type: integer
+          format: int64
+          description: Internal item number in that source
+        facet:
+          type: string
+          description: Field marked complete
         tags:
           type: array
           items:

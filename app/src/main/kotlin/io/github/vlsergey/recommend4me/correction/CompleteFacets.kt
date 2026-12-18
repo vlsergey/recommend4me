@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.database.SourceItems
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.SITE_WORK
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.WORK_FACET_COMPLETE
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.work.FieldCompletion
 import io.github.vlsergey.recommend4me.work.WorkRepository
 import java.time.Instant
 import org.jooq.Condition
@@ -16,6 +17,9 @@ import org.jooq.impl.DSL
  * section 2a): the owner's word makes the mark the owner's, an agent's never touches the owner's.
  */
 interface CompleteFacets {
+    /** The work, date and author of this particular mark, in one read. */
+    fun completion(itemId: Long, facet: String): FieldCompletion?
+
     /**
      * The word that the work's values of the facet are all named ([complete]), or its taking back, said by [saidBy] —
      * an AI agent by its name, none of the owner. The owner's sets the mark the owner's or takes back any; an agent's
@@ -48,6 +52,16 @@ internal class WorkCompleteFacets(
     private val source: String,
     private val works: WorkRepository,
 ) : CompleteFacets {
+
+    override fun completion(itemId: Long, facet: String): FieldCompletion? {
+        val c = WORK_FACET_COMPLETE
+        return db.select(c.WORK, c.COMPLETED_AT, c.SAID_BY)
+            .from(SITE_WORK)
+            .join(c)
+            .on(c.WORK.eq(SITE_WORK.NORMALIZED))
+            .where(SITE_WORK.SOURCE.eq(source), SITE_WORK.ITEM.eq(itemId), c.FACET.eq(facet))
+            .fetchOne { FieldCompletion(it.value1()!!, it.value2()!!, it.value3()) }
+    }
 
     override fun setComplete(itemId: Long, facet: String, complete: Boolean, now: Instant, saidBy: String?) {
         val c = WORK_FACET_COMPLETE

@@ -32,7 +32,10 @@ class WorksForPlugins(
     private val marking: CharacterMarking,
 ) : PluginWorks {
 
-    override fun workOf(item: ItemKey): Long = storeOf(item).works.of(item, Instant.now())
+    override fun workOf(item: ItemKey): Long = stores.storeOf(item).works.of(item, Instant.now())
+
+    override fun completion(item: ItemKey, field: String): FieldCompletion? =
+        stores.storeOf(item).corrections.completion(item.id, field)
 
     override fun field(source: String, field: String): WorkField {
         val store = stores.sourceStore(source)
@@ -60,7 +63,7 @@ class WorksForPlugins(
         named: Collection<String>,
         saidBy: String,
     ) {
-        val store = storeOf(item)
+        val store = stores.storeOf(item)
         val asked = field(item.source, field)
         refuseNormativeField(store, asked.key)
         val answers = AgentAnswers.Said(has.map(ValueKey::Word), hasNot.map(ValueKey::Word), named.map(ValueKey::Word))
@@ -70,7 +73,7 @@ class WorksForPlugins(
     }
 
     override fun answerTags(item: ItemKey, has: LongArray, hasNot: LongArray, named: LongArray, saidBy: String) {
-        val store = storeOf(item)
+        val store = stores.storeOf(item)
         val facet =
             store.tagFacets.firstOrNull()
                 ?: throw Refusal.NO_FIELD.refuse(HttpStatus.NOT_FOUND, "No tags of ${item.source}", "field" to "tags")
@@ -85,7 +88,7 @@ class WorksForPlugins(
         named: LongArray,
         saidBy: String,
     ) {
-        val store = storeOf(item)
+        val store = stores.storeOf(item)
         val facet = UniverseFacet.KEY
         if (store.kinds.of(facet) != ValueKind.UNIVERSE)
             throw Refusal.NO_FIELD.refuse(HttpStatus.NOT_FOUND, "No universes of ${item.source}", "field" to facet)
@@ -106,7 +109,7 @@ class WorksForPlugins(
         named: LongArray,
         saidBy: String,
     ) {
-        val store = storeOf(item)
+        val store = stores.storeOf(item)
         if (store.kinds.of(field) != ValueKind.CHARACTER)
             throw Refusal.NO_FIELD.refuse(
                 HttpStatus.NOT_FOUND,
@@ -129,7 +132,7 @@ class WorksForPlugins(
         named: Collection<CharacterPair>,
         saidBy: String,
     ) {
-        val store = storeOf(item)
+        val store = stores.storeOf(item)
         val facet = UniverseFacets.PAIRINGS
         if (store.kinds.of(facet) != ValueKind.PAIRING)
             throw Refusal.NO_FIELD.refuse(HttpStatus.NOT_FOUND, "No pairings of ${item.source}", "field" to facet)
@@ -156,19 +159,19 @@ class WorksForPlugins(
     }
 
     override fun mark(item: ItemKey, character: Long, tags: Collection<String>, saidBy: String): List<WorkMark> {
-        val store = storeOf(item)
+        val store = stores.storeOf(item)
         val marked = marking.markByAgent(store, item.id, character, tags, saidBy)
         // The tags the work has by the marks, and what the models read of it
         events.publishEvent(WorkFieldChangeEvent(store.type, item.source, listOf(item.id), marked.facet))
         return marked.marks.map { WorkMark(TagRepository.key(it.tag), it.saidBy) }
     }
+}
 
-    /** The store of the item [item]; refused of no such source or item. */
-    private fun storeOf(item: ItemKey): SourceStore {
-        val store = stores.sourceStore(item.source)
-        if (store.items.find(item.id) == null) Refusal.NO_SUCH_ITEM.notFound("No item ${item.id} of ${item.source}")
-        return store
-    }
+/** The store of the item [item]; refused of no such source or item. */
+private fun Stores.storeOf(item: ItemKey): SourceStore {
+    val store = sourceStore(item.source)
+    if (store.items.find(item.id) == null) Refusal.NO_SUCH_ITEM.notFound("No item ${item.id} of ${item.source}")
+    return store
 }
 
 /** The store of the [source]; refused of no such source. */

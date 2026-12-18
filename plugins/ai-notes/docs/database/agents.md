@@ -18,6 +18,7 @@ every start with the user's own data.
 | `universe_fact` | what an AI knows of a universe's canon — an event, a place, an era, a term by its canon name — in the canon's order, the address it rests on, the tag made of it |
 | `dictionary_note` | what an AI keeps in mind of a tag or of a universe — what it means, what it is of, how it is told apart — and where that was learnt: of one of them, by its number |
 | `agent_decision` | every decision an agent made by the rules of the dictionary: its kind, the keys decided of and what was decided (JSON), the rule and the version of the instruction, why, the reviewer's verdict, when a later one undid it |
+| `work_field_decision` | a field marked complete, linked to its decision even when no statements exist. The normalized work, field and date identify one mark. Both works retain the link after a split. |
 
 The diagram is made of the migrations by `PluginDatabaseTest` of the application: change it with them.
 
@@ -71,6 +72,12 @@ erDiagram
         VARCHAR reader
         TIMESTAMPTZ said_at
     }
+    work_field_decision {
+        BIGINT work PK
+        VARCHAR facet PK
+        TIMESTAMPTZ completed_at PK
+        BIGINT decision FK
+    }
     work_statement {
         BIGINT id PK
         BIGINT work
@@ -95,5 +102,6 @@ erDiagram
         BOOLEAN has
         VARCHAR why "null"
     }
+    agent_decision ||--o{ work_field_decision : "decision"
     work_statement ||--o{ work_statement_value : "statement"
 ```

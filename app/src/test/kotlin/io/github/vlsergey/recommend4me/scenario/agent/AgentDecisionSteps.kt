@@ -84,7 +84,35 @@ class AgentDecisionSteps(private val stores: Stores, json: JsonMapper, context: 
         ask.answer(HttpMethod.POST, DECISIONS, LISTED, listOf(made))
     }
 
-    /** The decisions of the work's statements, as its tab of the notes shows them: the newest first. */
+    private fun completion(work: String, source: String, field: String, why: String) =
+        NewAgentDecision(
+            AgentDecisionKind.FIELD_COMPLETE,
+            DecisionSubject(source = source, item = stores.workOf(source, work), facet = field),
+            mapOf("complete" to true),
+            "2a",
+            "1",
+            AgentNoteSteps.MATCHER,
+            why = why,
+        )
+
+    @When("the agent logs completion of {string} on {string} of {string} twice for {string}")
+    fun complete(field: String, work: String, source: String, why: String) {
+        val entry = completion(work, source, field, why)
+        fun sent() = ask.answer(HttpMethod.POST, DECISIONS, LISTED, listOf(entry)).single()
+        val kept = sent()
+        assertEquals(kept.id, sent().id)
+        assertEquals(entry.subject, kept.subject)
+        assertEquals(entry.decision, kept.decision)
+        assertEquals(kept.id, listed(null, null, "fieldComplete").single { it.why == why }.id)
+    }
+
+    @Then("the agent cannot log completion of {string} on {string} of {string}")
+    fun refused(field: String, work: String, source: String) {
+        val entry = completion(work, source, field, "Not the agent's mark")
+        ask.assertRefusedAs(HttpMethod.POST, DECISIONS, listOf(entry), BAD_REQUEST, "badRequest")
+    }
+
+    /** Decisions on statements and fields are shown together, newest first. */
     @Then("the decisions of the work {string} of {string} are:")
     fun ofWork(work: String, source: String, rows: DataTable) =
         check(ask.answer(HttpMethod.GET, "/items/$source/${stores.workOf(source, work)}/decisions", LISTED), rows)
@@ -125,6 +153,7 @@ class AgentDecisionSteps(private val stores: Stores, json: JsonMapper, context: 
     }
 
     private companion object {
+        const val BAD_REQUEST = 400
         const val AGENT = "an agent of the tests"
         const val REVIEWER = "a reviewer of the tests"
         const val PAGE = 1000

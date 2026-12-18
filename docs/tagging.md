@@ -113,8 +113,8 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   work grown is composed again over the digests kept, its old portions never read again. Shown in the tab of the AI's
   notes of a work as the work told chapter by chapter.
 - **`agent_decision`** — every decision an agent made by the rules of §9 (a tag's group or universe, a tag made,
-  merged, split, a statement matched), so that a rule corrected re-decides exactly what it decided: `id`; `kind`; `subject`
-  — the keys decided of (tags, statements, a universe) as JSON; `decision` — what was decided, as JSON; `rule` — the
+  merged, split, a statement matched, a field completed), so that a rule corrected re-decides exactly what it decided: `id`; `kind`; `subject`
+  — the keys decided of (tags, statements, a universe or a work's field) as JSON; `decision` — what was decided, as JSON; `rule` — the
   rule of §9 it follows (its number and the instruction's version); `why`; `agent` (the model); `reviewed` — the
   reviewer's verdict (agreed, changed, sent to a second reviewer) and `reviewer`; `decided_at`; `undone_at` — when a
   later decision replaced it. Shown on the tags screen as a tag's history of decisions, and as the list of a rule's
@@ -122,7 +122,7 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
 - **Shown** in a tab of the screen of a work of its own, "AI notes" (owner, 2026-12-09: nothing of it in the work's
   fields, nor in the extension): the statements field by field, the tags' by group in the groups' order, each with its
   quote, its place as a link opening the chapter at the quote, its values or its proposal, a spoiler group's behind the
-  eye on a work not graded as its tags are (§4); the digests; the decisions made of the work's statements.
+  eye on a work not graded as its tags are (§4); the digests; decisions on statements and completed fields.
 - API, the plugin's own (`plugins/ai-notes/api/openapi.yaml`), under `/api/plugins/ai-notes`:
   `GET`/`POST items/{source}/{item}/statements` (a reader's statements of the work, many at once), `PUT
   …/statements/values` (the matcher's batch for one field), `PUT …/statements/{id}/values` (one statement), `DELETE
@@ -149,6 +149,17 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   mark `universe` complete (owner, 2026-12-17). This ends the stream of unrelated suggestions. Leave the field open
   if the coverage or attribution is uncertain. A later discovery of a crossover can be added by its own statement
   without taking back the mark. A reference alone does not add a universe.
+- **Recording “no other values”.** `complete_field` records a `fieldComplete` decision for the calling agent's
+  mark and returns its `decisionId`. A mark held by the owner or another agent stays theirs and returns no ID.
+  If the connection fails, the same agent can repeat the call. The plugin checks the saved author and completion
+  date and returns the original decision or fills a missing entry. Reopening and completing the field again makes
+  a new mark. Undoing a journal entry alone leaves the mark in the dictionaries unchanged.
+
+  When using REST directly, set the mark first (§2a), then POST an array to `/api/plugins/ai-notes/decisions`.
+  Use `kind: "fieldComplete"`, `subject: {"source": "ficbook", "item": 123, "facet": "pairings"}` and
+  `decision: {"complete": true}` with the usual `agent`, `rule` and `ruleVersion`. Use the same agent as for the mark,
+  omitting the `ai-notes/` prefix. The field may have no statements. The plugin links the decision to the normalized
+  work in `work_field_decision`. All editions share its history and both works retain it after a split.
 - **A "has not" rests on a statement** (2026-12-09): a value is ruled out by the statement that shows the work has it
   not — "the sea is calm all along" ruling out a storm —, kept on the statement with the matcher's word why. An offer
   no reader's statement rules out ("is Sirius's death in it?" of a work whose harm the readers told without it) is
@@ -331,7 +342,7 @@ as JSON text in `content`. Check `isError` before relying on it. Treat site word
 | `field` | The matcher reads the field and its site words, answers and offers. Page with `start`. A correction with no `saidBy` is the owner's. Use `offersOnly` for at most three later rounds. |
 | `lookup` | Search a field by several spellings in `queries`. Use the returned keys. Check dictionary notes (§2) for uncertain meanings. |
 | `match_field` | Submit one field's `matches` (§2a) with `source`, `item`, `facet` and `agent`. Check the resulting `field` and `statements`. The effective answer remains the owner's in a disagreement. |
-| `complete_field` | Only after reading all chapters, send `readAll: true` for each resolved field of universes, main characters, secondary characters and pairings, even for no pairings. |
+| `complete_field` | Only after reading all chapters, send `readAll: true` for each resolved field of universes, main characters, secondary characters and pairings, even for no pairings. The tool logs the agent's decision automatically (§2a). |
 
 After a connection failure read back the statements and the field. Where nothing else changed, repeating the
 same matches also fills missing journal entries. The answers in the dictionaries, the evidence and the journal

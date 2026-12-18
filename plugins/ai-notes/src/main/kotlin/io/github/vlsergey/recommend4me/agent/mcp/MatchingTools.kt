@@ -131,15 +131,29 @@ class MatchingTools(
         require(args.flag("readAll")) { "Read the entire work before completing a field" }
         val key = args.item()
         val facet = args.text("facet")
+        val agent = args.text("agent")
+        val author = AiNotesAutoConfiguration.saidBy(agent)
         val before = pages.field(key, facet)
         if (!before.complete) {
             require(facet != "universe" || before.values.any { it.corrected in setOf("ADDED", "CONFIRMED") }) {
                 "Confirm the universe before completing this field"
             }
-            pages.complete(key, facet, AiNotesAutoConfiguration.saidBy(args.text("agent")))
+            pages.complete(key, facet, author)
         }
         val after = if (before.complete) before else pages.field(key, facet)
-        return mapOf("complete" to after.complete, "completeSaidBy" to after.saidBy)
+        val result = mapOf("complete" to after.complete, "completeSaidBy" to after.saidBy)
+        if (!after.complete || after.saidBy != author) return result
+        val entry =
+            NewAgentDecision(
+                AgentDecisionKind.FIELD_COMPLETE,
+                DecisionSubject(source = key.source, item = key.id, facet = facet),
+                mapOf("complete" to true),
+                "§2a",
+                "2026-12-18",
+                agent,
+            )
+        val decision = log.addAgentDecisions(listOf(entry)).body!!.single()
+        return result + ("decisionId" to decision.id)
     }
 
     private companion object {

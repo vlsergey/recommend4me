@@ -25,6 +25,7 @@
   "Decisions.kind.tagRenamed": "tag preimenovan",
   "Decisions.kind.tagPlaced": "tag smešten u hijerarhiju",
   "Decisions.kind.statementMatched": "tvrdnja upoređena",
+  "Decisions.kind.fieldComplete": "nema drugih vrednosti",
   "Decisions.kind.proposalDecided": "predlog rešen",
   "Decisions.review.agreed": "recenzent se slaže",
   "Decisions.review.changed": "recenzent je izmenio",

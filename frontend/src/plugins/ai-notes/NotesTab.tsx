@@ -16,7 +16,7 @@ const w = (key: string, params?: Record<string, unknown>) => label(`ai-notes:${k
  * THE NOTES OF THE AI AGENTS ON THE WORK, a tab of its screen (docs/tagging.md, sections 2 and 5): what the readers said
  * it has, field by field — the tags by their groups in their order, a spoiler group's behind an eye on a work not graded
  * (docs/ui.md, section 16) —, each with its quote and the chapter it rests on; the work told chapter by chapter; the
- * decisions the agents made of its statements. Read as the tab opens: the agents alone write them.
+ * decisions on its statements and completed fields. Read as the tab opens: the agents alone write them.
  */
 export function NotesTab({ item, details: d, facets }: WorkTabProps) {
   const path = { params: { path: { source: item.source, item: item.item } } };
@@ -81,7 +81,7 @@ export function NotesTab({ item, details: d, facets }: WorkTabProps) {
           <h3 className="text-xs font-medium text-muted-foreground">{w("Decisions.title", { n: decided.length })}</h3>
           <ul className="flex flex-col gap-1">
             {decided.map((x) => (
-              <Decision key={x.id} decision={x} />
+              <Decision key={x.id} decision={x} fieldName={fieldName} />
             ))}
           </ul>
         </section>
@@ -166,10 +166,13 @@ function Statements({ statements }: { statements: WorkStatement[] }) {
 }
 
 /** A decision of the agents: its kind, why, the rule it followed, the reviewer's verdict, undone when it was. */
-function Decision({ decision: x }: { decision: AgentDecision }) {
+function Decision({ decision: x, fieldName }: { decision: AgentDecision; fieldName: (facet: string) => string }) {
   return (
     <li className={x.undoneAt ? "text-xs text-muted-foreground line-through" : "text-xs"} title={w("Decisions.by", { agent: x.agent })}>
-      <span className="font-medium">{w(`Decisions.kind.${x.kind}`)}</span>
+      <span className="font-medium">
+        {x.kind === "fieldComplete" && x.subject.facet && <>{fieldName(x.subject.facet)} — </>}
+        {w(`Decisions.kind.${x.kind}`)}
+      </span>
       {x.why && <> — {x.why}</>}
       <span className="text-muted-foreground"> · {w("Decisions.rule", { rule: x.rule, version: x.ruleVersion })}</span>
       {x.reviewed && <span className="text-muted-foreground"> · {w(`Decisions.review.${x.reviewed}`)}</span>}

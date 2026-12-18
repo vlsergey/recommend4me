@@ -2,6 +2,8 @@ package io.github.vlsergey.recommend4me.agent
 
 import io.github.vlsergey.recommend4me.database.agents.tables.records.AgentDecisionRecord
 import io.github.vlsergey.recommend4me.database.agents.tables.references.AGENT_DECISION
+import io.github.vlsergey.recommend4me.database.agents.tables.references.WORK_FIELD_DECISION
+import io.github.vlsergey.recommend4me.work.FieldCompletion
 import java.time.Instant
 import org.jooq.Condition
 import org.jooq.DSLContext
@@ -44,20 +46,38 @@ class AgentDecisionRepository(private val db: DSLContext) {
         return total to rows
     }
 
-    /**
-     * The decisions made of any of the statements [ids], the newest first: their subjects naming one of them in their
-     * list of statements, asked by a portion of the ids at a time.
-     */
-    fun ofStatements(ids: Collection<Long>): List<DecisionRow> {
+    /** Field decisions belong to the work even if it has no statements. For other decisions ask by their statements. */
+    fun ofWork(work: Long, ids: Collection<Long>): List<DecisionRow> {
         val d = AGENT_DECISION
-        return ids.distinct()
-            .chunked(BATCH)
-            .flatMap { chunk ->
+        val f = WORK_FIELD_DECISION
+        val fields =
+            db.selectFrom(d).where(d.ID.`in`(db.select(f.DECISION).from(f).where(f.WORK.eq(work)))).fetch(::rowOf)
+        val statements =
+            ids.distinct().chunked(BATCH).flatMap { chunk ->
                 val naming = STATEMENTS_NAMING.format(chunk.joinToString("|"))
                 db.selectFrom(d).where(d.SUBJECT.likeRegex(naming)).fetch { rowOf(it) }
             }
+        return (fields + statements)
             .distinctBy { it.id }
             .sortedWith(compareByDescending<DecisionRow> { it.decidedAt }.thenByDescending { it.id })
+    }
+
+    /** On a split both works keep the mark. On a merge a shared decision appears once. */
+    fun copyFields(from: Long, to: Long) {
+        val f = WORK_FIELD_DECISION
+        db.selectFrom(f).where(f.WORK.eq(from)).fetch().forEach { row ->
+            db.insertInto(f)
+                .set(f.WORK, to)
+                .set(f.FACET, row.facet)
+                .set(f.COMPLETED_AT, row.completedAt)
+                .set(f.DECISION, row.decision)
+                .onDuplicateKeyIgnore()
+                .execute()
+        }
+    }
+
+    fun forgetFields(work: Long) {
+        db.deleteFrom(WORK_FIELD_DECISION).where(WORK_FIELD_DECISION.WORK.eq(work)).execute()
     }
 
     /** The decision [id]; none of one that is not. */
@@ -93,11 +113,29 @@ class AgentDecisionRepository(private val db: DSLContext) {
         return rule.and(kind).and(tag)
     }
 
-    /** The decisions written, in their order: their ids. */
-    fun add(decisions: List<NewDecision>, now: Instant): List<Long> {
+    /** Commit a decision with its work link. Serialize concurrent retries of the same mark in this plugin. */
+    @Synchronized
+    fun add(decisions: List<NewDecision>, now: Instant): List<Long> = db.transactionResult { config ->
+        val tx = DSL.using(config)
+        decisions.map { n -> add(tx, n, now) }
+    }
+
+    private fun add(tx: DSLContext, n: NewDecision, now: Instant): Long {
         val d = AGENT_DECISION
-        return decisions.map { n ->
-            db.insertInto(d)
+        val f = WORK_FIELD_DECISION
+        val field = n.completed
+        if (field != null) {
+            tx.select(f.DECISION)
+                .from(f)
+                .where(f.WORK.eq(field.mark.work), f.FACET.eq(field.facet), f.COMPLETED_AT.eq(field.mark.at))
+                .fetchOne()
+                ?.value1()
+                ?.let {
+                    return it
+                }
+        }
+        val id =
+            tx.insertInto(d)
                 .set(d.KIND, n.kind)
                 .set(d.SUBJECT, n.subject)
                 .set(d.DECISION, n.decision)
@@ -107,11 +145,19 @@ class AgentDecisionRepository(private val db: DSLContext) {
                 .set(d.AGENT, n.agent)
                 .set(d.REVIEWED, n.reviewed)
                 .set(d.REVIEWER, n.reviewer)
-                .set(d.DECIDED_AT, now)
+                .set(d.DECIDED_AT, field?.mark?.at ?: now)
                 .returningResult(d.ID)
                 .fetchOne()!!
                 .value1()!!
+        if (field != null) {
+            tx.insertInto(f)
+                .set(f.WORK, field.mark.work)
+                .set(f.FACET, field.facet)
+                .set(f.COMPLETED_AT, field.mark.at)
+                .set(f.DECISION, id)
+                .execute()
         }
+        return id
     }
 
     /** The decision [id] replaced by a later one [now]; one undone already stays as it was. */
@@ -135,6 +181,8 @@ private const val STATEMENTS_NAMING = """"statements":\[([^\]]*,)?(%s)[,\]]"""
 /** The statements asked by one statement at most: a list of numbers in a query, not a meaning. */
 private const val BATCH = 500
 
+class CompletedField(val facet: String, val mark: FieldCompletion)
+
 /** A decision to write, what it is of and what it decided as JSON. */
 class NewDecision(
     val kind: String,
@@ -146,4 +194,5 @@ class NewDecision(
     val agent: String,
     val reviewed: String?,
     val reviewer: String?,
+    val completed: CompletedField?,
 )

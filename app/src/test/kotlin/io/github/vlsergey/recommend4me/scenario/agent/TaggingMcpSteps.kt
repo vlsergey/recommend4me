@@ -115,7 +115,13 @@ class TaggingMcpSteps(private val stores: Stores, private val json: JsonMapper, 
     fun complete() {
         val args = item + mapOf("facet" to "pairings", "agent" to AgentNoteSteps.MATCHER)
         call("complete_field", args + ("readAll" to false), true)
-        assertTrue(call("complete_field", args + ("readAll" to true))["complete"].asBoolean())
+        val full = args + ("readAll" to true)
+        val answer = call("complete_field", full)
+        assertTrue(answer["complete"].asBoolean())
+        assertTrue(answer["decisionId"].asLong() > 0)
+        assertEquals(answer, call("complete_field", full))
+        assertTrue(!call("complete_field", full + ("agent" to READER)).has("decisionId"))
+        assertTrue(!call("complete_field", full + ("facet" to "characters")).has("decisionId"))
     }
 
     private fun call(name: String, args: Map<String, Any>, failed: Boolean = false): JsonNode {

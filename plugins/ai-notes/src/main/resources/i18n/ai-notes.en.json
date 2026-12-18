@@ -25,6 +25,7 @@
   "Decisions.kind.tagRenamed": "tag renamed",
   "Decisions.kind.tagPlaced": "tag placed in the hierarchy",
   "Decisions.kind.statementMatched": "statement matched",
+  "Decisions.kind.fieldComplete": "no other values",
   "Decisions.kind.proposalDecided": "proposal decided",
   "Decisions.review.agreed": "the reviewer agreed",
   "Decisions.review.changed": "the reviewer changed it",

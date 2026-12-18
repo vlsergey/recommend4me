@@ -47,7 +47,7 @@ class AgentDecisionsController(
     override fun listWorkDecisions(source: String, item: Long): ResponseEntity<List<AgentDecision>> {
         val work = works.workOf(ItemKey(source, item))
         val statements = notes.statements.ofWork(work).map { it.id }
-        return ResponseEntity.ok(decisions.ofStatements(statements).map(::shown))
+        return ResponseEntity.ok(decisions.ofWork(work, statements).map(::shown))
     }
 
     override fun addAgentDecisions(newAgentDecision: List<NewAgentDecision>): ResponseEntity<List<AgentDecision>> {
@@ -62,10 +62,28 @@ class AgentDecisionsController(
                 it.agent,
                 it.reviewed?.value,
                 it.reviewer,
+                completedField(it),
             )
         }
         val ids = decisions.add(written, Instant.now())
         return ResponseEntity.ok(ids.map { shown(decisions.find(it)!!) })
+    }
+
+    /** The mark already exists in the dictionaries. The journal can never give an agent credit for the owner's mark. */
+    private fun completedField(entry: NewAgentDecision): CompletedField? {
+        if (entry.kind != AgentDecisionKind.FIELD_COMPLETE) return null
+        val subject = entry.subject
+        val item = ItemKey(requireNotNull(subject.source), requireNotNull(subject.item))
+        val facet = requireNotNull(subject.facet)
+        require(subject.statements.isNullOrEmpty() && subject.tags.isNullOrEmpty() && subject.universe == null) {
+            "A completion belongs to a field alone"
+        }
+        require(entry.decision["complete"] == true && entry.agent.isNotBlank()) {
+            "Expected a completed field and agent"
+        }
+        val mark = requireNotNull(works.completion(item, facet)) { "Field is still open" }
+        require(mark.saidBy == AiNotesAutoConfiguration.saidBy(entry.agent)) { "Another author holds this mark" }
+        return CompletedField(facet, mark)
     }
 
     override fun undoAgentDecision(id: Long): ResponseEntity<AgentDecision> {

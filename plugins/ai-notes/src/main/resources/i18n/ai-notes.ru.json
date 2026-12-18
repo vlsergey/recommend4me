@@ -25,6 +25,7 @@
   "Decisions.kind.tagRenamed": "тег переименован",
   "Decisions.kind.tagPlaced": "тег помещён в иерархию",
   "Decisions.kind.statementMatched": "утверждение сопоставлено",
+  "Decisions.kind.fieldComplete": "других нет",
   "Decisions.kind.proposalDecided": "предложение решено",
   "Decisions.review.agreed": "проверяющий согласен",
   "Decisions.review.changed": "проверяющий изменил",

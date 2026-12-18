@@ -11,8 +11,8 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 /** The work [from] merged into [into]: what was of [from] is of [into]. */
 data class WorkMergeEvent(val from: Long, val into: Long)
 
-/** The item [item] taken out of its work to the work [to] of its own: what was of the item goes with it. */
-data class WorkItemTakeOutEvent(val item: ItemKey, val to: Long)
+/** The item [item] taken out of [from] to [to]. Its own data moves and both works retain the answers. */
+data class WorkItemTakeOutEvent(val item: ItemKey, val to: Long, val from: Long)
 
 /**
  * The item [item] gone from the library: what was of it goes with it; of the work [work] it was of, everything when it

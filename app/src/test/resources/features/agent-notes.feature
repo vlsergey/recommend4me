@@ -30,6 +30,9 @@ Feature: The notes and the decisions of the AI agents
     And the user answers on the works of "notesite":
       | work | field | value  | answer |
       | amcp | tags  | mcpsky | no     |
+    And the user answers on the works "amcp" of "notesite":
+      | field      | value | answer    |
+      | characters |       | all named |
     When a local MCP reader opens the work "amcp" of "notesite"
     Then the MCP reader sees the series in the order given by "notesite":
       | work  | title       |
@@ -43,8 +46,55 @@ Feature: The notes and the decisions of the AI agents
       | tags  | mcpsky  | the user                  | no     |
       | tags  | mcpboat | ai-notes/matcher-of-tests | yes    |
     And the fields of the work "amcp" of "notesite" named whole are said by:
-      | field    | by                        |
-      | pairings | ai-notes/matcher-of-tests |
+      | field      | by                        |
+      | pairings   | ai-notes/matcher-of-tests |
+      | characters | the user                  |
+    And the decisions of the work "amcp" of "notesite" are:
+      | kind             | why     | undone | reviewed |
+      | fieldComplete    |         | no     |          |
+      | statementMatched | Mcpboat | no     |          |
+      | statementMatched | Mcpsky  | no     |          |
+
+  Scenario: A completion with no statements follows the work and is logged once per mark
+    Given the extension sends the works of "notesite":
+      | work | title     | annotation            |
+      | fc1  | The pier  | A gull over the pier. |
+      | fc2  | The jetty | A gull on the jetty.  |
+    Then the agent cannot log completion of "pairings" on "fc1" of "notesite"
+    When the user answers on the works "fc1" of "notesite":
+      | field      | value | answer    |
+      | characters |       | all named |
+    Then the agent cannot log completion of "characters" on "fc1" of "notesite"
+    When an agent says of the work "fc1" of "notesite" that its "pairings" are "all named"
+    And the agent logs completion of "pairings" on "fc1" of "notesite" twice for "No couples"
+    Then the decisions of the work "fc2" of "notesite" are:
+      | kind | why | undone | reviewed |
+    When the user says the work "fc2" of "notesite" and the work "fc1" of "notesite" of "agentbooks" are one work
+    Then the decisions of the work "fc2" of "notesite" are:
+      | kind          | why        | undone | reviewed |
+      | fieldComplete | No couples | no     |          |
+    When the user says of the pairs of works of "agentbooks":
+      | first           | second          | word      |
+      | fc2 of notesite | fc1 of notesite | DIFFERENT |
+    Then the decisions of the work "fc1" of "notesite" are:
+      | kind          | why        | undone | reviewed |
+      | fieldComplete | No couples | no     |          |
+    And the decisions of the work "fc2" of "notesite" are:
+      | kind          | why        | undone | reviewed |
+      | fieldComplete | No couples | no     |          |
+    When the decision "No couples" is undone
+    And an agent says of the work "fc1" of "notesite" that its "pairings" are "not all named"
+    And an agent says of the work "fc1" of "notesite" that its "pairings" are "all named"
+    And the agent logs completion of "pairings" on "fc1" of "notesite" twice for "Checked again"
+    Then the decisions of the work "fc1" of "notesite" are:
+      | kind          | why           | undone | reviewed |
+      | fieldComplete | Checked again | no     |          |
+      | fieldComplete | No couples    | yes    |          |
+    When the user says the work "fc1" of "notesite" and the work "fc2" of "notesite" of "agentbooks" are one work
+    Then the decisions of the work "fc2" of "notesite" are:
+      | kind          | why           | undone | reviewed |
+      | fieldComplete | Checked again | no     |          |
+      | fieldComplete | No couples    | yes    |          |
 
   Scenario: Statements written, read, matched and answered on the work, kept as its works are merged and split
     Given the user adds the universe "U2" of "fake"
