@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.background
 
 import java.time.Duration
+import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -65,8 +66,10 @@ class Threads : Background, AutoCloseable {
         val pool =
             Executors.newFixedThreadPool(minOf(most, tasks.size)) { r -> Thread(r, name).apply { isDaemon = true } }
         try {
-            val begun = tasks.map { task -> pool.submit<T> { task() } }
-            return begun.map { f ->
+            // A failure must wait for the other workers. Interrupting an H2 reader can close the file channel
+            // shared by every connection. invokeAll cancels the workers only if the caller is interrupted.
+            val finished = pool.invokeAll(tasks.map { task -> Callable { task() } })
+            return finished.map { f ->
                 try {
                     f.get()
                 } catch (e: ExecutionException) {
@@ -74,8 +77,7 @@ class Threads : Background, AutoCloseable {
                 }
             }
         } finally {
-            // Ended, failed or interrupted: nothing of it left running
-            pool.shutdownNow()
+            pool.shutdown()
         }
     }
 

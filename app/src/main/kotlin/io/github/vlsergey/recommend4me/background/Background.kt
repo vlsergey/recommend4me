@@ -26,7 +26,7 @@ interface Background {
 
     /**
      * The [tasks] done side by side, [most] at a time at most, on threads named [name], every one waited for: what each
-     * gave, in their order. Whatever one throws is thrown here; the caller interrupted, the rest are too.
+     * gave, in their order. A failure is rethrown after the others finish. Interrupting the caller cancels them.
      */
     fun <T> sideBySide(name: String, most: Int, tasks: List<() -> T>): List<T>
 }

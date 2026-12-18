@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.background
 
+import java.nio.ByteBuffer
+import java.nio.channels.Pipe
 import java.time.Duration
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -8,7 +10,9 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Timeout
 
 /**
  * The background of the application as it runs outside the tests, its threads ([Threads], owner, 2026-12-03: "the rest
@@ -73,6 +77,54 @@ class ThreadsTest {
             background.sideBySide("failing", 2, listOf({ 1 }, { error("a task fails") }))
         }
         assertEquals(emptyList(), background.sideBySide("none", 2, emptyList<() -> Int>()))
+    }
+
+    @Test
+    @Timeout(SECONDS)
+    fun `a failed worker lets a sibling finish its channel read before returning the failure`() {
+        val ready = CountDownLatch(1)
+        val failure = IllegalStateException("connection timeout")
+        val bytes = AtomicInteger()
+        val pipe = Pipe.open()
+        pipe.source().use { source ->
+            pipe.sink().use { sink ->
+                val fail = {
+                    check(ready.await(SECONDS, TimeUnit.SECONDS))
+                    background.later("write", Duration.ofMillis(100)) { sink.write(ByteBuffer.allocate(1)) }
+                    throw failure
+                }
+                val read = {
+                    ready.countDown()
+                    bytes.set(source.read(ByteBuffer.allocate(1)))
+                }
+                val thrown =
+                    assertFailsWith<IllegalStateException> {
+                        background.sideBySide("read", 2, listOf(fail, read))
+                    }
+                assertSame(failure, thrown)
+                assertEquals(1, bytes.get())
+                assertTrue(source.isOpen)
+            }
+        }
+    }
+
+    @Test
+    fun `interrupting the caller still cancels the workers`() {
+        val ready = CountDownLatch(1)
+        val cancelled = CountDownLatch(1)
+        val worker = {
+            ready.countDown()
+            try {
+                Thread.sleep(WAIT)
+            } catch (_: InterruptedException) {
+                cancelled.countDown()
+            }
+        }
+        val caller = background.start("caller") { runCatching { background.sideBySide("waiting", 1, listOf(worker)) } }
+        assertTrue(ready.await(SECONDS, TimeUnit.SECONDS))
+        caller.interrupt()
+        assertTrue(cancelled.await(SECONDS, TimeUnit.SECONDS))
+        assertTrue(caller.await(WAIT))
     }
 
     private companion object {

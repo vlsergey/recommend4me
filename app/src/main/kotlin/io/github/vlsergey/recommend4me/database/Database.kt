@@ -330,6 +330,9 @@ class Database(
 
         private const val POOL = 6
 
+        /** Leave two connections per file for requests and other users of the database during a parallel read. */
+        internal const val PARALLEL_READERS = POOL - 2
+
         /** The history of the migrations of the plugins of a source's file, apart from the application's. */
         private const val PLUGIN_HISTORY = "plugin_schema_history"
 
