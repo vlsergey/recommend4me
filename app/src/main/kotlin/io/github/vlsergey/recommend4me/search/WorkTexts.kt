@@ -111,9 +111,9 @@ class WorkTexts(
                 provider.madeAt(type.id) ?: Instant.now()
             }
 
-    private companion object {
-        val SITE = KeyedKind.INDEX_SITE_FIELDS
-        val CHAPTERS = KeyedKind.INDEX_CHAPTER_TEXTS
-        const val PORTION = 1000
+    companion object {
+        private val SITE = KeyedKind.INDEX_SITE_FIELDS
+        private val CHAPTERS = KeyedKind.INDEX_CHAPTER_TEXTS
+        private const val PORTION = 1000
     }
 }
