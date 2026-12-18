@@ -1,8 +1,8 @@
 Feature: One work on two sites, and the works found by their words
   A work on two sites is one work: its cover its own item's, else another site's; a grade of either of both; its form
   one through either of its items, what every site says standing above the field. An item written at once by several
-  writers is whole by one of them. A search finds the works by their words, a tag the user gave one at once, a text
-  changed by its new words. Of the sites "alpha" and "beta", the books.
+  writers is whole by one of them. Search follows the words the sites publish. A tag the user adds is available
+  in the list filter. Of the sites "alpha" and "beta", the books.
 
   @ci
   Scenario: The cover of a work is its own item's, else another site's
@@ -75,7 +75,7 @@ Feature: One work on two sites, and the works found by their words
     Then a work of "alpha" written at once by 8 writers is whole by each, 30 times over
 
   @ci
-  Scenario: A tag the user gave a work finds it at once
+  Scenario: A tag the user adds filters the list without changing the words of a work
     Given the interface is in English
     And the extension sends the works of "alpha":
       | work | title      | tags  | annotation          |
@@ -86,7 +86,11 @@ Feature: One work on two sites, and the works found by their words
       | work | field | value    | answer |
       | q3   | tags  | Mermaids | yes    |
     And the background has run
-    Then the works of "books" found by "mermaids" include the work "q3" of "alpha"
+    Then the list of the works of "alpha", a value of a field shown alone, lists:
+      | field | value          | work | listed |
+      | tags  | named Mermaids | q3   | yes    |
+    And the search of "books" by "mermaids" finds the work "q3" of "alpha": not by its words
+    And the search of "books" by "water" finds the work "q3" of "alpha": by its words
 
   @ci
   Scenario: A text its site changed reaches the search: the work found by its new words, by its old no more
