@@ -8,6 +8,10 @@ Check unfinished works and the six current tops when choosing the next book. Pre
 Submit matches together by field. Once the whole text is read and all universes are known, mark the field
 complete. A crossover discovered later can be added without reopening it.
 
+The owner authorizes automatic requests to the `recommend4me (data)` session for missing canonical characters.
+After saving the work's statements, send the request without asking again, even if that session is busy.
+Follow [the handoff in §7](docs/tagging.md#missing-canonical-characters) and record delivery separately from completion.
+
 ## The marking of a work exists twice: keep both alike
 
 The user answers on a work's values in two places with the same behaviour:

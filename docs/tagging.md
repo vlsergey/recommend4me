@@ -366,8 +366,9 @@ choose the model with the best balance of cost and quality.
    none — a statement matched to a wider tag only ("Япония" for "город Такамия") is not matched. Whether a name is of
    the canon or the work's own the matcher finds out itself (the universe's characters, Wikidata, the encyclopedias,
    its knowledge of the canon), never asking the owner: a canon place is a tag of the universe, a real one a general
-   tag under its country, the work's own waits by rule 7; a canon character missing from the catalogue is listed for
-   the catalogue's editors and answered once it is there. The checker of the normalization (below) rejects a work
+   tag under its country, the work's own waits by rule 7. For missing canonical characters the matcher
+   [sends a request to the data session](#missing-canonical-characters) and checks the answers once the catalogue
+   has them. The checker of the normalization (below) rejects a work
    with a name left so.
    **A normative tag never repeats a character, a pairing or a universe** (owner, 2026-12-09, of a tag "Квами" in a universe
    whose kwami are its characters): who is in a work and who is with whom are the fields of the characters and the
@@ -396,6 +397,25 @@ choose the model with the best balance of cost and quality.
 
 A first run over the top 100 works tries the questionnaires and shows what the dictionary lacks; the owner's
 corrections of it make the rules of the large runs.
+
+### Missing canonical characters
+
+**The owner authorizes the tagging agent to send these requests automatically to the
+`recommend4me (data)` session** (2026-12-18). Send one request per work as soon as the statements have IDs,
+without asking the owner again. If the session is busy, send the request for its queue and let its current work
+continue. Keep tagging while it processes the request.
+
+1. Check earlier requests and results by work and statement ID. Put missing canonical characters in the local
+   `wd-queue.jsonl` with their universe, names, field, statement ID, evidence, source and any pairing to resolve.
+   List uncertain identifications separately for review. Keep original characters out of the catalogue queue.
+2. Send the data session the work and universe, the exact new rows as `wd-queue-<from>-<to>.jsonl` and the
+   review cases. Ask it to check existing entries, handle missing ones under its catalogue rules, refresh the
+   universe and match the saved character and pairing statements. Preserve the owner's answers.
+3. Record the delivery receipt and statement IDs in `wd-sent.jsonl`. Check `wd-done.jsonl` for results.
+   If delivery is uncertain, check the receiving session before retrying. Report any undelivered request and
+   retry it on resumption. Keep the queue, receipts and evidence under `data/claude-sessions/tagging/` outside Git.
+4. Verify the saved answers through MCP. Leave affected fields open while identities or pairings remain unresolved.
+   Report requests sent and catalogue updates completed separately.
 
 ## 7a. A work larger than a reader's context
 
@@ -493,8 +513,9 @@ of what it says of the plot, the characters, the world and the time.
 
   The matcher takes each to the characters of the work's universes (`CharacterVocabulary`'s `allowed`, found by the
   names and spellings as the screen's search finds them; the reader names them as the text does) and answers the work's main and secondary characters and its pairings
-  with them; the owner's own answers stay (rule 9 of §9), a disagreement with them reported. A canon character the universe
-  lacks is proposed for Wikidata (by the skill's rules); an original character of the work is said so and not proposed.
+  with them; the owner's own answers stay (rule 9 of §9), a disagreement with them reported. For a missing canonical
+  character, [automatically send the data session a request](#missing-canonical-characters) for Wikidata review.
+  Identify original characters as such and keep them out of that request.
 
 ## 9. The rules of the dictionary (for the AI)
 
