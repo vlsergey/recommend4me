@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import com.github.luben.zstd.ZstdInputStream
+import com.github.luben.zstd.ZstdOutputStream
 import io.github.vlsergey.recommend4me.matrix.Blas
 import io.github.vlsergey.recommend4me.matrix.Floats
 import java.io.ByteArrayInputStream
@@ -7,7 +9,6 @@ import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.util.zip.GZIPInputStream
-import java.util.zip.GZIPOutputStream
 import kotlin.math.log10
 import kotlin.math.roundToInt
 
@@ -94,7 +95,7 @@ internal class FittedBilinear(
 
     override fun pack(): ByteArray {
         val bytes = ByteArrayOutputStream()
-        DataOutputStream(GZIPOutputStream(bytes, BUFFER).buffered(BUFFER)).use { out ->
+        DataOutputStream(ZstdOutputStream(bytes, 1).buffered(BUFFER)).use { out ->
             out.writeInt(FORMAT)
             design.write(out)
             out.writeInt(rank)
@@ -139,6 +140,7 @@ internal class FittedBilinear(
 
         /** The buffer of the compressed state read and written: the numbers go in blocks of many kilobytes. */
         private const val BUFFER = 1 shl 16
+        private const val GZIP_FIRST: Byte = 0x1f
 
         /**
          * A state kept by [pack], of [folds] folds, read against the value side [task]; null of another version, of
@@ -146,7 +148,11 @@ internal class FittedBilinear(
          */
         fun read(bytes: ByteArray, task: SuggestionTask, folds: Int): FittedBilinear? = runCatching {
             // Buffered: the stream is read in many small pieces — the numbers in blocks, the keys one by one
-            DataInputStream(GZIPInputStream(ByteArrayInputStream(bytes), BUFFER).buffered(BUFFER)).use { input ->
+            // Older states have the same payload in a gzip stream. Read them until the next fit replaces them.
+            val source = ByteArrayInputStream(bytes)
+            val stream =
+                if (bytes.firstOrNull() == GZIP_FIRST) GZIPInputStream(source, BUFFER) else ZstdInputStream(source)
+            DataInputStream(stream.buffered(BUFFER)).use { input ->
                 // A state of 7 read with the weight of the counts of names left out — the core gave none since
                 // before it was fitted; of 7 and 8 the card's verdict of a step since gone read past, no shares
                 val format = input.readInt()

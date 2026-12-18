@@ -31,7 +31,8 @@ internal object OpenChoice {
     ): List<Opened> {
         if (groups == null) return opened(scores.shown(rows, columns, closed, ModelValues.OFFERED, likely), columns)
         val parts = partsOf(data, groups)
-        val chosen = parts.map { part -> ofPart(scores, rows, columns, closed, likely, part) }
+        val choice = ChoiceRows(rows, closed, likely)
+        val chosen = parts.map { part -> ofPart(scores, choice, columns, part) }
         return rows.indices.map { r ->
             val each = chosen.map { it[r] }
             Opened(
@@ -47,10 +48,8 @@ internal object OpenChoice {
      */
     private fun ofPart(
         scores: SuggestionScores,
-        rows: IntArray,
+        choice: ChoiceRows,
         columns: List<IntArray?>,
-        closed: List<IntArray>,
-        likely: FloatArray?,
         part: IntArray,
     ): List<Opened> {
         val inPart = BooleanArray(part.maxOrNull()?.plus(1) ?: 0).also { inPart -> part.forEach { inPart[it] = true } }
@@ -58,7 +57,7 @@ internal object OpenChoice {
         val ofPart = columns.map { c ->
             c?.let { kept.getOrPut(it) { it.filter { v -> v < inPart.size && inPart[v] }.toIntArray() } } ?: part
         }
-        return opened(scores.shown(rows, ofPart, closed, ModelValues.OFFERED, likely), ofPart)
+        return opened(scores.shown(choice, ofPart, ModelValues.OFFERED), ofPart)
     }
 
     /** What [shown] chose of each row, its places among its [columns] made the values they are of. */

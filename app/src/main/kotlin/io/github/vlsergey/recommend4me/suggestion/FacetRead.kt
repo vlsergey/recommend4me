@@ -4,13 +4,14 @@ import io.github.vlsergey.recommend4me.cast.TaskCast
 import io.github.vlsergey.recommend4me.correction.FacetCorrection
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.laps.Laps
-import io.github.vlsergey.recommend4me.matrix.Matrix
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.tag.TagHierarchy
 import io.github.vlsergey.recommend4me.textvector.TextVectors
 import io.github.vlsergey.recommend4me.value.ValueKey
 import java.util.IdentityHashMap
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.stream.IntStream
 
 /** The values of a work's facets: facet to its values. */
@@ -20,11 +21,38 @@ private typealias Facets = Map<String, List<ValueKey>>
  * The facet's values chosen from by their places in the task: the task's keys, the values written out as the suggesters
  * read them ([ValueKey.text]).
  */
-internal class ValueIndex(values: List<String>) {
-    private val index = values.withIndex().associate { (i, k) -> k to i }
+internal class ValueIndex
+private constructor(
+    private val index: Map<String, Int>,
+    private val local: ConcurrentHashMap<String, Int>?,
+) {
+    constructor(values: List<String>) : this(values.withIndex().associate { (i, k) -> k to i }, null)
 
-    /** The place of the task's key [key]; null of a value the task lacks. */
-    operator fun get(key: String) = index[key]
+    /** The final value side is unknown while counting. Record only keys the portion actually uses. */
+    constructor() : this(emptyMap(), ConcurrentHashMap())
+
+    private val next = AtomicInteger()
+
+    /** The keys in temporary number order, after all workers returned. */
+    fun recorded(): Array<String> {
+        val keys = Array(next.get()) { "" }
+        checkNotNull(local).forEach { (key, place) -> keys[place] = key }
+        return keys
+    }
+
+    operator fun get(key: String): Int? = local?.computeIfAbsent(key) { next.getAndIncrement() } ?: index[key]
+
+    /** Sets already have unique keys, including large groups of exclusions. */
+    fun of(set: Set<String>): IntArray {
+        if (set.isEmpty()) return NONE
+        val out = IntArray(set.size)
+        var n = 0
+        for (key in set) {
+            val place = this[key] ?: continue
+            out[n++] = place
+        }
+        return if (n == out.size) out else out.copyOf(n)
+    }
 
     /**
      * The places of the task's keys [list], each once, in their order; a value the task lacks left out. A primitive
@@ -41,7 +69,7 @@ internal class ValueIndex(values: List<String>) {
         val out = IntArray(list.size)
         var n = 0
         for (value in list) {
-            val place = index[key(value)] ?: continue
+            val place = this[key(value)] ?: continue
             var seen = false
             for (q in 0 until n) if (out[q] == place) seen = true
             if (!seen) out[n++] = place
@@ -76,38 +104,25 @@ internal class FacetRead(
         laps.lap("corrected")
         val side = asked.side
         val values = asked.kept?.keys ?: checkNotNull(side) { "${facet.key}: a task of no values chosen from" }.values
-        val own = TaskContext.keysOf(store, read, asked.modelled, facet.key)
-        val taken = InputsTaken.of(ownLine(), asked.cast, ids, own)
-        val ownInputs = taken.own(read.inputs)
-        laps.lap("inputs", ownInputs.size)
-        // The site's line of characters and pairings as the way chosen reads it: its inputs and its columns in place of
-        // the line's own
-        val cast = asked.cast?.let { TaskCast.of(it, ids, ownInputs, own) }
-        val rows = cast?.context ?: own
-        val context =
-            if (side == null) TaskContext.ofKeys(rows) else TaskContext(side.columnsOf(rows), side.contextKeys)
-        laps.lap("context", context.keys.size)
-        val inputs = cast?.inputs ?: ownInputs
-        if (cast != null) laps.lap("cast: ${asked.cast?.asked?.reader?.id}", inputs.size)
         val index = side?.index ?: ValueIndex(values)
-        val task = task(values, index, owned, context, inputs, cast?.named)
-        laps.lap("task: made")
-        val held = held(owned, index)
-        laps.lap("task: held")
-        return FacetData(
-            ids,
-            values,
-            task,
-            held,
-            owned.allNamed,
-            read.encoded,
-            said(index, owned, task, added = true),
-            said(index, owned, task, added = false),
-            // The suggester's keys come back as values of the facet's kind: a key that is none, of a facet of tags no
-            // number, no value
-            values.map { store.kinds.read(facet.key, it) },
-            taken,
-        )
+        val made = rows(index, owned)
+        return made.rows.data(store, facet, side, asked.kept, made.context, made.inputs, read.encoded)
+    }
+
+    /** A portion as it is read, before its inputs are released. */
+    private class ReadRows(val rows: FacetRows, val context: TaskContext, val inputs: List<InputBlock>)
+
+    private fun rows(index: ValueIndex, owned: Owned): ReadRows {
+        val made = read.context(store, asked.modelled)
+        val own = if (asked.cast == null) emptyList() else TaskContext.keysOf(made, facet.key)
+        val taken = InputsTaken.of(ownLine(), asked.cast, ids, own)
+        val inputs = taken.own(read.inputs)
+        laps.lap("inputs", inputs.size)
+        val cast = asked.cast?.let { TaskCast.of(it, ids, inputs, own) }
+        val context = if (cast == null) TaskContext.of(made, facet.key) else TaskContext.ofKeys(cast.context)
+        laps.lap("context", context.keys.size)
+        val rows = labels(index, owned, taken, cast?.named)
+        return ReadRows(rows, context, cast?.inputs ?: inputs)
     }
 
     /**
@@ -120,11 +135,17 @@ internal class FacetRead(
         val values = HashSet<String>()
         owned.corrected.values.forEach { own -> own[facet.key].orEmpty().forEach { values += it.text } }
         owned.answers.values.forEach { list -> list.forEach { if (it.facet == facet.key) values += it.key.text } }
-        // Of every work, the keys of its context — read by the way chosen of its line ([TaskCast]) when the facet reads
-        // one, without its vectors
-        val own = TaskContext.keysOf(store, read, asked.modelled, facet.key)
-        val rows = asked.cast?.let { TaskCast.of(it, ids, emptyList(), own).context } ?: own
-        return PortionCount(values, rows, asked.cast?.vectors?.keys.orEmpty())
+        val index = ValueIndex()
+        val made = rows(index, owned)
+        val drafts = ids.mapNotNull { id -> asked.modelled[id]?.get(facet.key)?.let { id to it } }.toMap()
+        return PortionCount(
+            values,
+            made.context,
+            asked.cast?.vectors?.keys.orEmpty(),
+            made.rows,
+            index.recorded(),
+            drafts,
+        )
     }
 
     /**
@@ -159,19 +180,12 @@ internal class FacetRead(
         return Owned(corrected, answers, drafted, allNamed, within)
     }
 
-    /**
-     * Of every work the values of the facet the user said it has ([added]) or has not, for the calibration: one answer
-     * one value, nothing spread over the values' hierarchy; of a work the user said all named every value it has not —
-     * "no other": the noes of the values the user never saw, the low scores, which no single answer reaches.
-     */
-    private fun said(index: ValueIndex, owned: Owned, task: SuggestionTask, added: Boolean): List<IntArray> =
-        ids.mapIndexed { i, id ->
-            if (!added && owned.allNamed[i]) task.rejected[i]
-            else
-                index.ofKeys(
-                    read.corrections[id].orEmpty().filter { it.facet == facet.key && it.added == added }.map { it.key }
-                )
-        }
+    /** Direct answers for calibration, without hierarchy expansion. */
+    private fun said(index: ValueIndex, added: Boolean): List<IntArray> = ids.map { id ->
+        index.ofKeys(
+            read.corrections[id].orEmpty().filter { it.facet == facet.key && it.added == added }.map { it.key }
+        )
+    }
 
     /**
      * What each work has of the facet and was answered of it: its values [corrected] by the user's answers, the
@@ -196,37 +210,13 @@ internal class FacetRead(
     private fun ownLine(): String? =
         facet.original?.takeIf { !facet.editable }?.let { TextVectors.blocks(store.id, store.schema)[it]?.first }
 
-    /**
-     * The task of the facet's [values] ([index]): EVERY WORK'S ARRAYS MADE SIDE BY SIDE ON EVERY CORE, each of its own
-     * work alone, of what is read already — what it has, was answered of ([owned]), may have and may not, is taught by
-     * besides — with the names of the values, their groups and texts of the value side of a pass (none of the scoring
-     * kept: it knows every value), the [context] and the [inputs]; [named]: of every row, the values the site's line
-     * names, a witness among the examples, never a value taught.
-     */
-    private fun task(
-        values: List<String>,
-        index: ValueIndex,
-        owned: Owned,
-        context: TaskContext,
-        inputs: List<InputBlock>,
-        named: List<List<String>>?,
-    ): SuggestionTask {
-        val side = asked.side
+    /** A facet's rows, with no reference back to the reading or to the vectors on the card. */
+    private fun labels(index: ValueIndex, owned: Owned, taken: InputsTaken, named: List<List<String>>?): FacetRows {
         val assigned = ofEvery(ids.size) { i -> index.ofKeys(owned.corrected[ids[i]]?.get(facet.key).orEmpty()) }
         laps.lap("task: assigned")
         val confirmed = ofEvery(ids.size) { i -> answered(index, owned, i, added = true) }
         val (allowedOf, barredOf) = limits(index)
-        // Of a facet of one value a work, the one the user said the work has says it has none other. "No other" says no
-        // of the values the work may have alone (#46): of the characters, those of its universes and the original ones
-        // — never every character of the dictionary, which the work could not have whatever its texts say
-        val single = facet.key in store.singleFacets
-        val rejected =
-            ofEvery(ids.size) { i ->
-                if (owned.allNamed[i] || (single && assigned[i].isNotEmpty())) {
-                    val own = assigned[i].toHashSet()
-                    (allowedOf[i]?.asIterable() ?: values.indices).filter { it !in own }.toIntArray()
-                } else answered(index, owned, i, added = false)
-            }
+        val denied = ofEvery(ids.size) { i -> answered(index, owned, i, added = false) }
         laps.lap("task: answered")
         // What the site and the dictionary say of the work, inputs of its pairs: the site's values of the facet, its
         // examples of another facet, the values its line names, the drafts
@@ -241,28 +231,22 @@ internal class FacetRead(
                 )
             }
         laps.lap("task: examples")
-        return SuggestionTask(
-            itemIds = ids.toLongArray(),
-            // The items of one work held out together: the user's answers on the work label them alike (#51)
-            foldKeys = LongArray(ids.size) { read.workOf[ids[it]] ?: ids[it] },
-            inputs = inputs,
-            values = side?.names ?: asked.kept?.names ?: Matrix(values.size, 0),
-            valueKeys = values,
-            assigned = assigned,
-            confirmed = confirmed,
-            rejected = rejected,
-            context = context.of,
-            contextKeys = context.keys,
-            allowed = allowedOf,
-            barred = barredOf,
-            groupings = side?.groupings ?: asked.kept?.groupings.orEmpty(),
-            // A value the user said nothing of is no word: of a work not said all named, none learnt of it
-            lackWeight = 0.0,
-            examples = examplesOf,
-            drafts = List(ids.size) { IntArray(0) },
-            draftWeight = 0.0,
-            hints = side?.hints.orEmpty(),
-            hintTexts = side?.hintTexts ?: Matrix(0, 0),
+        val held = held(owned, index)
+        laps.lap("task: held")
+        return FacetRows(
+            ids,
+            LongArray(ids.size) { read.workOf[ids[it]] ?: ids[it] },
+            taken,
+            owned.allNamed,
+            assigned,
+            confirmed,
+            denied,
+            allowedOf,
+            barredOf,
+            examplesOf,
+            held,
+            said(index, added = true),
+            said(index, added = false),
         )
     }
 
@@ -287,7 +271,12 @@ internal class FacetRead(
                 allowedSets.map { a -> a?.let { made.getOrPut(it) { index.of(it) } } }
             }
         laps.lap("task: allowed")
-        val barredOf = ofEvery(ids.size) { i -> asked.barred?.invoke(ids[i])?.let(index::of) ?: IntArray(0) }
+        val barredSets = ofEvery(ids.size) { i -> asked.barred?.invoke(ids[i]) }
+        val empty = IntArray(0)
+        val barredOf =
+            IdentityHashMap<Set<String>, IntArray>().let { made ->
+                barredSets.map { set -> if (set == null) empty else made.getOrPut(set) { index.of(set) } }
+            }
         laps.lap("task: barred")
         return allowedOf to barredOf
     }
@@ -310,13 +299,6 @@ internal class FacetRead(
             )
         }
 }
-
-/**
- * What a portion of the works of a pass tells of the value side of a facet ([FacetRead.counted]): the [values] its
- * works have or were answered of, the keys of every work's [context], in its order, the [castTexts] of their lines with
- * vectors.
- */
-internal class PortionCount(val values: Set<String>, val context: List<List<String>>, val castTexts: Set<String>)
 
 /**
  * EVERY WORK'S ARRAY MADE SIDE BY SIDE ON EVERY CORE: each of its own work alone, of what is read already — of

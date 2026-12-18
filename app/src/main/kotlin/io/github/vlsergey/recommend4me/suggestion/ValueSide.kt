@@ -30,21 +30,16 @@ internal class ValueSide(
     /** The column of every key of the context. */
     private val columns: Map<String, Int> = contextKeys.withIndex().associate { (i, k) -> k to i }
 
-    /** Of every work's keys of its context ([rows]), its columns: a key no column is of left out. */
-    fun columnsOf(rows: List<List<String>>): List<IntArray> {
-        // A column once a work, in the order of its keys, none boxed: a work's row of the last of them seen
-        val seenIn = IntArray(contextKeys.size) { -1 }
-        return rows.mapIndexed { r, row ->
-            val out = IntArray(row.size)
+    /** Consume the portion, translating its rows in place. Keys are unique and in encounter order. */
+    fun columnsOf(context: TaskContext): List<IntArray> {
+        val places = IntArray(context.keys.size) { columns[context.keys[it]] ?: -1 }
+        return context.of.map { row ->
             var n = 0
-            for (key in row) {
-                val c = columns[key]
-                if (c != null && seenIn[c] != r) {
-                    seenIn[c] = r
-                    out[n++] = c
-                }
+            for (i in row.indices) {
+                val c = places[row[i]]
+                if (c >= 0) row[n++] = c
             }
-            out.copyOf(n)
+            if (n == row.size) row else row.copyOf(n)
         }
     }
 
@@ -185,9 +180,11 @@ internal class ValueCount(facet: String) {
 internal class ContextCount {
     private val counts = LinkedHashMap<String, IntArray>()
 
-    /** The keys of the context of every work of a portion, a row of each. */
-    fun add(rows: List<List<String>>) = rows.forEach { row ->
-        row.distinct().forEach { counts.getOrPut(it) { IntArray(1) }[0]++ }
+    /** The portion's rows have a column once at most. Merge by key once per column, in encounter order. */
+    fun add(context: TaskContext) {
+        val local = IntArray(context.keys.size)
+        context.of.forEach { row -> row.forEach { local[it]++ } }
+        context.keys.forEachIndexed { c, key -> counts.getOrPut(key) { IntArray(1) }[0] += local[c] }
     }
 
     /**
