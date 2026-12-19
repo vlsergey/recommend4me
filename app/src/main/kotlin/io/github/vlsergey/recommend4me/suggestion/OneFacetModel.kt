@@ -43,7 +43,7 @@ internal class OneFacetModel(
         val works = said.answered(facetKey)
         val counted = pass.counted(works)
         val side = pass.side(counted.count, said.answers.all)
-        return FacetPortions(pass, side, works, lazy { pass.prepared(counted, side) })
+        return FacetPortions(pass, side, works, pass.prepared(counted, side))
     }
 
     /**

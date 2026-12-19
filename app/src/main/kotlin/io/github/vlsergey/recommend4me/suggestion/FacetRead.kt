@@ -145,6 +145,7 @@ internal class FacetRead(
             made.rows,
             index.recorded(),
             drafts,
+            read.preloaded,
         )
     }
 

@@ -100,7 +100,7 @@ private constructor(
      * of the ordinary memory goes through a buffer of the driver first. Of what a kernel is handed and gives back, laid
      * out here and sent at once. Freed by [close].
      */
-    inner class Pinned internal constructor(val bytes: Long) : AutoCloseable {
+    inner class Pinned internal constructor(val bytes: Long) : AutoCloseable, DownloadBuffer {
         val segment: MemorySegment =
             Arena.ofConfined().use { a ->
                 val out = a.allocate(ValueLayout.ADDRESS)
@@ -248,9 +248,15 @@ private constructor(
             if (bytes > 0) copyBytes(at(at), from.segment, bytes, HOST_TO_DEVICE)
         }
 
-        /** [bytes] from [at] bytes on written into [into] from its start. */
-        fun download(into: Pinned, bytes: Long, at: Long = 0) {
-            if (bytes > 0) copyBytes(into.segment, at(at), bytes, DEVICE_TO_HOST)
+        /** [bytes] from [at] bytes on into a pinned buffer or directly into the processor's half-precision rows. */
+        fun download(into: DownloadBuffer, bytes: Long, at: Long = 0) {
+            val host =
+                when (into) {
+                    is Pinned -> into.segment
+                    is HalfMatrix -> into.slice(0, into.rows)
+                }
+            require(at >= 0 && bytes in 0..host.byteSize() && at <= this.bytes - bytes)
+            if (bytes > 0) copyBytes(host, at(at), bytes, DEVICE_TO_HOST)
         }
 
         /** Every byte made nought. */

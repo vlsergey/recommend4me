@@ -62,23 +62,8 @@ internal class WorkPasses(
         }
     }
 
-    /**
-     * The inputs alone of the works [ids] — [TaskPortions.MOST] of them at most —, put on the card when there is one:
-     * of a task made of the rest of them once ([FittingPortion]), its inputs read at every walk over it.
-     */
-    fun inputsOf(store: SourceStore, encoder: TextEncoder, ids: List<Long>): WorkInputs {
-        check(ids.size <= TaskPortions.MOST) {
-            "${store.id}: the inputs of ${ids.size} works at once refused, a portion holds ${TaskPortions.MOST}"
-        }
-        return WorkInputs.read(
-            store,
-            ids,
-            encoder,
-            plugins.imageEncoder()?.id,
-            stores.typeOf(store.id).setDirections.ids(),
-            cards.getIfAvailable()?.cublas(),
-        )
-    }
+    /** Only the input rows already handed to the fitting are available at this point. */
+    fun prepare(inputs: PreloadedInputs): WorkInputs = inputs.prepare(cards.getIfAvailable()?.cublas())
 
     /**
      * Of the works of the items [ids] of the [store], when what their chances are made of last changed, milliseconds:

@@ -502,23 +502,21 @@ expectation were made anew from the first): one work of the queue of the type, t
 sources changed kept waiting in it, whole, NOTHING OF IT HOLDING MORE
 THAN TEN THOUSAND WORKS (user, 2026-11-17: of ficbook's 1.39 million works a pass holding every work
 was more than the memory of 12 GB). The works a facet learns of are read a portion at a time in the
-order of their ids (`WorkPasses.forEachPortion`, `TaskPortions.MOST`), each portion read anew of
-the database at every walk and let go before the next: no reading of more works at once is let
-through (`WorkPasses.worksRead`). A facet after another down the chain (`FacetFitting`, `FacetPass`), each walking
-the works:
-- once, of their values alone (no vector read): what its value side is made of (`ValueCount`) — the
+order of their ids (`WorkPasses.forEachPortion`, `TaskPortions.MOST`). Each read is limited to one
+portion by `WorkPasses.worksRead`. One field at a time, `FacetFitting` and `FacetPass` walk the works
+in the following stages.
+- The first walk preloads the inputs and counts the value side (`ValueCount`) — the
   values the works have or were answered of, the keys of their context and how many works have each
   (a key of one work alone no column), the pairs of characters the works may have, the texts of
   their lines read, the fingerprints of the works, streamed in the order of their ids whatever the
   portions (`WorksPrint`). The value side (`ValueSide`): those values and every one the dictionary
   knows, their names, groups and texts, the columns of the context, the basis of the facet — of the
-  values, never of the works;
-- once, at the first walk that needs them, to make the task of every portion of the value side
-  without the inputs of its works (`FacetPass.prepared`, `FittingPortion`), a list handed to every
-  walk after: those walks read the inputs of a portion's works alone, put on the card, and let them
-  go (owner, 2026-12-12: the portions prepared held for one fitting, data made and handed down, no
-  store looked up by a key; of ficbook's languages a walk read its works whole again, 1.1 s a
-  portion);
+  values. Each portion keeps its ordered packed text rows, pictures and sets (`PreloadedInputs`).
+- Before fitting, `FacetPass.prepared` translates each portion's labels to the shared columns.
+  Each `FittingPortion` carries its own inputs through fitting and calibration (owner, 2026-12-19).
+  The next field or task starts with a fresh read. `InputsAhead` prepares up to two portions while
+  the model consumes the previous ones in order. The active half-precision text matrices and card
+  allocations are released after use. The database is refused while preparing these matrices.
 - as often as its suggester's fitting needs, of the same value side (`FacetPortions`), unless the
   model kept was fitted on the same basis; the calibration of what the folds said of the works the
   user answered on, by their ids;

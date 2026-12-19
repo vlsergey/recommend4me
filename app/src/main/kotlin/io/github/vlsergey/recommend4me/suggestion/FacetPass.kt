@@ -10,7 +10,6 @@ import io.github.vlsergey.recommend4me.item.EveryItemFacets
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
-import java.util.concurrent.atomic.AtomicReference
 import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger(FacetPass::class.java)
@@ -23,7 +22,7 @@ private val log = LoggerFactory.getLogger(FacetPass::class.java)
  * its works ([FacetChain.before]), what the value side is made of ([side]); it hands its numbered portions
  * ([PortionCount]) to the walk that translates them to the common columns ([prepared]); every walk after — as many as
  * its suggester's fitting needs ([FacetPortions]), the one of its chances ([FacetScoring]) — goes over those tasks, the
- * inputs of their works read anew ([eachWithInputs]) (owner, 2026-12-12).
+ * preloaded inputs prepared for the card ([eachWithInputs]) (owner, 2026-12-12).
  */
 internal class FacetPass(
     val store: SourceStore,
@@ -174,15 +173,14 @@ internal class FacetPass(
     )
 
     /**
-     * The portion of the works [ids] of the walk of the works' values read and told of: its values alone, but of a
-     * facet after the first in the chain, whose context the facets before it make of the works' inputs, put on the card
-     * and freed once told.
+     * Read the rows of [ids] and preload their inputs for the fit. When preceding models need them, put them on the
+     * card now too. Only the compact rows survive this step.
      */
     private fun countedOf(ids: List<Long>, known: EveryItemFacets): PortionTold {
         checkpoint()
-        val inputs = k > 0 || reading.chain.casts.reads(store, facet)
+        val card = k > 0 || reading.chain.casts.reads(store, facet)
         return reading.passes
-            .worksRead(store, encoder, ids, characters, card = inputs, inputs = inputs, known = known)
+            .worksRead(store, encoder, ids, characters, card = card, inputs = true, known = known)
             .use { read ->
                 val p = portionOf(read, reading.chain.before(store, encoder, read, k, models))
                 val told =
@@ -219,39 +217,20 @@ internal class FacetPass(
     }
 
     /**
-     * The task of every portion of [portions] made once, with the inputs of its works read anew, handed to [action] in
-     * their order: the inputs of the next portion read and put on the card while [action] works on this one, side by
-     * side (owner, 2026-12-12: "prefetch the next portion's inputs") — the disk's work under the card's and the
-     * processor's —, and those of each freed once [action] is done with it.
+     * The tasks of [portions] with their preloaded inputs, handed to [action] in their order. [InputsAhead] prepares
+     * the next portions while [action] works on these, freeing each once used.
      */
     fun eachWithInputs(portions: List<FittingPortion>, action: (FittingPortion, FacetData) -> Unit) {
-        if (portions.isEmpty()) return
-        checkpoint()
-        var inputs = inputsOf(portions.first())
-        portions.forEachIndexed { i, portion ->
-            checkpoint()
-            val next = portions.getOrNull(i + 1)
-            val ahead = AtomicReference<WorkInputs?>()
-            var done = false
-            try {
-                reading.background.sideBySide(
-                    AHEAD,
-                    2,
-                    listOf({ action(portion, portion.data.withInputs(inputs)) }, { ahead.set(next?.let(::inputsOf)) }),
-                )
-                done = true
-            } finally {
-                inputs.close()
-                // Failed: what was read ahead goes with this portion's
-                if (!done) ahead.get()?.close()
-            }
-            ahead.get()?.let { inputs = it }
+        InputsAhead.walk(reading.background, portions, checkpoint, ::prepareInputs) { portion, inputs ->
+            action(portion, portion.data.withInputs(inputs))
         }
     }
 
-    /** The inputs of the works of the [portion] read and put on the card. */
-    private fun inputsOf(portion: FittingPortion): WorkInputs =
-        reading.passes.inputsOf(store, encoder, portion.data.ids)
+    /** The inputs already read for [portion], put on the card. */
+    private fun prepareInputs(portion: FittingPortion): WorkInputs =
+        DatabaseRefused.during(FacetChain.computation(store, facet)) {
+            reading.passes.prepare(portion.inputs)
+        }
 
     /**
      * The value side of the facet ([ValueSide]) of what the walk over every work [counted], of the dictionary's value
@@ -309,6 +288,3 @@ private const val NANOS_PER_MS = 1_000_000L
 
 /** The name of the threads the portions are made side by side on. */
 private const val NAME = "facet-portions"
-
-/** The name of the threads a walk over the tasks made reads the inputs of the next portion on. */
-private const val AHEAD = "facet-inputs-ahead"

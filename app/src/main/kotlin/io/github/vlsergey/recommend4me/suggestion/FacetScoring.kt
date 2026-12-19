@@ -36,10 +36,10 @@ internal class FacetScoring {
 
     /**
      * Every work of the [pass] scored by the [model], its cutoff made anew; nothing of a model of no calibration. The
-     * works the model learnt of by the tasks of the [fitted] portions made for it, the inputs of their works read anew;
-     * the works rated and not answered on read whole. Whether the cutoff moved.
+     * works the model learnt of by the tasks of the [fitted] portions made for it, their preloaded inputs; the works
+     * rated and not answered on read whole. Whether the cutoff moved.
      */
-    fun walk(pass: FacetPass, model: PassModel?, fitted: Lazy<List<FittingPortion>>): Boolean {
+    fun walk(pass: FacetPass, model: PassModel?, fitted: List<FittingPortion>): Boolean {
         val facet = pass.facet
         val store = pass.store
         val calibration = model?.calibration ?: return false
@@ -57,7 +57,7 @@ internal class FacetScoring {
         }
         // Of the works the user rated or answered on of the facet: the works the user looks at, not every one (owner,
         // 2026-11-19: no walk over every work of a source to make its models)
-        pass.eachWithInputs(fitted.value) { portion, data -> scored(data, portion.drafted(facet.key)) }
+        pass.eachWithInputs(fitted) { portion, data -> scored(data, portion.drafted(facet.key)) }
         val answered = pass.said.answered(facet.key)
         pass.forEach(inputs = true, only = pass.said.rated.filter { it !in answered }) { p ->
             scored(pass.data(p, model.side), p.made)

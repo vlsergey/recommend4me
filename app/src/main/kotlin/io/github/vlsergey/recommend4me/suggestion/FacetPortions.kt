@@ -2,10 +2,10 @@ package io.github.vlsergey.recommend4me.suggestion
 
 /**
  * THE WORKS OF A FACET'S PASS AS ITS SUGGESTER FITS ON THEM ([TaskPortions]): the [side] of its values alike for every
- * portion, the task of every portion made once ([portions]: [FacetPass.prepared]) at the first walk that needs them and
- * handed to every walk after, the inputs of its works read anew and put on the card at each
- * ([FacetPass.eachWithInputs]). Of the [works] the user answered on alone: the model learns of the user's word, and a
- * work the user said nothing of teaches it nothing (user, 2026-11-19).
+ * portion, the task of every portion made once ([portions]: [FacetPass.prepared]) before fitting and handed to every
+ * walk after, the preloaded inputs put on the card at each ([FacetPass.eachWithInputs]). Of the [works] the user
+ * answered on alone: the model learns of the user's word, and a work the user said nothing of teaches it nothing (user,
+ * 2026-11-19).
  *
  * Of the works the user answered on, what the user said of them, as the walks read them ([answered]): what the
  * calibration of the facet is learnt of — a few works, never every one.
@@ -15,8 +15,8 @@ internal class FacetPortions(
     private val side: ValueSide,
     /** The works the model learns of: those the user answered on of the facet ([answered]). */
     private val works: Collection<Long>,
-    /** The task of every portion of the [works], made at the first walk that needs them. */
-    private val portions: Lazy<List<FittingPortion>>,
+    /** The task of every portion of the [works], prepared before fitting. */
+    private val portions: List<FittingPortion>,
 ) : TaskPortions {
     override val items: Int = works.size
 
@@ -45,14 +45,15 @@ internal class FacetPortions(
             }
     }
 
-    /** What the user said of the works answered on, by the work's id, as the last walk read them. */
+    /** What the user said of the works answered on, by the work's id, prepared once for all walks. */
     private val said = HashMap<Long, Said>()
 
+    init {
+        portions.forEach { remember(it.data) }
+    }
+
     override fun forEach(action: (SuggestionTask) -> Unit) =
-        pass.eachWithInputs(portions.value) { _, data ->
-            remember(data)
-            action(data.task)
-        }
+        pass.eachWithInputs(portions) { _, data -> action(data.task) }
 
     /** What the user said of the works of a portion [data] answered on. */
     private fun remember(data: FacetData) {

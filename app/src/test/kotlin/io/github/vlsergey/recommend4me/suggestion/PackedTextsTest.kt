@@ -25,7 +25,7 @@ class PackedTextsTest {
         texts.put(1, ByteVectors.pack(first))
         texts.put(2, ByteVectors.pack(FloatArray(2)))
         texts.put(3, ByteVectors.pack(last))
-        val block = texts.block("title", null)
+        val block = texts.prepared("title").block(null)
         assertNull(block.card)
         assertContentEquals(intArrayOf(3, 1), block.rows)
         val expected = HalfMatrix(2, 3)
@@ -34,18 +34,22 @@ class PackedTextsTest {
     }
 
     @Test
-    fun `the layout and items need no host copy and host readers share one`() {
-        var reads = 0
-        val block =
-            InputBlock("title", 3, intArrayOf(1), null) {
-                reads++
-                HalfMatrix(1, 3)
+    fun `a prepared portion has all its rows before the first walk and can be used again`() {
+        val texts = PackedTexts(2, 3)
+        texts.put(1, ByteVectors.pack(floatArrayOf(1f, 0f, -1f)))
+        val picture = InputBlock("cover", HalfMatrix(1, 3), intArrayOf(0))
+        val prepared = PreloadedInputs(listOf(texts.prepared("title")), listOf(picture), booleanArrayOf(false, true))
+        texts.put(1, ByteVectors.pack(FloatArray(3)))
+        repeat(3) {
+            prepared.prepare(null).use { inputs ->
+                assertSame(prepared, inputs.preloaded)
+                assertContentEquals(booleanArrayOf(false, true), inputs.encoded)
+                assertSame(picture, inputs.blocks.last())
+                val block = inputs.blocks.first()
+                assertContentEquals(intArrayOf(-1, 0), block.slots(2))
+                assertEquals(-1f, block.vectors[0, 2])
             }
-        assertEquals(3, block.dim)
-        assertContentEquals(intArrayOf(-1, 0), block.slots(2))
-        assertEquals(0, reads)
-        assertSame(block.vectors, block.vectors)
-        assertEquals(1, reads)
+        }
     }
 
     @Test
@@ -65,7 +69,7 @@ class PackedTextsTest {
                 }
             val texts = PackedTexts(data.size, dim)
             data.forEachIndexed(texts::put)
-            val block = texts.block("title", card)
+            val block = texts.prepared("title").block(card)
             assertNotNull(block.card).use { gpu ->
                 val size = dim.toLong() * Short.SIZE_BYTES
                 gpu.cublas.withMemory(0, 0) { memory ->
@@ -74,6 +78,9 @@ class PackedTextsTest {
                     data.forEachIndexed { i, bytes ->
                         val actual = host.segment.asSlice(i * size, size).toArray(ValueLayout.JAVA_BYTE)
                         assertContentEquals(ByteVectors.halves(bytes), actual)
+                        val expected = HalfMatrix(1, dim)
+                        expected.putHalves(0, actual)
+                        for (k in 0 until dim) assertEquals(expected[0, k], block.vectors[i, k])
                     }
                 }
             }

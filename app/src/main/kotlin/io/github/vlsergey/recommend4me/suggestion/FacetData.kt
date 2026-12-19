@@ -44,14 +44,14 @@ internal class FacetData(
      * offered.
      */
     private val keys: List<ValueKey?>,
-    /** How the task takes the inputs of its works ([InputsTaken]): of a task made once, its inputs read anew. */
+    /** How the task takes the inputs of its works ([InputsTaken]): including the preloaded rows of a fit. */
     private val inputsOf: InputsTaken,
 ) {
     /** The value [v] of the task as the facet's value; null of one no chance of which is given back. */
     fun keyOf(v: Int): ValueKey? = keys[v]
 
     /**
-     * The task with the inputs [raw] of its works read anew: those the facet takes of them ([InputsTaken]), its works
+     * The task with the preloaded inputs [raw] of its works: those the facet takes of them ([InputsTaken]), its works
      * judged by them.
      */
     fun withInputs(raw: WorkInputs) =

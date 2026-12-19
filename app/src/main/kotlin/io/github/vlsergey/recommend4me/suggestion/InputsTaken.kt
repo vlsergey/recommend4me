@@ -8,7 +8,7 @@ import io.github.vlsergey.recommend4me.cast.TaskCast
  * facet of the site's own, its values written out, no input of it ([ownLine]) —, and of a facet that reads the site's
  * line of characters and pairings, the way chosen of it in the line's place ([TaskCast]), of the works' [lines], their
  * [ids] and the keys of their own context ([context]) read once. The same of the inputs read with the rest of the works
- * ([FacetRead.data]) and of those read anew at every walk over a task made once ([FacetData.withInputs]).
+ * ([FacetRead.data]) and of preloaded rows prepared for each product ([FacetData.withInputs]).
  */
 internal class InputsTaken
 private constructor(

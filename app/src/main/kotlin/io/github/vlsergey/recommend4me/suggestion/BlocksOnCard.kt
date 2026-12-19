@@ -46,7 +46,7 @@ internal object PackedOnCard {
     }
 
     /** No room for the temporary packed copy or no compiler: the host rows are still available. */
-    fun put(card: Cublas, rows: List<ByteArray>, dim: Int, items: IntArray): CardRows? =
+    fun put(card: Cublas, rows: List<ByteArray>, dim: Int, items: IntArray, decoded: HalfMatrix): CardRows? =
         card.lock.withLock {
             val kernels = kernels(card) ?: return null
             val n = rows.size.toLong() * dim
@@ -73,6 +73,7 @@ internal object PackedOnCard {
                 memory.free(host)
                 kernels.launch("unpack_texts", n, n, dim, src, vectors)
                 memory.free(src)
+                vectors.download(decoded, n * Short.SIZE_BYTES)
                 CardRows(card, memory, vectors, ids, items.size, dim).also { kept = true }
             } catch (_: NoCardRoom) {
                 null

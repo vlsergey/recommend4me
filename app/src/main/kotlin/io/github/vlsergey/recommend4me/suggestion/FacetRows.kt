@@ -8,7 +8,7 @@ import java.util.IdentityHashMap
 
 /**
  * One portion handed from counting to fitting. The labels and context are already numbered locally. Only the facet's
- * own drafts are needed for calibration. No work, preceding score or input block is retained.
+ * own drafts are needed for calibration. Its preloaded inputs carry no card allocations.
  */
 internal class PortionCount(
     val values: Set<String>,
@@ -17,6 +17,7 @@ internal class PortionCount(
     private val rows: FacetRows,
     private val keys: Array<String>,
     private val drafts: Map<Long, Map<ValueKey, Chance>>,
+    private val inputs: PreloadedInputs,
 ) {
     fun prepare(store: SourceStore, facet: FacetDef, side: ValueSide): FittingPortion {
         val places = IntArray(keys.size) { side.index[keys[it]] ?: -1 }
@@ -24,6 +25,7 @@ internal class PortionCount(
         return FittingPortion(
             mapped.data(store, facet, side, null, context, emptyList(), BooleanArray(rows.ids.size)),
             drafts,
+            inputs,
         )
     }
 }

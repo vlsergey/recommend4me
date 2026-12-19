@@ -122,9 +122,13 @@ class TextVectorRepository(private val db: DSLContext) {
                     TEXT_VECTOR.ENCODER.eq(encoder),
                 )
                 .and(keys?.let { TEXT_VECTOR.TEXT_KEY.oneOf(it) } ?: DSL.noCondition())
-                .fetchLazy()
+                .fetchResultSet()
                 .use { rows ->
-                    rows.forEach { out.getOrPut(it.value1()!!) { HashMap() }[it.value2()!!] = it.value3()!! }
+                    while (rows.next()) {
+                        val id = rows.getLong(TEXT_VECTOR.ITEM_ID.name)
+                        val key = rows.getString(TEXT_VECTOR.TEXT_KEY.name)
+                        out.getOrPut(id) { HashMap() }[key] = rows.getBytes(TEXT_VECTOR.VEC.name)
+                    }
                 }
         }
         return out

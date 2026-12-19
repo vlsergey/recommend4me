@@ -112,9 +112,9 @@ internal class FacetFitting(
 
     /**
      * A facet's model as a pass made it ([model]), whether it is other than kept before ([changed]), and the tasks of
-     * the portions of the works it learnt of ([fitted]), made at the first walk that needed them.
+     * the portions of the works it learnt of ([fitted]), prepared before fitting the model.
      */
-    private class Modelled(val model: PassModel, val changed: Boolean, val fitted: Lazy<List<FittingPortion>>)
+    private class Modelled(val model: PassModel, val changed: Boolean, val fitted: List<FittingPortion>)
 
     /**
      * The facet's model of the [pass] by the [suggester]: its value side read of a walk over the works' values, the
@@ -142,9 +142,8 @@ internal class FacetFitting(
         val portionCount = counted.portions.size
         val countedWorks = counted.count.works
         checkpoint()
-        // The task of every portion made once, at the first walk that needs them, and handed to every walk after
-        // (owner, 2026-12-12): of a model kept as it was and no calibration, none
-        val fitted = lazy { pass.prepared(counted, side) }
+        // One explicit preparation, shared by every pass of the fit and by calibration.
+        val fitted = pass.prepared(counted, side)
         val portions = FacetPortions(pass, side, works, fitted)
         // The task kept in files when asked for, a portion a file: its fitting made again and measured apart
         tasksFolder?.let { dir -> keepTasks(store, facet, portions, dir) }

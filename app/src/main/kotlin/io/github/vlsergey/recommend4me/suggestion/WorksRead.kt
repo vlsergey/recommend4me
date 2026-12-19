@@ -102,6 +102,7 @@ internal class WorksRead(
         else WorkInputs.none(this.ids.size)
 
     val inputs: List<InputBlock> = own.blocks
+    val preloaded: PreloadedInputs = own.preloaded
 
     /**
      * Whether each work of [ids], in their order, has the vector of one of its texts at least ([WorkInputs.encoded]): a

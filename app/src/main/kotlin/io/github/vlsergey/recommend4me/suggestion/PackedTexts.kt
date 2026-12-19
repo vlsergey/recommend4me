@@ -21,16 +21,21 @@ internal class PackedTexts(items: Int, private val dim: Int) {
         } else packed[at] = bytes
     }
 
-    /** Only a reader of the host rows needs a second copy in half precision. */
-    fun block(name: String, card: Cublas?): InputBlock {
-        val items = rows.copyOf(packed.size)
-        val data = packed.toList()
-        val width = dim
-        val onCard = card?.let { PackedOnCard.put(it, data, width, items) }
-        return InputBlock(name, width, items, onCard) {
-            val host = HalfMatrix(data.size, width)
-            data.forEachIndexed { i, bytes -> host.putHalves(i, ByteVectors.halves(bytes)) }
-            host
-        }
+    /** Keep just the ordered rows once the portion is read. */
+    fun prepared(name: String) = PackedBlock(name, dim, rows.copyOf(packed.size), packed.toList())
+}
+
+/** Compact input for every walk of this field. The half-precision matrix lives for one active portion. */
+internal class PackedBlock(
+    private val name: String,
+    private val dim: Int,
+    val rows: IntArray,
+    private val packed: List<ByteArray>,
+) {
+    fun block(card: Cublas?): InputBlock {
+        val host = HalfMatrix(rows.size, dim)
+        val onCard = card?.let { PackedOnCard.put(it, packed, dim, rows, host) }
+        if (onCard == null) packed.forEachIndexed { i, bytes -> host.putHalves(i, ByteVectors.halves(bytes)) }
+        return InputBlock(name, host, rows, onCard)
     }
 }

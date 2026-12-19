@@ -15,7 +15,9 @@ private val log = LoggerFactory.getLogger(WorkInputs::class.java)
  * least ([encoded]). Read with the rest of what the facets of the works read alike ([WorksRead]), or alone, for a task
  * made once and walked again and again ([FittingPortion]).
  */
-internal class WorkInputs(val blocks: List<InputBlock>, val encoded: BooleanArray) : AutoCloseable {
+internal class WorkInputs(val blocks: List<InputBlock>, val preloaded: PreloadedInputs) : AutoCloseable {
+    val encoded = preloaded.encoded
+
     /** The inputs on the card freed: nothing reads them after. */
     override fun close() {
         blocks.forEach { it.onCard?.close() }
@@ -23,7 +25,7 @@ internal class WorkInputs(val blocks: List<InputBlock>, val encoded: BooleanArra
 
     companion object {
         /** No input of the [count] works: of a reading of their values alone. */
-        fun none(count: Int) = WorkInputs(emptyList(), BooleanArray(count))
+        fun none(count: Int) = WorkInputs(emptyList(), PreloadedInputs(emptyList(), emptyList(), BooleanArray(count)))
 
         /**
          * The inputs of the works [ids] read of the [store] ([inputs]) — the texts' vectors of the [encoder], the
@@ -36,14 +38,29 @@ internal class WorkInputs(val blocks: List<InputBlock>, val encoded: BooleanArra
             imageEncoder: String?,
             sets: Map<SetKind, Long>,
             card: Cublas?,
-        ): WorkInputs {
-            val blocks = inputs(store, ids, encoder, imageEncoder, sets, card)
-            // Every work the models of the facets learnt from has its texts' vectors — its title's at least: one with
-            // none, captured just now and its texts not encoded yet, is of an input no model ever learnt of
-            val texts = TextVectors.blocks(store.id, store.schema).values.map { it.first }.toSet()
-            val encoded = BooleanArray(ids.size)
-            blocks.filter { it.name in texts }.forEach { block -> block.rows.forEach { encoded[it] = true } }
-            return WorkInputs(blocks, encoded)
+        ): WorkInputs = inputs(store, ids, encoder, imageEncoder, sets, card)
+    }
+}
+
+/** All rows of one portion read once for a fitting. No database handle, model or card allocation is kept. */
+internal class PreloadedInputs(
+    private val texts: List<PackedBlock>,
+    private val others: List<InputBlock>,
+    val encoded: BooleanArray,
+) {
+    /** Prepare both processor and card rows before handing a portion to the model. */
+    fun prepare(card: Cublas?): WorkInputs {
+        val blocks = ArrayList<InputBlock>(texts.size + others.size)
+        var ready = false
+        try {
+            texts.forEach { blocks += it.block(card) }
+            others.forEach { b ->
+                val gpu = card?.let { blockOnCard(it, b.name, b.vectors, b.rows) }
+                blocks += if (gpu == null) b else InputBlock(b.name, b.vectors, b.rows, gpu)
+            }
+            return WorkInputs(blocks, this).also { ready = true }
+        } finally {
+            if (!ready) blocks.forEach { it.onCard?.close() }
         }
     }
 }
@@ -63,19 +80,22 @@ private fun inputs(
     imageEncoder: String?,
     sets: Map<SetKind, Long>,
     card: Cublas?,
-): List<InputBlock> {
+): WorkInputs {
     val texts = TextVectors.blocks(store.id, store.schema).mapValues { it.value.first }
     // Where the time goes, of a pass over every work: every kind of vector read, the blocks laid out, put on the card
     val gathered = InputsGathered(ids)
     readOf(store, ids, encoder, texts, imageEncoder, sets, gathered)
-    val laid = gathered.blocks.map { (name, g) -> name to g.laidOut() }
+    val packed = gathered.texts.map { (name, g) -> g.prepared(name) }
+    val encoded = BooleanArray(ids.size)
+    packed.forEach { block -> block.rows.forEach { encoded[it] = true } }
+    val others =
+        gathered.blocks.map { (name, g) ->
+            val (vectors, rows) = g.laidOut()
+            InputBlock(name, vectors, rows)
+        }
     gathered.mark()
-    val out =
-        gathered.texts.map { (name, g) -> g.block(name, card) } +
-            laid.map { (name, l) ->
-                InputBlock(name, l.first, l.second, card?.let { blockOnCard(it, name, l.first, l.second) })
-            }
-    logInputs(store, ids, out, gathered, card != null)
+    val out = PreloadedInputs(packed, others, encoded).prepare(card)
+    logInputs(store, ids, out.blocks, gathered, card != null)
     return out
 }
 
