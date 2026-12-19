@@ -58,18 +58,19 @@ internal class Adam(
         var k = from
         if (Simd.on) {
             val sp = FloatVector.SPECIES_PREFERRED
+            val order = ByteOrder.nativeOrder()
             val end = from + sp.loopBound(n)
             // Keep each FP32 operation in the same order as the tail, including the two products of the slope.
             while (k < end) {
                 val at = k.toLong() * Float.SIZE_BYTES
-                val slope = FloatVector.fromMemorySegment(sp, g.seg, at, ORDER)
-                val mean = FloatVector.fromMemorySegment(sp, m.seg, at, ORDER).mul(b1).add(slope.mul(1 - b1))
+                val slope = FloatVector.fromMemorySegment(sp, g.seg, at, order)
+                val mean = FloatVector.fromMemorySegment(sp, m.seg, at, order).mul(b1).add(slope.mul(1 - b1))
                 val square =
-                    FloatVector.fromMemorySegment(sp, v.seg, at, ORDER).mul(b2).add(slope.mul(1 - b2).mul(slope))
-                mean.intoMemorySegment(m.seg, at, ORDER)
-                square.intoMemorySegment(v.seg, at, ORDER)
+                    FloatVector.fromMemorySegment(sp, v.seg, at, order).mul(b2).add(slope.mul(1 - b2).mul(slope))
+                mean.intoMemorySegment(m.seg, at, order)
+                square.intoMemorySegment(v.seg, at, order)
                 val delta = mean.mul(size).div(square.sqrt().add(EPSILON))
-                FloatVector.fromMemorySegment(sp, x.seg, at, ORDER).sub(delta).intoMemorySegment(x.seg, at, ORDER)
+                FloatVector.fromMemorySegment(sp, x.seg, at, order).sub(delta).intoMemorySegment(x.seg, at, order)
                 k += sp.length()
             }
         }
@@ -85,8 +86,6 @@ internal class Adam(
     }
 
     private companion object {
-        val ORDER = ByteOrder.nativeOrder()
-
         /** How fast the running means forget: Adam's own, of the slope and of its square. */
         const val BETA1 = 0.9
         const val BETA2 = 0.999
