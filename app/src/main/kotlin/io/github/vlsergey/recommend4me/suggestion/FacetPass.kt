@@ -15,8 +15,8 @@ import java.util.concurrent.atomic.AtomicReference
  * pass holds more than [TaskPortions.MOST] works). The walk of the works' values ([counted]) reads every portion of the
  * database — its works ([WorksRead]), the dictionary's word on the values each work may have
  * ([FacetVocabularies.vocabularyOf]), the works' lines — and the values the models of the facets before this one give
- * its works ([FacetChain.before]), what the value side is made of ([side]); it hands its portions, those values packed
- * ([ChancesBefore]), to the walk that makes the facet's task of each once ([prepared]); every walk after — as many as
+ * its works ([FacetChain.before]), what the value side is made of ([side]); it hands its numbered portions
+ * ([PortionCount]) to the walk that translates them to the common columns ([prepared]); every walk after — as many as
  * its suggester's fitting needs ([FacetPortions]), the one of its chances ([FacetScoring]) — goes over those tasks, the
  * inputs of their works read anew ([eachWithInputs]) (owner, 2026-12-12).
  */
@@ -91,20 +91,8 @@ internal class FacetPass(
         return Portion(read, made, vocabulary, reading.chain.linesOf(store, facet, vocabulary, read))
     }
 
-    /**
-     * A portion as the walk of the works' values left it: its works [ids] and, of a facet after the first in the chain,
-     * the chances of the facets before it made of them, packed ([before]).
-     */
-    class CountedPortion(val ids: List<Long>, val before: ChancesBefore?)
-
-    /**
-     * What the walk of the works' values came to: what they tell of the value side ([count]), and its [portions],
-     * handed over once to the walk that makes their tasks ([prepared]), each let go as it is taken.
-     */
-    class Counted(val count: ValueCount, val portions: ArrayDeque<CountedPortion>) {
-        /** The bytes the chances of the facets before this one are kept in ([ChancesBefore]) as the walk left them. */
-        val keptBefore: Long = portions.sumOf { it.before?.bytes?.toLong() ?: 0L }
-    }
+    /** Each portion is consumed once as its rows are translated to the common columns. */
+    class Counted(val count: ValueCount, val portions: ArrayDeque<PortionCount>)
 
     /**
      * THE WALK OF THE WORKS' VALUES ALONE: what the works [only] tell of the value side of the facet ([ValueCount]),
@@ -112,11 +100,11 @@ internal class FacetPass(
      */
     fun counted(only: Collection<Long>): Counted {
         val count = ValueCount(facet.key)
-        val portions = ArrayDeque<CountedPortion>()
+        val portions = ArrayDeque<PortionCount>()
         reading.passes.portionsOf(only).chunked(SIDE_BY_SIDE).forEach { window ->
             reading.background.sideBySide(NAME, SIDE_BY_SIDE, window.map { ids -> { countedOf(ids) } }).forEach { c ->
                 count.add(c.read, c.told, c.vocabulary, c.castReader)
-                portions += c.portion
+                portions += c.told
             }
         }
         return Counted(count, portions)
@@ -124,15 +112,13 @@ internal class FacetPass(
 
     /**
      * What a portion of the walk of the works' values tells — of its works [read], of the dictionary's [vocabulary] and
-     * the way of the site's line [castReader] — of the value side ([told]), counted in the order of the portions, and
-     * the [portion] as the walk leaves it.
+     * the way of the site's line [castReader] — of the value side ([told]), counted in the order of the portions.
      */
     private class PortionTold(
         val read: WorksRead,
         val told: PortionCount,
         val vocabulary: Vocabulary?,
         val castReader: String?,
-        val portion: CountedPortion,
     )
 
     /**
@@ -142,7 +128,7 @@ internal class FacetPass(
      */
     private fun countedOf(ids: List<Long>): PortionTold {
         checkpoint()
-        val inputs = k > 0
+        val inputs = k > 0 || reading.chain.casts.reads(store, facet)
         return reading.passes.worksRead(store, encoder, ids, characters, card = inputs, inputs = inputs).use { read ->
             val p = portionOf(read, reading.chain.before(store, encoder, read, k))
             val told =
@@ -156,40 +142,26 @@ internal class FacetPass(
                 told,
                 p.vocabulary,
                 p.lines?.asked?.reader?.id,
-                CountedPortion(read.ids, if (k > 0) ChancesBefore.packed(store, read.ids, p.made) else null),
             )
         }
     }
 
-    /**
-     * THE TASK OF EVERY PORTION OF THE WALK OF THE WORKS' VALUES [counted] MADE ONCE, of the value [side]: each read
-     * again without the inputs of its works — of a facet that reads the site's line of characters with them, its way of
-     * the line reads them ([InputsTaken]) —, the chances of the facets before this one those the walk made; the
-     * portions taken of [counted] and let go one by one.
-     */
+    /** Materialize the common columns once. Nothing from the database is needed at this point. */
     fun prepared(counted: Counted, side: ValueSide): List<FittingPortion> {
-        val inputs = reading.chain.casts.reads(store, facet)
         val out = ArrayList<FittingPortion>(counted.portions.size)
         while (counted.portions.isNotEmpty()) {
+            checkpoint()
             val window = List(minOf(SIDE_BY_SIDE, counted.portions.size)) { counted.portions.removeFirst() }
-            val made = window.map { c -> { preparedOf(c, side, inputs) } }
+            val made = window.map { c ->
+                {
+                    DatabaseRefused.during(FacetChain.computation(store, facet)) {
+                        c.prepare(store, facet, side)
+                    }
+                }
+            }
             out += reading.background.sideBySide(NAME, SIDE_BY_SIDE, made)
         }
         return out
-    }
-
-    /**
-     * The task of the portion [c] of the walk of the works' values, of the value [side]: its works read again, their
-     * [inputs] when the facet's way of the site's line reads them, the chances before the facet those the walk made.
-     */
-    private fun preparedOf(c: CountedPortion, side: ValueSide, inputs: Boolean): FittingPortion {
-        checkpoint()
-        return reading.passes.worksRead(store, encoder, c.ids, characters, inputs = inputs).use { read ->
-            val made =
-                c.before?.unpacked(store)?.also { reading.chain.readAbove(store, read, it, k) }
-                    ?: reading.chain.before(store, encoder, read, k)
-            FittingPortion.of(data(portionOf(read, made), side), facet.key, made)
-        }
     }
 
     /**

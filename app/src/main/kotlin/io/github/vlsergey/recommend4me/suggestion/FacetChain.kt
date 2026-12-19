@@ -247,14 +247,6 @@ internal class FacetChain(
     fun before(store: SourceStore, encoder: TextEncoder, read: WorksRead, k: Int): MadeChances =
         if (k == 0) seeded(read.drafts) else chain(store, encoder, read, k)
 
-    /**
-     * Of the chances of the facets before the [k]-th [made] of the works of [read] before and handed down
-     * ([ChancesBefore]), the tags above those the models gave read, as [chain] reads them as it goes: what a reading of
-     * the works anew holds of the tags' hierarchy before the facet's own chances are made.
-     */
-    fun readAbove(store: SourceStore, read: WorksRead, made: WorkChances, k: Int) =
-        facetsOf(store).take(k).forEach { read.readAbove(it.key, made) }
-
     /** The works' lines of characters and pairings read for the [facet]; null of a facet that reads none. */
     fun linesOf(store: SourceStore, facet: FacetDef, vocabulary: Vocabulary?, read: WorksRead): SaidLines? =
         casts.asked(store, facet, vocabulary)?.let { it.said(read.casts(it)) }

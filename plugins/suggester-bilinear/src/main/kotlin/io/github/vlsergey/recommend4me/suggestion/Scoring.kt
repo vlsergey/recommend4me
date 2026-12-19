@@ -246,7 +246,7 @@ internal class Scoring(
                         folds,
                         rank,
                         (laid - started) / NANOS_IN_MILLI,
-                        onesPerItem(),
+                        onesPerItem,
                         (summed - laid) / NANOS_IN_MILLI,
                         blocksTold(),
                         (System.nanoTime() - summed) / NANOS_IN_MILLI,
@@ -264,7 +264,7 @@ internal class Scoring(
                         folds,
                         rank,
                         made[0],
-                        onesPerItem(),
+                        onesPerItem,
                         blocksTold(),
                         made[1],
                     ),
@@ -272,8 +272,8 @@ internal class Scoring(
             out
         }
 
-        private fun onesPerItem() =
-            "%.1f".format(features.ones.sumOf { it.size }.toDouble() / task.itemCount.coerceAtLeast(1))
+        private val onesPerItem: String
+            get() = "%.1f".format(features.ones.sumOf { it.size }.toDouble() / task.itemCount.coerceAtLeast(1))
 
         private fun blocksTold(): String {
             val names = design.blocks.indices.associate { design.blockOffsets[it] to design.blocks[it].name }
@@ -330,7 +330,12 @@ internal class Scoring(
             closed: List<IntArray>,
             least: Int,
             likely: FloatArray?,
-        ): List<Shown> {
+        ): List<Shown> = shown(ChoiceRows(rows, closed, likely), columns, least)
+
+        override fun shown(choice: ChoiceRows, columns: List<IntArray?>, least: Int): List<Shown> {
+            val rows = choice.rows
+            val closed = choice.closed
+            val likely = choice.likely
             require(columns.size == rows.size && closed.size == rows.size) {
                 "${columns.size} sets of values, ${closed.size} closed of ${rows.size} rows"
             }
@@ -338,7 +343,7 @@ internal class Scoring(
             coordinates
             val c = card
             if (c != null && least <= FeatureKernels.MAX_LEAST) {
-                runCatching { c.cublas.lock.withLock { c.shown(rows, columns, closed, least, likely) } }
+                runCatching { c.cublas.lock.withLock { c.shown(choice, columns, least) } }
                     .onSuccess {
                         return it
                     }
@@ -566,41 +571,19 @@ internal class Scoring(
             }
 
             /**
-             * Of [lists] one after another, laid out in [into] from int [at] on: where each begins among them, of their
-             * number + 1, then all of them; the ints written.
-             */
-            private fun laid(into: IntArray, at: Int, count: Int, lists: (Int) -> IntArray): Int {
-                val values = at + count + 1
-                var n = 0
-                for (r in 0 until count) {
-                    into[at + r] = n
-                    val list = lists(r)
-                    list.copyInto(into, values + n)
-                    n += list.size
-                }
-                into[at + count] = n
-                return count + 1 + n
-            }
-
-            /**
              * [SuggestionScores.shown] on the card, of every row at once: what the kernels read sent in one copy, from
              * page-locked memory; ONE PASS over a row (`shown_one`) — its likely into its stripe, the highest of the
              * rest merged by the warps' registers; the stripes packed (`shown_pack`); a row of more likely than a
              * stripe holds written again whole (`shown_likely`); what is chosen brought back in one copy. A value
              * likely above its own cutoff of [likely] — sent once a choosing — or, without them, above [half].
              */
-            fun shown(
-                rows: IntArray,
-                columns: List<IntArray?>,
-                closed: List<IntArray>,
-                least: Int,
-                likely: FloatArray?,
-            ): List<Shown> {
+            fun shown(choice: ChoiceRows, columns: List<IntArray?>, least: Int): List<Shown> {
+                val rows = choice.rows
                 check(!this.closed) { "the scores on the card are freed" }
                 val started = System.nanoTime()
                 val count = rows.size
                 if (count == 0) return emptyList()
-                val args = sent(rows, columns, closed, likely)
+                val args = sent(choice, columns)
                 // What it gives: of every row how many are likely and how many of the highest besides, their places and
                 // scores
                 val l = maxOf(least, 0)
@@ -649,19 +632,11 @@ internal class Scoring(
                 return result
             }
 
-            /**
-             * What the kernels read, laid out and sent in one copy from page-locked memory: ints one after another —
-             * the items, where each row's values begin and how many, the values, the closed and the examples by where
-             * each row's begin. Answers the arguments every kernel of the choosing begins with, the scoring's numbers
-             * on the card among them — the cutoff of every value of [likely] in a room of its own, or none.
-             */
-            private fun sent(
-                rows: IntArray,
-                columns: List<IntArray?>,
-                closed: List<IntArray>,
-                likely: FloatArray?,
-            ): Array<Any> {
-                val count = rows.size
+            private val choices = ChoiceOnCard(task, ::room, ::pinned)
+
+            private fun sent(choice: ChoiceRows, columns: List<IntArray?>): Array<Any> {
+                val count = columns.size
+                val common = choices.shared(choice)
                 // Every array of values once, every row by where its array begins (-1: every value)
                 val arrays = IdentityHashMap<IntArray, Int>()
                 var total = 0
@@ -674,29 +649,15 @@ internal class Scoring(
                         colLen[r] = cols.size
                     }
                 }
-                val closedSize = (0 until count).sumOf { closed[it].size }
-                val exSize = (0 until count).sumOf { task.examples[rows[it]].size }
-                val ins = IntArray(3 * count + total + 2 * (count + 1) + closedSize + exSize)
-                rows.copyInto(ins, 0)
-                colAt.copyInto(ins, count)
-                colLen.copyInto(ins, 2 * count)
-                val colsAt = 3 * count
+                val colsAt = 2 * count
+                val ins = IntArray(colsAt + total)
+                colAt.copyInto(ins)
+                colLen.copyInto(ins, count)
                 arrays.forEach { (a, at) -> a.copyInto(ins, colsAt + at) }
-                val closedFrom = colsAt + total
-                val closedInts = laid(ins, closedFrom, count) { closed[it] }
-                val exFrom = closedFrom + closedInts
-                laid(ins, exFrom, count) { task.examples[rows[it]] }
-                val inBytes = ins.size.toLong() * Int.SIZE_BYTES
-                val staging = pinned("in", inBytes)
-                staging.put(0, ins)
-                val input = room("in", inBytes)
-                input.upload(staging, inBytes)
+                val input = choices.send("columns", ins)
                 fun at(int: Int) = input.at(int.toLong() * Int.SIZE_BYTES)
-                val cutoff: Any =
-                    likely?.let { room("cutoff", it.size.toLong() * Float.SIZE_BYTES).also { r -> r.upload(it) } }
-                        ?: MemorySegment.NULL
                 return arrayOf<Any>(
-                    at(0),
+                    common.rows,
                     folded,
                     u,
                     width,
@@ -705,15 +666,15 @@ internal class Scoring(
                     shifts,
                     examples,
                     m,
+                    at(0),
                     at(count),
-                    at(2 * count),
                     at(colsAt),
-                    at(closedFrom),
-                    at(closedFrom + count + 1),
-                    at(exFrom),
-                    at(exFrom + count + 1),
+                    common.closedFrom,
+                    common.closedValues,
+                    common.exFrom,
+                    common.exValues,
                     half,
-                    cutoff,
+                    common.cutoff,
                 )
             }
 

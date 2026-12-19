@@ -30,8 +30,9 @@ class ListFilterSteps(
 
     /**
      * The list of the site's works, every one graded or not, a value of a field shown alone — the works of none of its
-     * values hidden too —, a row a value: the "field" ("universe", "characters"), the "value" (a universe as
-     * [UniverseSteps] names it, else its key), the "work" and whether the list has it: "listed" yes or no.
+     * values hidden too —, a row a value: the "field" ("universe", "characters", "tags"), the "value" (a universe as
+     * [UniverseSteps] names it, "named <name>" from the filter, else its key), the "work" and whether the list has it
+     * ("listed" yes or no).
      */
     @Then("the list of the works of {string}, a value of a field shown alone, lists:")
     fun lists(source: String, rows: DataTable) =
@@ -39,13 +40,24 @@ class ListFilterSteps(
             val field = row.getValue("field")!!
             val value =
                 row.getValue("value")!!.let {
-                    if (field == UniverseFacets.UNIVERSE) refs.valueOrNull(it) ?: it else stores.characterKey(field, it)
+                    when {
+                        it.startsWith("named ") -> named(source, field, it.removePrefix("named "))
+                        field == UniverseFacets.UNIVERSE -> refs.valueOrNull(it) ?: it
+                        else -> stores.characterKey(field, it)
+                    }
                 }
             val choice = FacetChoice(field, shown = listOf(value), withoutHidden = true)
             val query = ItemQuery(view = ItemView.ALL, sources = listOf(source), facets = listOf(choice))
             val listed = listed(source, query)
             assertEquals(row.getValue("listed") == "yes", idOf(source, row.getValue("work")!!) in listed, "$row $value")
         }
+
+    /** Select the value by the name shown to the reader. Its numeric key belongs to the current catalogue. */
+    private fun named(source: String, field: String, name: String): String {
+        val type = stores.typeOf(source).id
+        val page = filters.listFilterValues(type, field, name, 0, FILTERED, null).body!!
+        return page.propertyValues.single { it.name.equals(name, ignoreCase = true) }.key
+    }
 
     /** Every work of the list the [query] asks of the site's type, page after page. */
     private fun listed(source: String, query: ItemQuery): Set<Long> {
