@@ -14,6 +14,17 @@ internal class Answers(val byItem: Map<Long, List<FacetCorrection>>, val complet
     /** Every answer, one work after another: made once, the dictionaries of several facets reading it. */
     val all: List<FacetCorrection> by lazy { byItem.values.flatten() }
 
+    /** Only this portion's rows, in item order. Reuse the answers as they stood when this pass began. */
+    fun portion(ids: Collection<Long>): Answers {
+        val values = LinkedHashMap<Long, List<FacetCorrection>>()
+        val whole = LinkedHashMap<Long, Set<String>>()
+        for (id in ids) {
+            byItem[id]?.let { values[id] = it }
+            complete[id]?.let { whole[id] = it }
+        }
+        return Answers(values, whole)
+    }
+
     companion object {
         /** Of the works [ids], read now by their keys. */
         fun of(store: SourceStore, ids: Collection<Long>): Answers =

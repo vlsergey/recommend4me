@@ -107,12 +107,15 @@ class TagHierarchy(private val links: TagLinks) {
         ): Map<String, List<ValueKey>> {
             if (hierarchies.isEmpty()) return Corrected.facets(values, corrections, single)
             val expanded = hierarchies.entries.fold(corrections) { cs, (facet, h) -> h.expand(facet, cs) }
-            val out = LinkedHashMap(Corrected.facets(values, expanded, single))
-            hierarchies.forEach { (facet, h) ->
-                val keys = out[facet] ?: return@forEach
-                out[facet] = h.close(keys, expanded.filter { it.facet == facet && !it.added }.map { it.key }.toSet())
+            var out = if (expanded.isEmpty()) null else Corrected.applied(values, expanded, single)
+            for ((facet, h) in hierarchies) {
+                val keys = (out ?: values)[facet]
+                if (keys == null || h.empty) continue
+                val rejected = expanded.filter { it.facet == facet && !it.added }.map { it.key }.toSet()
+                if (out == null) out = LinkedHashMap(values)
+                out[facet] = h.close(keys, rejected)
             }
-            return out
+            return out ?: values
         }
     }
 }

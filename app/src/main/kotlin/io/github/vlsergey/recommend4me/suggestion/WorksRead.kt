@@ -75,7 +75,8 @@ internal class WorksRead(
     val siteKeys: Map<Long, Map<String, List<ValueKey>>> = site.mapValues { store.kinds.keysOf(it.value) }
     val corrections: Map<Long, List<FacetCorrection>> =
         known?.corrections ?: timed("answers") { store.corrections.facetsOf(this.ids) }
-    val complete: Map<Long, Set<String>> = timed("said whole") { store.corrections.completeOf(this.ids) }
+    val complete: Map<Long, Set<String>> =
+        known?.complete ?: timed("said whole") { store.corrections.completeOf(this.ids) }
 
     /**
      * The marks of the works' characters (docs/tagging.md, section 2a): their tags the works' by the hierarchy, as a
@@ -249,13 +250,14 @@ internal class WorksRead(
         val valuesOf = arrayOfNulls<Map<String, List<ValueKey>>>(ids.size)
         IntStream.range(0, ids.size).parallel().forEach { i ->
             val id = ids[i]
-            valuesOf[i] =
+            val values =
                 TagHierarchy.corrected(
                     ModelValues.of(schema, siteKeys[id].orEmpty(), modelled[id]),
                     corrections[id].orEmpty() + byMarks[id].orEmpty(),
                     hierarchies,
                     store.singleFacets,
-                ) + markFeatures(id)
+                )
+            valuesOf[i] = if (id in marks) values + markFeatures(id) else values
         }
         ids.indices.forEach { i ->
             valuesOf[i]!!.forEach { (f, keys) ->

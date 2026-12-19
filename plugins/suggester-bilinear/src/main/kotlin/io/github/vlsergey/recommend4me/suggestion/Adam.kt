@@ -1,7 +1,10 @@
 package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.matrix.Floats
+import io.github.vlsergey.recommend4me.matrix.Simd
+import java.nio.ByteOrder
 import java.util.stream.IntStream
+import jdk.incubator.vector.FloatVector
 import kotlin.math.pow
 import kotlin.math.sqrt
 
@@ -52,17 +55,38 @@ internal class Adam(
     private fun move(x: Floats, g: Floats, m: Floats, v: Floats, from: Int, n: Int, size: Float) {
         val b1 = BETA1.toFloat()
         val b2 = BETA2.toFloat()
-        for (k in from until from + n) {
+        var k = from
+        if (Simd.on) {
+            val sp = FloatVector.SPECIES_PREFERRED
+            val end = from + sp.loopBound(n)
+            // Keep each FP32 operation in the same order as the tail, including the two products of the slope.
+            while (k < end) {
+                val at = k.toLong() * Float.SIZE_BYTES
+                val slope = FloatVector.fromMemorySegment(sp, g.seg, at, ORDER)
+                val mean = FloatVector.fromMemorySegment(sp, m.seg, at, ORDER).mul(b1).add(slope.mul(1 - b1))
+                val square =
+                    FloatVector.fromMemorySegment(sp, v.seg, at, ORDER).mul(b2).add(slope.mul(1 - b2).mul(slope))
+                mean.intoMemorySegment(m.seg, at, ORDER)
+                square.intoMemorySegment(v.seg, at, ORDER)
+                val delta = mean.mul(size).div(square.sqrt().add(EPSILON))
+                FloatVector.fromMemorySegment(sp, x.seg, at, ORDER).sub(delta).intoMemorySegment(x.seg, at, ORDER)
+                k += sp.length()
+            }
+        }
+        while (k < from + n) {
             val slope = g[k]
             val mean = b1 * m[k] + (1 - b1) * slope
             val square = b2 * v[k] + (1 - b2) * slope * slope
             m[k] = mean
             v[k] = square
             x[k] = x[k] - size * mean / (sqrt(square) + EPSILON)
+            k++
         }
     }
 
     private companion object {
+        val ORDER = ByteOrder.nativeOrder()
+
         /** How fast the running means forget: Adam's own, of the slope and of its square. */
         const val BETA1 = 0.9
         const val BETA2 = 0.999

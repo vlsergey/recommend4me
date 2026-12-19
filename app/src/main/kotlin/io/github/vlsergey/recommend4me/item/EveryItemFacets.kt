@@ -11,4 +11,6 @@ import io.github.vlsergey.recommend4me.correction.FacetCorrection
 class EveryItemFacets(
     val site: Map<Long, Map<String, List<String>>>,
     val corrections: Map<Long, List<FacetCorrection>>,
+    /** The fields said whole in the same snapshot, if this reading already has them. */
+    val complete: Map<Long, Set<String>>? = null,
 )

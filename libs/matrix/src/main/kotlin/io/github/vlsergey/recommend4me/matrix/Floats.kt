@@ -23,7 +23,8 @@ class Floats(val count: Int) {
         require(count.toLong() * Float.SIZE_BYTES <= Int.MAX_VALUE) { "$count floats do not fit one block" }
     }
 
-    internal val seg: MemorySegment = Arena.ofAuto().allocate(ValueLayout.JAVA_FLOAT, count.toLong().coerceAtLeast(1))
+    /** The same storage for Vector API loops in the models. Offsets into the segment are in bytes. */
+    val seg: MemorySegment = Arena.ofAuto().allocate(ValueLayout.JAVA_FLOAT, count.toLong().coerceAtLeast(1))
 
     /** The same memory as OpenBLAS sees it; null when the library is not available. */
     internal val p: FloatPointer? =

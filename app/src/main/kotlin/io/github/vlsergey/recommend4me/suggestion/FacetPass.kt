@@ -73,12 +73,20 @@ internal class FacetPass(
      */
     fun forEach(inputs: Boolean, only: Collection<Long>, action: (Portion) -> Unit) =
         reading.passes.forEachPortion(only) { ids ->
-            checkpoint()
             val withInputs = inputs || k > 0
-            reading.passes.worksRead(store, encoder, ids, characters, card = withInputs, inputs = withInputs).use { read
-                ->
-                action(portionOf(read, reading.chain.before(store, encoder, read, k, models)))
-            }
+            reading.passes
+                .worksRead(
+                    store,
+                    encoder,
+                    ids,
+                    characters,
+                    card = withInputs,
+                    inputs = withInputs,
+                    known = readFacets(ids),
+                )
+                .use { read ->
+                    action(portionOf(read, reading.chain.before(store, encoder, read, k, models)))
+                }
         }
 
     /** The portion of the works [read], of the chances [made] before the facet. */
@@ -113,7 +121,7 @@ internal class FacetPass(
         // The same reader fills the first window here and each following one alongside the workers.
         val readers = windows.map { window ->
             {
-                ready = readFacets(window)
+                ready = window.map { ids -> readFacets(ids) }
                 null
             }
         }
@@ -134,22 +142,22 @@ internal class FacetPass(
     }
 
     /** One reader of the source's item rows, in key order. No card buffers are held by the read ahead. */
-    private fun readFacets(window: List<List<Long>>): List<EveryItemFacets> = window.map { ids ->
+    private fun readFacets(ids: List<Long>): EveryItemFacets {
         checkpoint()
         val start = System.nanoTime()
         val site = store.items.facetsOf(ids)
         val read = System.nanoTime()
-        val answers = store.corrections.facetsOf(ids)
+        val answers = said.answers.portion(ids)
         if (ids.size >= LOGGED_WORKS) {
             log.info(
-                "{}: of {} works read ahead site {} ms, answers {} ms",
+                "{}: of {} works read ahead site {} ms, answers from snapshot {} ms",
                 store.id,
                 ids.size,
                 (read - start) / NANOS_PER_MS,
                 (System.nanoTime() - read) / NANOS_PER_MS,
             )
         }
-        EveryItemFacets(site, answers)
+        return EveryItemFacets(site, answers.byItem, answers.complete)
     }
 
     /**

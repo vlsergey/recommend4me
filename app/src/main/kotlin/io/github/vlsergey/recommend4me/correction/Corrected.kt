@@ -16,17 +16,28 @@ object Corrected {
         site: Map<String, List<ValueKey>>,
         corrections: List<FacetCorrection>,
         single: Set<String> = emptySet(),
-    ): Map<String, List<ValueKey>> {
-        if (corrections.isEmpty()) return site
-        val out = LinkedHashMap<String, MutableList<ValueKey>>()
-        site.forEach { (facet, keys) -> out[facet] = keys.toMutableList() }
-        corrections.filter { it.added && it.facet in single }.map { it.facet }.toSet().forEach { out.remove(it) }
-        corrections.forEach { c ->
-            val list = out.getOrPut(c.facet) { ArrayList() }
-            if (c.added) {
-                if (c.key !in list) list += c.key
-            } else list.remove(c.key)
+    ): Map<String, List<ValueKey>> = if (corrections.isEmpty()) site else applied(site, corrections, single)
+
+    /** Own the result map so that tag closure can update it too. Lists untouched by answers stay shared. */
+    internal fun applied(
+        site: Map<String, List<ValueKey>>,
+        corrections: List<FacetCorrection>,
+        single: Set<String>,
+    ): MutableMap<String, List<ValueKey>> {
+        val out = LinkedHashMap(site)
+        // Grouping preserves the first appearance of new and replaced facets and the order of their answers.
+        for ((facet, answers) in corrections.groupBy { it.facet }) {
+            if (facet in single && answers.any { it.added }) out.remove(facet)
+            val keys = out[facet].orEmpty()
+            var changed: MutableList<ValueKey>? = null
+            for (answer in answers) {
+                if (answer.added == (answer.key in (changed ?: keys))) continue
+                val list = changed ?: keys.toMutableList().also { changed = it }
+                if (answer.added) list.add(answer.key) else list.remove(answer.key)
+            }
+            changed?.let { out[facet] = it }
         }
-        return out.filterValues { it.isNotEmpty() }
+        out.values.removeAll { it.isEmpty() }
+        return out
     }
 }
