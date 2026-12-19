@@ -33,14 +33,24 @@ internal object OpenChoice {
         val parts = partsOf(data, groups)
         val choice = ChoiceRows(rows, closed, likely)
         val chosen = parts.map { part -> ofPart(scores, choice, columns, part) }
-        return rows.indices.map { r ->
-            val each = chosen.map { it[r] }
-            Opened(
-                each.flatMap { it.values.asList() }.toIntArray(),
-                each.flatMap { it.scores.asList() }.toFloatArray(),
-            )
-        }
+        return together(chosen, rows.size)
     }
+
+    /** Keep group order and the order within each group, without boxing every value and score. */
+    fun together(chosen: List<List<Opened>>, count: Int): List<Opened> =
+        List(count) { row ->
+            val size = chosen.sumOf { it[row].values.size }
+            val values = IntArray(size)
+            val scores = FloatArray(size)
+            var offset = 0
+            for (group in chosen) {
+                val part = group[row]
+                part.values.copyInto(values, offset)
+                part.scores.copyInto(scores, offset)
+                offset += part.values.size
+            }
+            Opened(values, scores)
+        }
 
     /**
      * Of each of [rows], what it is shown with besides of the values of one group ([part], ascending): its [columns]

@@ -87,7 +87,7 @@ internal class WorkPasses(
      * them; none of a work never dated. Not the date of the site's other fields: it moves with what no model reads —
      * the site's counts of comments and bookmarks — and with what the application itself changes of the work's values —
      * a tag merged, an entry bound —, every facet of the source fitted again for it; the values of those fields are in
-     * the print themselves ([WorkBases.facets]), each facet's by its own.
+     * the print themselves ([WorkBases.row]), each facet's by its own.
      */
     private fun changedOf(store: SourceStore, ids: List<Long>): Map<Long, Instant> {
         val out = HashMap<Long, Instant>()

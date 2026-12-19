@@ -3,52 +3,58 @@ package io.github.vlsergey.recommend4me.suggestion
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.tag.TagHierarchy
+import io.github.vlsergey.recommend4me.value.ValueKey
 import java.util.stream.IntStream
 
 /**
- * WHAT THE BASES OF THE FACETS OF A PASS READ ALIKE of a portion of its works ([read]): every work's fingerprint, and
- * every work's facets as the site and the user give them, one part a facet. Made once for every facet reading the
- * portion ([WorksRead.bases]), each facet's basis taking what it needs ([WorksPrint]): one facet's own values alone
- * tell its basis from another's.
+ * The two inputs to [WorksPrint] for every work. Sort the schema once per fit. The portion's workers prepare the bytes
+ * independently and the caller feeds them to each digest in work order.
  */
-internal class WorkBases(
-    private val store: SourceStore,
-    private val encoder: TextEncoder,
-    private val read: WorksRead,
-) {
-    /**
-     * Every work's own print: the encoder its vectors are of, and when what its chances are made of last changed
-     * ([WorksRead.changed]; owner, 2026-12-01: "why hashes? we moved to dates") — in the order of the works of [read].
-     */
-    val prints: List<String> by lazy { read.ids.map { "${encoder.id}@${read.changed[it]?.toEpochMilli() ?: 0}" } }
+internal class WorkBases(private val facet: String, fields: List<String>) {
+    private val order = fields.distinct().sorted()
+
+    class Row(val own: ByteArray, val others: ByteArray)
 
     /**
-     * Of every work, its facets as the site and the user give them — the tags with those above and under them — in the
-     * order of their keys: the facet and its part "facet=key+key", the keys in order. NOT WHAT THE MODEL GAVE (see
-     * [FacetBasis.of]).
+     * Prepare only the site's values with the user's corrections and the tag hierarchy. Keep predictions out of the
+     * fingerprint as in [FacetBasis.of]. Read the dates once, before starting parallel work.
      */
-    val facets: Array<List<Pair<String, String>>> by lazy {
+    fun of(store: SourceStore, encoder: TextEncoder, read: WorksRead): Array<Row> {
         val ids = read.ids
         val schema = store.schema
         val hierarchies = read.hierarchies
-        val keys = schema.facets.map { it.key }.toSet()
+        val changed = read.changed
+        val encoderId = encoder.id
         val site = read.siteKeys
         val corrections = read.corrections
-        val out = arrayOfNulls<List<Pair<String, String>>>(ids.size)
+        val out = arrayOfNulls<Row>(ids.size)
         IntStream.range(0, ids.size).parallel().forEach { i ->
             val id = ids[i]
-            out[i] =
+            val values =
                 TagHierarchy.corrected(
-                        ModelValues.of(schema, site[id].orEmpty(), null),
-                        corrections[id].orEmpty(),
-                        hierarchies,
-                        store.singleFacets,
-                    )
-                    .filterKeys { it in keys }
-                    .entries
-                    .sortedBy { it.key }
-                    .map { (f, values) -> f to f + "=" + values.map { it.text }.sorted().joinToString("+") }
+                    ModelValues.of(schema, site[id].orEmpty(), null),
+                    corrections[id].orEmpty(),
+                    hierarchies,
+                    store.singleFacets,
+                )
+            out[i] = row(id, encoderId, changed[id]?.toEpochMilli() ?: 0, values)
         }
-        Array(ids.size) { out[it]!! }
+        return out.requireNoNulls()
+    }
+
+    /** Keep the existing UTF-8 representation, including empty values and the two different prefixes. */
+    fun row(id: Long, encoder: String, changed: Long, fields: Map<String, List<ValueKey>>): Row {
+        val own = StringBuilder().append(id).append(':').append(encoder).append('@').append(changed).append(':')
+        val others = StringBuilder().append(id).append(':')
+        val prefix = others.length
+        for (key in order) {
+            val values = fields[key] ?: continue
+            val dest = if (key == facet) own else others
+            if (dest === others && others.length > prefix) others.append(';')
+            dest.append(key).append('=')
+            if (values.size == 1) dest.append(values[0].text)
+            else Array(values.size) { values[it].text }.apply { sort() }.joinTo(dest, "+")
+        }
+        return Row(own.toString().toByteArray(), others.toString().toByteArray())
     }
 }

@@ -168,15 +168,18 @@ internal class FacetChain(
     class Models {
         private val models = ConcurrentHashMap<String, Model>()
 
-        class Model(val kept: KeptScoring?, suggester: FacetSuggester) {
+        class Model(store: SourceStore, facet: String, suggester: FacetSuggester) {
+            val kept = store.suggestions.scoring(facet)?.takeIf { it.suggester == suggester.id }
+            // The stored columns have the same keys and groups throughout this pass. Read them before scoring.
+            val tags = kept?.let { TagKeys.tags(it.values).asList() }.orEmpty()
+            val groups = if (kept != null && facet in store.tagFacets) store.tags.sorts.groupsOf(tags) else null
+
             // First accessed inside DatabaseRefused, shared even when counting portions side by side.
             val score by lazy { suggester.prepareScoring(checkNotNull(kept).bytes) }
         }
 
         fun of(store: SourceStore, facet: String, suggester: FacetSuggester): Model =
-            models.computeIfAbsent(facet) {
-                Model(store.suggestions.scoring(facet)?.takeIf { it.suggester == suggester.id }, suggester)
-            }
+            models.computeIfAbsent(facet) { Model(store, facet, suggester) }
     }
 
     /**
@@ -207,13 +210,10 @@ internal class FacetChain(
                 made,
                 read.characters,
                 read.answers,
-                Which.of(TagKeys.tags(kept.values).asList()),
+                Which.of(model.tags),
                 site = read.site,
             )
         val lines = linesOf(store, facet, vocabulary, read)
-        // Of a facet of tags, the group of every value of the model, by their keys: a work is offered by the groups
-        val groups =
-            if (facet.key in store.tagFacets) store.tags.sorts.groupsOf(TagKeys.tags(kept.values).asList()) else null
         // The model's values and those of the works it was not made of, their names read now
         val values = KeptValues.of(store, facet, kept.values, read, vocabulary, encoder)
         laps.lap("vocabulary")
@@ -234,7 +234,7 @@ internal class FacetChain(
             else
                 model
                     .score(data.task)
-                    ?.let { Scored(data, it, vocabulary, kept.calibration, groups) }
+                    ?.let { Scored(data, it, vocabulary, kept.calibration, model.groups) }
                     .also { laps.lap("scored", data.values.size) }
         }
     }

@@ -135,7 +135,7 @@ internal class ValueSide(
  * pairs of characters every work may have, of a facet of pairings — its values; how many works there are; the works'
  * fingerprints ([print]). Its size is of the values, never of the works.
  */
-internal class ValueCount(facet: String) {
+internal class ValueCount {
     val values = HashSet<String>()
     private val context = ContextCount()
     private val castTexts = HashSet<String>()
@@ -146,21 +146,26 @@ internal class ValueCount(facet: String) {
     /** The values every work may have of a facet of pairings ([Vocabulary.paired]): of every work, its pairs. */
     val pairings = HashSet<String>()
 
-    val print = WorksPrint(facet)
+    val print = WorksPrint()
 
     var works = 0
         private set
 
-    /** The works of a portion [read], what they tell of the facet [counted], the dictionary's word on them. */
-    fun add(read: WorksRead, counted: PortionCount, vocabulary: Vocabulary?, castReader: String?) {
-        works += read.ids.size
+    /** The works of a portion [ids], what they tell of the facet [counted], the dictionary's word on them. */
+    fun add(
+        ids: List<Long>,
+        counted: PortionCount,
+        vocabulary: Vocabulary?,
+        castReader: String?,
+        rows: Array<WorkBases.Row>,
+    ) {
+        works += ids.size
         values += counted.values
         context.add(counted.context)
         castTexts += counted.castTexts
         this.castReader = castReader
-        if (vocabulary?.paired == true)
-            vocabulary.allowed?.let { of -> read.ids.forEach { pairings += of(it).orEmpty() } }
-        print.add(read)
+        if (vocabulary?.paired == true) vocabulary.allowed?.let { of -> ids.forEach { pairings += of(it).orEmpty() } }
+        print.add(rows)
     }
 
     /** The columns of the context ([ContextCount.keys]). */

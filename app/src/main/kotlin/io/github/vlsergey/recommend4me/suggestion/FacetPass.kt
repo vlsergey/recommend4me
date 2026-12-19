@@ -38,6 +38,7 @@ internal class FacetPass(
 ) {
     private val characters = once.characters
     private val models = FacetChain.Models()
+    private val bases = WorkBases(facet.key, store.schema.facets.map { it.key })
 
     /**
      * Of a facet learnt from the sites' tags, the tags of a universe ([TagVocabulary]): which they are read whole once,
@@ -113,7 +114,7 @@ internal class FacetPass(
      * and its portions with the chances of the facets before this one made of them ([Counted]).
      */
     fun counted(only: Collection<Long>): Counted {
-        val count = ValueCount(facet.key)
+        val count = ValueCount()
         val portions = ArrayDeque<PortionCount>()
         val progress = LoggedProgress(log, "${store.id}: works counted for ${facet.key}", only.size.toLong())
         val windows = reading.passes.portionsOf(only).chunked(SIDE_BY_SIDE)
@@ -132,9 +133,9 @@ internal class FacetPass(
             window.forEachIndexed { i, ids -> tasks += { countedOf(ids, current[i]) } }
             readers.getOrNull(at + 1)?.let { tasks += it }
             reading.background.sideBySide(NAME, SIDE_BY_SIDE + 1, tasks).filterNotNull().forEach { c ->
-                count.add(c.read, c.told, c.vocabulary, c.castReader)
+                count.add(c.ids, c.told, c.vocabulary, c.castReader, c.rows)
                 portions += c.told
-                progress.advance(c.read.ids.size.toLong())
+                progress.advance(c.ids.size.toLong())
             }
         }
         progress.endedIfLong()
@@ -165,10 +166,11 @@ internal class FacetPass(
      * the way of the site's line [castReader] — of the value side ([told]), counted in the order of the portions.
      */
     private class PortionTold(
-        val read: WorksRead,
+        val ids: List<Long>,
         val told: PortionCount,
         val vocabulary: Vocabulary?,
         val castReader: String?,
+        val rows: Array<WorkBases.Row>,
     )
 
     /**
@@ -187,13 +189,13 @@ internal class FacetPass(
                     DatabaseRefused.during(FacetChain.computation(store, facet)) {
                         FacetData.count(store, facet, encoder, read, p.made, p.vocabulary, p.lines)
                     }
-                // What the count reads of the works besides, read here, side by side with the other portions
-                read.bases.prints
+                // Finish the work's fingerprints here so the merger need not retain this WorksRead.
                 PortionTold(
-                    read,
+                    read.ids,
                     told,
                     p.vocabulary,
                     p.lines?.asked?.reader?.id,
+                    bases.of(store, encoder, read),
                 )
             }
     }

@@ -4,8 +4,8 @@ import io.github.vlsergey.recommend4me.tag.WholeLinks
 import io.github.vlsergey.recommend4me.vector.Vectors
 
 /**
- * THE BASIS OF A FACET'S MODEL: the fingerprint of everything it learns from, of every work's ([WorkBases.prints]) and
- * of the facet's whole ([of]). A model fitted on another basis is fitted again.
+ * THE BASIS OF A FACET'S MODEL: the fingerprint of everything it learns from, of every work's ([WorkBases.row]) and of
+ * the facet's whole ([of]). A model fitted on another basis is fitted again.
  */
 internal object FacetBasis {
     /**
@@ -49,36 +49,28 @@ internal object FacetBasis {
 
 /**
  * THE FINGERPRINTS OF EVERY WORK OF A PASS OVER A FACET ([FacetBasis.of]), given a portion after another in the order
- * of the works' ids ([add]) and never held: every work's own ([WorkBases.prints]) with the facet's own values as the
- * site and the user give them, and its other facets' values so — one of them changed is learnt from again. NOT WHAT THE
+ * of the works' ids ([add]) and never held: every work's own ([WorkBases.row]) with the facet's own values as the site
+ * and the user give them, and its other facets' values so — one of them changed is learnt from again. NOT WHAT THE
  * MODEL GAVE of the other facets: each refit of one changes what the next reads, the circle never settles, and every
  * start would fit every facet again for nothing new. The values the facet learns from besides the site's (the examples,
  * the drafts) are of the facet itself, left out of the others: they are the site's and the user's alone. The same
  * whatever the portions: the works one after another as if read at once.
  */
-internal class WorksPrint(private val facet: String) {
+internal class WorksPrint {
     private val works = Vectors.keyHash()
     private val others = Vectors.keyHash()
     private var first = true
 
-    /** The works of a portion [read], in its order. */
-    fun add(read: WorksRead) {
-        val ids = read.ids
-        val bases = read.bases
-        val prints = bases.prints
-        val facets = bases.facets
-        ids.indices.forEach { i ->
+    /** Append a portion in its original order, preserving separators across portion boundaries. */
+    fun add(rows: Array<WorkBases.Row>) {
+        for (row in rows) {
             if (!first) {
                 works.update(SEPARATOR)
                 others.update(SEPARATOR)
             }
             first = false
-            val own = facets[i].firstOrNull { it.first == facet }?.second.orEmpty()
-            works.update("${ids[i]}:${prints[i]}:$own".toByteArray())
-            others.update(
-                (ids[i].toString() + ":" + facets[i].filter { it.first != facet }.joinToString(";") { it.second })
-                    .toByteArray()
-            )
+            works.update(row.own)
+            others.update(row.others)
         }
     }
 

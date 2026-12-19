@@ -176,12 +176,6 @@ internal class WorksRead(
         if (fresh) hierarchies = around()
     }
 
-    /**
-     * What the bases of the facets of a pass read alike of these works ([FacetBasis]): of a pass alone, read at its
-     * first need — the chances of the works never ask for it.
-     */
-    val bases: WorkBases by lazy { WorkBases(store, encoder, this) }
-
     /** Of the works, when what their chances are made of last changed; read as first asked. */
     val changed: Map<Long, Instant> by lazy { changedOf(this.ids) }
 
