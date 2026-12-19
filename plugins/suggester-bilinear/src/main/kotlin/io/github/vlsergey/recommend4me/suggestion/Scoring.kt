@@ -155,7 +155,8 @@ internal class Scoring(
      * Every fold's A side by side, as the products of the coordinates read them: of a feature its row, the folds'
      * [rank] each one after another.
      */
-    private val stacked: FloatArray by sharedWeights
+    private val stacked: FloatArray
+        get() = sharedWeights.value
 
     /**
      * THE SCORES OF THE ITEMS OF ONE TASK. Every item's coordinates by the model of every fold made at the first

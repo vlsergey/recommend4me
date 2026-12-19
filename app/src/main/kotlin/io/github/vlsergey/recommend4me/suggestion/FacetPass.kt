@@ -109,18 +109,20 @@ internal class FacetPass(
         val portions = ArrayDeque<PortionCount>()
         val progress = LoggedProgress(log, "${store.id}: works counted for ${facet.key}", only.size.toLong())
         val windows = reading.passes.portionsOf(only).chunked(SIDE_BY_SIDE)
-        var ready = windows.firstOrNull()?.let(::readFacets).orEmpty()
+        var ready = emptyList<EveryItemFacets>()
+        // The same reader fills the first window here and each following one alongside the workers.
+        val readers = windows.map { window ->
+            {
+                ready = readFacets(window)
+                null
+            }
+        }
+        readers.firstOrNull()?.invoke()
         windows.forEachIndexed { at, window ->
             val current = ready
             val tasks = ArrayList<() -> PortionTold?>()
             window.forEachIndexed { i, ids -> tasks += { countedOf(ids, current[i]) } }
-            val next = windows.getOrNull(at + 1)
-            if (next != null)
-                tasks += {
-                    ready = readFacets(next)
-                    null
-                }
-            // The reader owns the next window. Workers consume this one in parallel, in the original order.
+            readers.getOrNull(at + 1)?.let { tasks += it }
             reading.background.sideBySide(NAME, SIDE_BY_SIDE + 1, tasks).filterNotNull().forEach { c ->
                 count.add(c.read, c.told, c.vocabulary, c.castReader)
                 portions += c.told
