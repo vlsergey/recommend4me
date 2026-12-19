@@ -32,8 +32,7 @@ private const val MARK_FEATURES = "character-mark"
  * their inputs — READ AS THE READING BEGINS, once, and handed to every facet of it, of which it lives no longer: the
  * computation of the facets reads nothing of the database
  * ([DatabaseRefused][io.github.vlsergey.recommend4me.database.DatabaseRefused]). [imageEncoder] and [sets] (kind to the
- * directions in use): the pictures' and the sets' vectors read; [withInputs] false — no vector read, of a reading of
- * the works' values alone ([PassValues]).
+ * directions in use) select the pictures' and the sets' vectors to read.
  */
 internal class WorksRead(
     private val store: SourceStore,
@@ -48,7 +47,6 @@ internal class WorksRead(
      * ([InputBlock.onCard]) — once, not a facet at a time; freed by [close]. Null: in the main memory alone.
      */
     card: Cublas?,
-    withInputs: Boolean,
     /** The site's values and the user's answers of the works, read already by the reading this serves; null: read. */
     known: EveryItemFacets?,
     /** A fitting prepares the next portion's marks, memberships and drafts while scoring this one. */
@@ -95,9 +93,7 @@ internal class WorksRead(
      */
     val answers = Answers(corrections, complete)
     val drafts = details.drafts
-    private val own: WorkInputs =
-        if (withInputs) WorkInputs.read(store, this.ids, encoder, imageEncoder, sets, card)
-        else WorkInputs.none(this.ids.size)
+    private val own = WorkInputs.read(store, this.ids, encoder, imageEncoder, sets, card)
 
     val inputs: List<InputBlock> = own.blocks
     val preloaded: PreloadedInputs = own.preloaded

@@ -24,9 +24,6 @@ internal class WorkInputs(val blocks: List<InputBlock>, val preloaded: Preloaded
     }
 
     companion object {
-        /** No input of the [count] works: of a reading of their values alone. */
-        fun none(count: Int) = WorkInputs(emptyList(), PreloadedInputs(emptyList(), emptyList(), BooleanArray(count)))
-
         /**
          * The inputs of the works [ids] read of the [store] ([inputs]) — the texts' vectors of the [encoder], the
          * pictures' of the [imageEncoder], the [sets]' — and put on the [card] when given.

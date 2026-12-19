@@ -69,23 +69,16 @@ internal class FacetPass(
         val lines: SaidLines?,
     )
 
-    /**
-     * Every portion of the works [only] in turn, in the order of their ids, read whole of the database — the works the
-     * model learns of, never every one; [inputs]: their vectors read and put on the card, freed once [action] is done
-     * with the portion — false: their values alone, but of a facet after the first in the chain, whose context the
-     * facets before it make of the works' inputs ([FacetChain.before]).
-     */
-    fun forEach(inputs: Boolean, only: Collection<Long>, action: (Portion) -> Unit) =
+    /** The additional rated works for calibration. Release each portion's inputs after [action]. */
+    fun forEach(only: Collection<Long>, action: (Portion) -> Unit) =
         reading.passes.forEachPortion(only) { ids ->
-            val withInputs = inputs || k > 0
             reading.passes
                 .worksRead(
                     store,
                     encoder,
                     ids,
                     characters,
-                    card = withInputs,
-                    inputs = withInputs,
+                    card = true,
                     known = readFacets(ids),
                 )
                 .use { read ->
@@ -207,7 +200,6 @@ internal class FacetPass(
                 ids,
                 characters,
                 card = card,
-                inputs = true,
                 known = prepared.facets,
                 ready = prepared.details,
             )

@@ -32,8 +32,8 @@ internal class WorkPasses(
     /**
      * What the facets of the works [ids] read alike — [TaskPortions.MOST] of them at most: a reading of more refused,
      * the memory holds a portion. [card]: their inputs put on the card for their facets, freed as it is closed; never
-     * of a task handed out. [inputs]: false — their vectors not read, of a reading of their values alone. [known]:
-     * their site's values and the user's answers read already by the reading this serves.
+     * of a task handed out. [known]: their site's values and the user's answers read already by the reading this
+     * serves.
      */
     fun worksRead(
         store: SourceStore,
@@ -41,7 +41,6 @@ internal class WorkPasses(
         ids: Collection<Long>,
         characters: CharactersRead = charactersRead(store),
         card: Boolean = false,
-        inputs: Boolean = true,
         known: EveryItemFacets? = null,
         ready: WorkDetails? = null,
     ): WorksRead {
@@ -55,8 +54,7 @@ internal class WorkPasses(
             stores.typeOf(store.id).setDirections.ids(),
             ids,
             characters,
-            if (card && inputs) cards.getIfAvailable()?.cublas() else null,
-            inputs,
+            if (card) cards.getIfAvailable()?.cublas() else null,
             known,
             ready,
         )
