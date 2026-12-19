@@ -17,7 +17,6 @@ import io.github.vlsergey.recommend4me.tag.TagHierarchy
 import io.github.vlsergey.recommend4me.universe.CharacterSex
 import io.github.vlsergey.recommend4me.universe.CharactersRead
 import io.github.vlsergey.recommend4me.value.ValueKey
-import java.time.Instant
 import java.util.stream.IntStream
 import org.slf4j.LoggerFactory
 
@@ -54,8 +53,8 @@ internal class WorksRead(
     withInputs: Boolean,
     /** The site's values and the user's answers of the works, read already by the reading this serves; null: read. */
     known: EveryItemFacets?,
-    /** Of the works [ids], when what their chances are made of last changed, milliseconds; read as asked. */
-    private val changedOf: (List<Long>) -> Map<Long, Instant>,
+    /** A fitting prepares the next portion's marks, memberships and drafts while scoring this one. */
+    ready: WorkDetails?,
 ) : AutoCloseable {
     /**
      * Of every part read of the database as the reading begins, in how long, milliseconds: told of a portion ([told]).
@@ -83,20 +82,21 @@ internal class WorksRead(
      * tag under them answered would make them ([MarkedTags]), and features of the context of every facet ([context]) —
      * a mark's tag, and its tag with the sex the catalogue says of the character marked.
      */
-    private val marks: Map<Long, List<CharacterMark>> = timed("marks") { store.corrections.marks.ofMains(this.ids) }
+    private val details = ready ?: timed("marks, works and drafts") { WorkDetails.read(store, this.ids, site) }
+    private val marks = details.marks
     private val byMarks: Map<Long, List<FacetCorrection>> = marks.mapValues { MarkedTags.answers(store, it.value) }
     private val markedSexes: Map<String, CharacterSex> =
         if (marks.isEmpty()) emptyMap() else characters.sexesOf(marks.values.flatten().map { it.character.toString() })
 
     /** The normalized work of every item read: the items of one work are held out of what is learnt together. */
-    val workOf: Map<Long, Long> = timed("works") { store.works.ofItems(store.id, this.ids) }
+    val workOf = details.workOf
 
     /**
      * The user's answers and the facets said whole, as the facets' dictionaries read them ([Answers]): of what the
      * reading read.
      */
-    val answers: Answers by lazy { Answers(corrections, complete) }
-    val drafts: Map<Long, List<WorkDraft>> = timed("drafts") { WorkDrafts.of(store, this.ids, site) }
+    val answers = Answers(corrections, complete)
+    val drafts = details.drafts
     private val own: WorkInputs =
         if (withInputs) WorkInputs.read(store, this.ids, encoder, imageEncoder, sets, card)
         else WorkInputs.none(this.ids.size)
@@ -176,9 +176,6 @@ internal class WorksRead(
         }
         if (fresh) hierarchies = around()
     }
-
-    /** Of the works, when what their chances are made of last changed; read as first asked. */
-    val changed: Map<Long, Instant> by lazy { changedOf(this.ids) }
 
     /** What the line of each work says, by the source's facet of its entries: read at the first facet that reads it. */
     private val saidCasts = HashMap<String, List<SaidCast>>()
@@ -327,3 +324,20 @@ private const val LOGGED_INPUTS = 1000
 
 /** Nanoseconds in a millisecond: the times of the log are told in milliseconds. */
 private const val NANOS_IN_MILLI = 1_000_000
+
+/** Additional source and dictionary rows of a single portion, retained only until its context has been built. */
+internal class WorkDetails
+private constructor(
+    val marks: Map<Long, List<CharacterMark>>,
+    val workOf: Map<Long, Long>,
+    val drafts: Map<Long, List<WorkDraft>>,
+) {
+    companion object {
+        fun read(store: SourceStore, ids: List<Long>, site: Map<Long, Map<String, List<String>>>): WorkDetails =
+            WorkDetails(
+                store.corrections.marks.ofMains(ids),
+                store.works.ofItems(store.id, ids),
+                WorkDrafts.of(store, ids, site),
+            )
+    }
+}

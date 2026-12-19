@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.encoder.TextEncoder
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.tag.TagHierarchy
 import io.github.vlsergey.recommend4me.value.ValueKey
+import java.time.Instant
 import java.util.stream.IntStream
 
 /**
@@ -19,11 +20,10 @@ internal class WorkBases(private val facet: String, fields: List<String>) {
      * Prepare only the site's values with the user's corrections and the tag hierarchy. Keep predictions out of the
      * fingerprint as in [FacetBasis.of]. Read the dates once, before starting parallel work.
      */
-    fun of(store: SourceStore, encoder: TextEncoder, read: WorksRead): Array<Row> {
+    fun of(store: SourceStore, encoder: TextEncoder, read: WorksRead, changed: Map<Long, Instant>): Array<Row> {
         val ids = read.ids
         val schema = store.schema
         val hierarchies = read.hierarchies
-        val changed = read.changed
         val encoderId = encoder.id
         val site = read.siteKeys
         val corrections = read.corrections

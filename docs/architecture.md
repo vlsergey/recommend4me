@@ -511,7 +511,10 @@ in the following stages.
   their lines read, the fingerprints of the works, streamed in the order of their ids whatever the
   portions (`WorksPrint`). The value side (`ValueSide`): those values and every one the dictionary
   knows, their names, groups and texts, the columns of the context, the basis of the facet — of the
-  values. Each portion keeps its ordered packed text rows, pictures and sets (`PreloadedInputs`).
+  values. While the models process one group of portions, two readers prepare the next group's
+  site fields, answers, drafts, work memberships, marks and dates. Each portion keeps its ordered
+  packed text rows, pictures and sets (`PreloadedInputs`). The signed bytes and scales of a text
+  block occupy one contiguous native allocation (`PackedRows`) for direct transfer to the card.
 - Before fitting, `FacetPass.prepared` translates each portion's labels to the shared columns.
   Each `FittingPortion` carries its own inputs through fitting and calibration (owner, 2026-12-19).
   The next field or task starts with a fresh read. `InputsAhead` prepares up to two portions while

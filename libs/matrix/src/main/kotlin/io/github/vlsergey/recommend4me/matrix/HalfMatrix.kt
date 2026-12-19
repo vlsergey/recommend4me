@@ -15,7 +15,7 @@ import java.util.stream.IntStream
  * The memory belongs to the garbage collector (`Arena.ofAuto`), as [Floats]'.
  */
 class HalfMatrix private constructor(override val rows: Int, override val cols: Int, internal val seg: MemorySegment) :
-    Rows, DownloadBuffer {
+    Rows, HostBuffer {
     constructor(
         rows: Int,
         cols: Int,
@@ -101,6 +101,3 @@ class HalfMatrix private constructor(override val rows: Int, override val cols: 
         }
     }
 }
-
-/** Native host memory that can receive a direct copy from the card. */
-sealed interface DownloadBuffer

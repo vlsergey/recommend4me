@@ -7,8 +7,7 @@ import io.github.vlsergey.recommend4me.matrix.CudaKernels
 import io.github.vlsergey.recommend4me.matrix.HalfMatrix
 import io.github.vlsergey.recommend4me.matrix.NoCardRoom
 import io.github.vlsergey.recommend4me.matrix.OnCard
-import java.lang.foreign.MemorySegment
-import java.lang.foreign.ValueLayout
+import io.github.vlsergey.recommend4me.matrix.PackedRows
 import kotlin.concurrent.withLock
 import org.slf4j.LoggerFactory
 
@@ -46,11 +45,11 @@ internal object PackedOnCard {
     }
 
     /** No room for the temporary packed copy or no compiler: the host rows are still available. */
-    fun put(card: Cublas, rows: List<ByteArray>, dim: Int, items: IntArray, decoded: HalfMatrix): CardRows? =
+    fun put(card: Cublas, rows: PackedRows, dim: Int, items: IntArray, decoded: HalfMatrix): CardRows? =
         card.lock.withLock {
             val kernels = kernels(card) ?: return null
-            val n = rows.size.toLong() * dim
-            val packed = rows.size.toLong() * (dim + Short.SIZE_BYTES)
+            val n = items.size.toLong() * dim
+            val packed = items.size.toLong() * (dim + Short.SIZE_BYTES)
             val size = packed + n * Short.SIZE_BYTES + items.size.toLong() * Int.SIZE_BYTES
             val memory = runCatching { card.memory(size, size) }.getOrNull() ?: return null
             var kept = false
@@ -58,19 +57,7 @@ internal object PackedOnCard {
                 val vectors = memory.bytes(n * Short.SIZE_BYTES)
                 val ids = memory.bytes(items.size.toLong() * Int.SIZE_BYTES).also { it.upload(items) }
                 val src = memory.bytes(packed)
-                val host = memory.pinned(packed)
-                rows.forEachIndexed { i, bytes ->
-                    MemorySegment.copy(
-                        bytes,
-                        0,
-                        host.segment,
-                        ValueLayout.JAVA_BYTE,
-                        i.toLong() * bytes.size,
-                        bytes.size,
-                    )
-                }
-                src.upload(host, packed)
-                memory.free(host)
+                src.upload(rows, packed)
                 kernels.launch("unpack_texts", n, n, dim, src, vectors)
                 memory.free(src)
                 vectors.download(decoded, n * Short.SIZE_BYTES)

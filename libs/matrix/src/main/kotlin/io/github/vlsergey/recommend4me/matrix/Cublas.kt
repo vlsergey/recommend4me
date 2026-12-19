@@ -100,7 +100,7 @@ private constructor(
      * of the ordinary memory goes through a buffer of the driver first. Of what a kernel is handed and gives back, laid
      * out here and sent at once. Freed by [close].
      */
-    inner class Pinned internal constructor(val bytes: Long) : AutoCloseable, DownloadBuffer {
+    inner class Pinned internal constructor(val bytes: Long) : AutoCloseable, HostBuffer {
         val segment: MemorySegment =
             Arena.ofConfined().use { a ->
                 val out = a.allocate(ValueLayout.ADDRESS)
@@ -243,18 +243,16 @@ private constructor(
             }
         }
 
-        /** The first [bytes] of [from] written [at] bytes on. */
-        fun upload(from: Pinned, bytes: Long, at: Long = 0) {
-            if (bytes > 0) copyBytes(at(at), from.segment, bytes, HOST_TO_DEVICE)
+        /** The first [bytes] of the host rows written [at] bytes on. */
+        fun upload(from: HostBuffer, bytes: Long, at: Long = 0) {
+            val host = from.memory()
+            require(at >= 0 && bytes in 0..host.byteSize() && at <= this.bytes - bytes)
+            if (bytes > 0) copyBytes(at(at), host, bytes, HOST_TO_DEVICE)
         }
 
-        /** [bytes] from [at] bytes on into a pinned buffer or directly into the processor's half-precision rows. */
-        fun download(into: DownloadBuffer, bytes: Long, at: Long = 0) {
-            val host =
-                when (into) {
-                    is Pinned -> into.segment
-                    is HalfMatrix -> into.slice(0, into.rows)
-                }
+        /** The card's [bytes] from [at] into native host memory. */
+        fun download(into: HostBuffer, bytes: Long, at: Long = 0) {
+            val host = into.memory()
             require(at >= 0 && bytes in 0..host.byteSize() && at <= this.bytes - bytes)
             if (bytes > 0) copyBytes(host, at(at), bytes, DEVICE_TO_HOST)
         }

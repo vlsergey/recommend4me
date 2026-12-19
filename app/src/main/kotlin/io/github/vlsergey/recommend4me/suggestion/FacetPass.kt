@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.item.EveryItemFacets
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
+import java.time.Instant
 import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger(FacetPass::class.java)
@@ -117,21 +118,34 @@ internal class FacetPass(
         val portions = ArrayDeque<PortionCount>()
         val progress = LoggedProgress(log, "${store.id}: works counted for ${facet.key}", only.size.toLong())
         val windows = reading.passes.portionsOf(only).chunked(SIDE_BY_SIDE)
-        var ready = emptyList<EveryItemFacets>()
-        // The same reader fills the first window here and each following one alongside the workers.
-        val readers = windows.map { window ->
-            {
-                ready = window.map { ids -> readFacets(ids) }
-                null
-            }
-        }
-        readers.firstOrNull()?.invoke()
+        var ready = emptyList<PreparedWorks>()
+        var dates = emptyList<Map<Long, Instant>>()
+        // The two readers walk the next window in key order. Neither holds card rows.
+        fun readers(window: List<List<Long>>): List<() -> PortionTold?> =
+            listOf(
+                {
+                    ready = window.map { ids ->
+                        val known = readFacets(ids)
+                        PreparedWorks(known, WorkDetails.read(store, ids, known.site))
+                    }
+                    null
+                },
+                {
+                    dates = window.map { ids ->
+                        checkpoint()
+                        reading.passes.changedOf(store, ids)
+                    }
+                    null
+                },
+            )
+        windows.firstOrNull()?.let { reading.background.sideBySide(NAME, 2, readers(it)) }
         windows.forEachIndexed { at, window ->
             val current = ready
+            val changed = dates
             val tasks = ArrayList<() -> PortionTold?>()
-            window.forEachIndexed { i, ids -> tasks += { countedOf(ids, current[i]) } }
-            readers.getOrNull(at + 1)?.let { tasks += it }
-            reading.background.sideBySide(NAME, SIDE_BY_SIDE + 1, tasks).filterNotNull().forEach { c ->
+            window.forEachIndexed { i, ids -> tasks += { countedOf(ids, current[i], changed[i]) } }
+            windows.getOrNull(at + 1)?.let { tasks += readers(it) }
+            reading.background.sideBySide(NAME, tasks.size, tasks).filterNotNull().forEach { c ->
                 count.add(c.ids, c.told, c.vocabulary, c.castReader, c.rows)
                 portions += c.told
                 progress.advance(c.ids.size.toLong())
@@ -140,6 +154,8 @@ internal class FacetPass(
         progress.endedIfLong()
         return Counted(count, portions)
     }
+
+    private class PreparedWorks(val facets: EveryItemFacets, val details: WorkDetails)
 
     /** One reader of the source's item rows, in key order. No card buffers are held by the read ahead. */
     private fun readFacets(ids: List<Long>): EveryItemFacets {
@@ -176,11 +192,20 @@ internal class FacetPass(
      * Read the rows of [ids] and preload their inputs for the fit. When preceding models need them, put them on the
      * card now too. Only the compact rows survive this step.
      */
-    private fun countedOf(ids: List<Long>, known: EveryItemFacets): PortionTold {
+    private fun countedOf(ids: List<Long>, prepared: PreparedWorks, changed: Map<Long, Instant>): PortionTold {
         checkpoint()
         val card = k > 0 || reading.chain.casts.reads(store, facet)
         return reading.passes
-            .worksRead(store, encoder, ids, characters, card = card, inputs = true, known = known)
+            .worksRead(
+                store,
+                encoder,
+                ids,
+                characters,
+                card = card,
+                inputs = true,
+                known = prepared.facets,
+                ready = prepared.details,
+            )
             .use { read ->
                 val p = portionOf(read, reading.chain.before(store, encoder, read, k, models))
                 val told =
@@ -193,7 +218,7 @@ internal class FacetPass(
                     told,
                     p.vocabulary,
                     p.lines?.asked?.reader?.id,
-                    bases.of(store, encoder, read),
+                    bases.of(store, encoder, read, changed),
                 )
             }
     }

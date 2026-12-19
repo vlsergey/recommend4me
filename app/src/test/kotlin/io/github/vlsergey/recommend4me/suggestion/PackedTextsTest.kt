@@ -36,9 +36,11 @@ class PackedTextsTest {
     @Test
     fun `a prepared portion has all its rows before the first walk and can be used again`() {
         val texts = PackedTexts(2, 3)
-        texts.put(1, ByteVectors.pack(floatArrayOf(1f, 0f, -1f)))
+        val original = ByteVectors.pack(floatArrayOf(1f, 0f, -1f))
+        texts.put(1, original)
         val picture = InputBlock("cover", HalfMatrix(1, 3), intArrayOf(0))
         val prepared = PreloadedInputs(listOf(texts.prepared("title")), listOf(picture), booleanArrayOf(false, true))
+        original.fill(0)
         texts.put(1, ByteVectors.pack(FloatArray(3)))
         repeat(3) {
             prepared.prepare(null).use { inputs ->

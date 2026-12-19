@@ -43,6 +43,7 @@ internal class WorkPasses(
         card: Boolean = false,
         inputs: Boolean = true,
         known: EveryItemFacets? = null,
+        ready: WorkDetails? = null,
     ): WorksRead {
         check(ids.size <= TaskPortions.MOST) {
             "${store.id}: a reading of ${ids.size} works at once refused, a portion holds ${TaskPortions.MOST}"
@@ -57,9 +58,8 @@ internal class WorkPasses(
             if (card && inputs) cards.getIfAvailable()?.cublas() else null,
             inputs,
             known,
-        ) { read ->
-            changedOf(store, read)
-        }
+            ready,
+        )
     }
 
     /** Only the input rows already handed to the fitting are available at this point. */
@@ -74,7 +74,8 @@ internal class WorkPasses(
      * a tag merged, an entry bound —, every facet of the source fitted again for it; the values of those fields are in
      * the print themselves ([WorkBases.row]), each facet's by its own.
      */
-    private fun changedOf(store: SourceStore, ids: List<Long>): Map<Long, Instant> {
+    fun changedOf(store: SourceStore, ids: List<Long>): Map<Long, Instant> {
+        require(ids.size <= TaskPortions.MOST)
         val out = HashMap<Long, Instant>()
         fun at(id: Long, date: Instant?) {
             if (date != null) out.merge(id, date, ::maxOf)
