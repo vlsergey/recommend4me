@@ -188,16 +188,29 @@ class TasksTest {
     fun `the row of a work keeps how long its last five runs took, the last first, and what its last run made`() {
         val tasks = tasks()
         val work = Task(WholeKind.FIT_SEARCH_WEIGHTS, type = "t")
-        repeat(6) { i ->
-            tasks.run(work, emptyMap()) {
-                Thread.sleep(10L * i)
-                tasks.running!!.result(TaskResultKey.WORKS, i.toLong())
-                tasks.running!!.result(TaskResultKey.WORKS, 1)
-            }
+        // Durations need not grow with the run number, and two runs can take the same time.
+        listOf(1L, 25L, 23L, 42L, 42L, 62L).forEachIndexed { i, millis ->
+            val start = Instant.EPOCH.plusSeconds(i.toLong())
+            records.ran(
+                FinishedTask(
+                    work,
+                    start,
+                    start,
+                    start.plusMillis(millis),
+                    emptyMap(),
+                    emptyMap(),
+                    failed = false,
+                    givenUp = false,
+                    wentOn = false,
+                )
+            )
         }
-        val took = durations(work)
-        assertEquals(5, took.size)
-        assertTrue(took.first() >= 50 && took.zipWithNext().all { (later, before) -> later >= before }, "$took")
+        assertEquals(listOf(62L, 42L, 42L, 23L, 25L), durations(work))
+        tasks.run(work, emptyMap()) {
+            tasks.running!!.result(TaskResultKey.WORKS, 5)
+            tasks.running!!.result(TaskResultKey.WORKS, 1)
+        }
+        assertEquals(listOf(62L, 42L, 42L, 23L), durations(work).drop(1))
         assertEquals(mapOf(TaskResultKey.WORKS.value to 6L), records.lastRun(work)!!.results)
         assertEquals(emptyList(), durations(Task(WholeKind.FIT_SEARCH_WEIGHTS, type = "other")))
     }
