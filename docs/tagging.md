@@ -42,8 +42,9 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   | `canon-relation` | how the work stands to its canon: AU, ООС, постканон, преканон, пропущенная сцена, согласование с каноном, fix-it, ретеллинг, кроссовер, "читать без знания канона можно" | no |
   | `narration` | the voice: first, second, third person, several voices; tense; an unreliable narrator; non-linear; obscene language | no |
   | `form` | what the text is as a text (owner, 2026-12-09): a drabble, a sketch, a novel, a collection of drabbles, songfic, letters, diaries or a chat, a parody, crack, wordplay and puns, quotes and references, the author inserting himself (self-insert) | no |
-  | `place` | where, and its milieu: the universe's places, the real world's countries and cities, a school, a hospital, the aristocracy, the underworld, the army | no |
+  | `place` | where scenes take place: real or fictional worlds, countries, cities, a school, a hospital, a hideout, barracks | no |
   | `time` | centuries, decades, years, eras of the universe, a year of school, seasons and holidays | no |
+  | `society` | social settings and organizations («Социальная среда и организации»), including the criminal underworld, the aristocracy, show business, government bodies and armed forces | no |
   | `characters` | who is in it, not against the canon: OC, Mary Sue, the protagonist's sex, races and beings (vampire, elf, demon), ages, trades, orientation | no |
   | `relationships` | how relations go: slow burn, friends to lovers, enemies to lovers, arranged marriage, soulmates, a love triangle, an unhealthy relationship | no |
   | `situations` | the recurring situations the scenes are made of (owner, 2026-12-09): who lives with whom, sharing a room or a bed (Only One Bed), bathing, cooking, shopping, a massage, sitting on a lap, falling asleep together, dancing, a party, a hike, a road trip, a hospital | no |
@@ -472,9 +473,10 @@ of what it says of the plot, the characters, the world and the time.
 - **narration:** whose voice, which person, which tense; does it change; swearing?
 - **form:** what the text is as a text — a drabble, a sketch, a novel; a songfic, letters or a chat; a parody, crack,
   wordplay and puns; quotes of and references to other works; does the author put himself in it?
-- **place:** where it happens — most of it, and the passing places, as the text names them.
+- **place:** where do scenes take place? Include the main locations and those visited briefly, as the text names them.
 - **time:** when — century, decade, year, an era as the text names it, a year of school, a season, a holiday; how long it
   lasts.
+- **society:** which social circles, institutions or organizations shape the story? Name each one the text identifies.
 - **characters:** who is in it as a kind — the hero's sex, ages, races and beings, trades; each main one as the text
   shows them (sex, age, family, powers, side, fate).
 - **relationships:** how the relations go — slow burn, friends or partners to lovers, enemies to lovers, established.
@@ -535,6 +537,10 @@ The agents decide by these alone; every decision quotes the rule it follows.
    its school) is of that universe; a tag that would fit any work is general. A general idea of one universe
    ("Гарри — девушка") is of the universe; its general form ("смена пола персонажа") is a general tag above it.
 5. **The group of a tag** is what the tag says, by §2's table; a tag of two groups is split (rule 2).
+   Group social settings and organizations under `society` (owner, 2026-12-19). «Преступный мир» names a
+   social setting and «Мафия» an organization. «Преступники» identifies people (`characters`), «Притон»
+   a location (`place`) and «Коррупция» a subject (`themes`). When one name can mean an institution or
+   its premises, check which meaning the works support. A fictional world where scenes take place is a `place`.
 6. **A name.** In Russian, a noun phrase, as the canon names it (the published translation; a Fandom wiki's title
    when there is none); a deviation as "<who> — <what>" ("Снейп — опекун Гарри"); a time as the century, decade,
    year or the universe's era by its canon name; no site's format, no work's wording.

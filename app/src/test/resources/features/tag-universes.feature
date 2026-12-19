@@ -18,6 +18,7 @@ Feature: The groups of the tags and the tags of a universe
       | form                 | no      |
       | place                | no      |
       | time                 | no      |
+      | society              | no      |
       | characters           | no      |
       | relationships        | no      |
       | situations           | no      |
@@ -59,6 +60,19 @@ Feature: The groups of the tags and the tags of a universe
       | tvgrove    | place | fandom alder of tagverse |
       | tvhearth   | time  | general                  |
       | tvwildwood | misc  | general                  |
+    When the user sorts the tags of "tagverse":
+      | tag      | group   |
+      | tvgrove  | society |
+      | tvhearth | society |
+    Then the screen of the tags lists by groups and universes of "tagverse":
+      | group   | universe                 | tag      | listed |
+      | society | fandom alder of tagverse | tvgrove  | yes    |
+      | society |                          | tvhearth | yes    |
+      | place   |                          | tvgrove  | no     |
+    And the tags of "tagverse" are shown of their groups and universes on the work "tv1":
+      | tag      | group   | universe                 |
+      | tvgrove  | society | fandom alder of tagverse |
+      | tvhearth | society | general                  |
     # A general tag is never under a tag of a universe, and a tag with one of another universe under it is made of none
     When the user says on the screens of the tags of "tagverse":
       | tag        | says     | what     | refused                 |

@@ -1,4 +1,4 @@
--- version 110
+-- version 111
 CREATE SEQUENCE "PUBLIC"."FANDOM_ID" START WITH 1;
 CREATE CACHED TABLE "PUBLIC"."SITE_AUTHOR_PLACE"(
     "SOURCE" CHARACTER VARYING(100) NOT NULL,
@@ -325,21 +325,22 @@ INSERT INTO "PUBLIC"."TAG_GROUP" VALUES
 ('narration', 5, FALSE),
 ('place', 7, FALSE),
 ('time', 8, FALSE),
-('characters', 9, FALSE),
-('relationships', 10, FALSE),
-('premises', 12, FALSE),
-('themes', 13, FALSE),
-('canon-events', 14, TRUE),
-('character-deviations', 15, FALSE),
-('universe-deviations', 16, FALSE),
-('harm', 17, TRUE),
-('ending', 18, TRUE),
-('sex', 19, FALSE),
-('game', 20, FALSE),
-('service', 21, FALSE),
-('misc', 22, FALSE),
+('characters', 10, FALSE),
+('relationships', 11, FALSE),
+('premises', 13, FALSE),
+('themes', 14, FALSE),
+('canon-events', 15, TRUE),
+('character-deviations', 16, FALSE),
+('universe-deviations', 17, FALSE),
+('harm', 18, TRUE),
+('ending', 19, TRUE),
+('sex', 20, FALSE),
+('game', 21, FALSE),
+('service', 22, FALSE),
+('misc', 23, FALSE),
 ('form', 6, FALSE),
-('situations', 11, FALSE);
+('situations', 12, FALSE),
+('society', 9, FALSE);
 CREATE CACHED TABLE "PUBLIC"."SITE_WORK"(
     "SOURCE" CHARACTER VARYING(100) NOT NULL,
     "ITEM" BIGINT NOT NULL,
