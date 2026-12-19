@@ -36,9 +36,14 @@ internal class ItemFeatures(
      * first coordinate after it, every one times [scale]. [card]: the same rows on the card, as the task's input holds
      * them there.
      */
-    class Dense(val vectors: HalfMatrix, val items: IntArray, val mark: Int, val scale: Float, val card: CardRows?) {
-        val dim: Int
-            get() = vectors.cols
+    class Dense(private val block: InputBlock, val mark: Int, val scale: Float) {
+        val items = block.rows
+        val dim = block.dim
+        val vectors: HalfMatrix
+            get() = block.vectors
+
+        val card: CardRows?
+            get() = block.card
 
         val count: Int
             get() = items.size

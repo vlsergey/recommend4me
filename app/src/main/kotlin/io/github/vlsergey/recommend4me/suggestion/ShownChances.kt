@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.suggestion
 import io.github.vlsergey.recommend4me.laps.Laps
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.value.ValueKey
+import java.util.function.IntPredicate
 import java.util.stream.IntStream
 
 /**
@@ -155,20 +156,26 @@ internal object ShownChances {
             val given = told.indices.filter { data.chanced(told[it]) }
             return FewChances(Array(given.size) { chance(told[given[it]], own[given[it]]) })
         }
-        // In the order of the values: those told, then the open ones among them
-        val values = IntArray(told.size + open.values.size)
-        val of = FloatArray(values.size)
-        told.forEachIndexed { k, v ->
-            values[k] = v
-            of[k] = own[k]
+        val order = ordered(told, open.values, data::chanced)
+        return FewChances(
+            Array(order.size) { k ->
+                val at = order[k].toInt()
+                val score = if (at < told.size) own[at] else open.scores[at - told.size]
+                chance((order[k] ushr Int.SIZE_BITS).toInt(), score)
+            }
+        )
+    }
+
+    /** The value in the high word, then its original position for ties. Scores stay in the two input arrays. */
+    fun ordered(told: IntArray, open: IntArray, chanced: IntPredicate): LongArray {
+        val order = LongArray(told.size + open.size)
+        var n = 0
+        for (at in order.indices) {
+            val value = if (at < told.size) told[at] else open[at - told.size]
+            if (chanced.test(value)) order[n++] = (value.toLong() shl Int.SIZE_BITS) or at.toLong()
         }
-        open.values.forEachIndexed { k, v ->
-            values[told.size + k] = v
-            of[told.size + k] = open.scores[k]
-        }
-        // A value no chance of which is given back ([FacetData.chanced]) left out
-        val order = values.indices.filter { data.chanced(values[it]) }.sortedBy { values[it] }
-        return FewChances(Array(order.size) { chance(values[order[it]], of[order[it]]) })
+        order.sort(0, n)
+        return if (n == order.size) order else order.copyOf(n)
     }
 
     /**
@@ -198,10 +205,11 @@ internal object ShownChances {
      * Of a facet of a hard limit ([FacetDef.most]), the [chances] with no more values likely that the work has not —
      * the model's to give — than the limit: the likeliest of them; the others told not likely.
      */
-    fun capped(facet: FacetDef, chances: FewChances): FewChances {
-        val most = facet.most
+    fun capped(facet: FacetDef, chances: FewChances): FewChances = facet.most?.let { limit(chances, it) } ?: chances
+
+    private fun limit(chances: FewChances, most: Int): FewChances {
         val given = chances.values.filter { it.likely && !it.had }
-        if (most == null || given.size <= most) return chances
+        if (given.size <= most) return chances
         val kept = given.sortedByDescending { it.chance }.take(most).mapTo(HashSet()) { it.key }
         return FewChances(
             chances.values

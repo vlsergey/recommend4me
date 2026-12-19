@@ -53,9 +53,8 @@ internal class WorkInputs(val blocks: List<InputBlock>, val encoded: BooleanArra
  * the description, the notes, the site's lines), of every picture block, of every set (the reviews, the screenshots),
  * read by their keys.
  *
- * A BLOCK OF THE WORKS THAT HAVE IT ALONE ([InputBlock]): every vector written as it is read into the rows of its
- * block, a chunk of them after another ([Gathered]), laid out whole once every vector is read; then, given the [card],
- * put there for every facet of the pass.
+ * A BLOCK OF THE WORKS THAT HAVE IT ALONE ([InputBlock]): texts stay packed until they reach the [card]
+ * ([PackedTexts]), pictures and sets are laid out in half precision ([Gathered]).
  */
 private fun inputs(
     store: SourceStore,
@@ -71,9 +70,11 @@ private fun inputs(
     readOf(store, ids, encoder, texts, imageEncoder, sets, gathered)
     val laid = gathered.blocks.map { (name, g) -> name to g.laidOut() }
     gathered.mark()
-    val out = laid.map { (name, l) ->
-        InputBlock(name, l.first, l.second, card?.let { blockOnCard(it, name, l.first, l.second) })
-    }
+    val out =
+        gathered.texts.map { (name, g) -> g.block(name, card) } +
+            laid.map { (name, l) ->
+                InputBlock(name, l.first, l.second, card?.let { blockOnCard(it, name, l.first, l.second) })
+            }
     logInputs(store, ids, out, gathered, card != null)
     return out
 }
@@ -84,6 +85,7 @@ private fun inputs(
  */
 private class InputsGathered(private val ids: List<Long>) {
     private val row = ids.withIndex().associate { (i, id) -> id to i }
+    val texts = LinkedHashMap<String, PackedTexts>()
     val blocks = LinkedHashMap<String, Gathered>()
     private var read = 0
 
@@ -97,10 +99,14 @@ private class InputsGathered(private val ids: List<Long>) {
         blocks.getOrPut(block) { Gathered(ids.size, v.size) }.put(i, v)
     }
 
-    /**
-     * A vector of the texts or the pictures read as the database keeps it, half precision: its bytes copied as they
-     * are.
-     */
+    /** A text's scale and signed bytes, in the order the database reader gave them. */
+    fun text(id: Long, block: String, bytes: ByteArray) {
+        read++
+        val i = row[id] ?: return
+        texts.getOrPut(block) { PackedTexts(ids.size, bytes.size - Short.SIZE_BYTES) }.put(i, bytes)
+    }
+
+    /** A picture's vector already in half precision. */
     fun halves(id: Long, block: String, bytes: ByteArray) {
         read++
         val i = row[id] ?: return
@@ -126,8 +132,8 @@ private fun readOf(
     sets: Map<SetKind, Long>,
     gathered: InputsGathered,
 ) {
-    store.textVectors.forEachHalf(ids, encoder.id, texts.keys) { id, key, bytes ->
-        gathered.halves(id, texts.getValue(key), bytes)
+    store.textVectors.forEachPacked(ids, encoder.id, texts.keys) { id, key, bytes ->
+        gathered.text(id, texts.getValue(key), bytes)
     }
     gathered.mark()
     imageEncoder?.let { e ->
@@ -163,7 +169,7 @@ private fun logInputs(
         arrayOf<Any?>(
             store.id,
             ids.size,
-            out.sumOf { it.vectors.rows.toLong() * it.dim * HALF_BYTES } / BYTES_IN_MB,
+            out.sumOf { it.rows.size.toLong() * it.dim * HALF_BYTES } / BYTES_IN_MB,
             count(TEXTS),
             millis(TEXTS),
             count(PICTURES),

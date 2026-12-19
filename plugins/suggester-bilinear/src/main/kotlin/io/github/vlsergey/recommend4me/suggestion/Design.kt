@@ -116,7 +116,7 @@ class Design(
      */
     fun readsItems(task: SuggestionTask): Boolean {
         val dims = blocks.associate { it.name to it.dim }
-        return task.inputs.all { b -> dims[b.name]?.let { it == b.vectors.cols } ?: true }
+        return task.inputs.all { b -> dims[b.name]?.let { it == b.dim } ?: true }
     }
 
     /**
@@ -132,7 +132,7 @@ class Design(
             blocks.indices.mapNotNull { k ->
                 val block = byName[blocks[k].name] ?: return@mapNotNull null
                 block.rows.forEach { marked[it]++ }
-                ItemFeatures.Dense(block.vectors, block.rows, blockOffsets[k], blocks[k].scale, block.card)
+                ItemFeatures.Dense(block, blockOffsets[k], blocks[k].scale)
             }
         // The task's context keys as columns of this layout
         val base = 1 + blocks.sumOf { 1 + it.dim }

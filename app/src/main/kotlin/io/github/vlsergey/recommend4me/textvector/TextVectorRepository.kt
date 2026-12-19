@@ -4,7 +4,6 @@ import io.github.vlsergey.recommend4me.database.itemRange
 import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.TEXT_VECTOR
 import io.github.vlsergey.recommend4me.vector.ByteVectors
-import io.github.vlsergey.recommend4me.vector.Vectors
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import org.jooq.DSLContext
@@ -98,16 +97,13 @@ class TextVectorRepository(private val db: DSLContext) {
     ): Map<Long, Map<String, FloatArray>> =
         keptOf(ids, encoder, keys).mapValues { (_, own) -> own.mapValues { ByteVectors.unpack(it.value) } }
 
-    /**
-     * [ofMany] in half precision, little-endian ([Vectors.fromHalf]), as the passes over the works lay their inputs out
-     * — kept a byte a number ([ByteVectors]) since V54.
-     */
-    fun forEachHalf(ids: List<Long>, encoder: String, keys: Set<String>, put: (Long, String, ByteArray) -> Unit) {
+    /** [ofMany] in the database's packed format ([ByteVectors]), for a pass over the works. */
+    fun forEachPacked(ids: List<Long>, encoder: String, keys: Set<String>, put: (Long, String, ByteArray) -> Unit) {
         if (keys.isEmpty()) return
         // Keep the same row and block order as ofMany. Feeding the database cursor straight to the
         // fit changes the order of the reductions on the card and can change the selected model.
         keptOf(ids, encoder, keys).forEach { (id, own) ->
-            own.forEach { (key, bytes) -> put(id, key, ByteVectors.halves(bytes)) }
+            own.forEach { (key, bytes) -> put(id, key, bytes) }
         }
     }
 

@@ -18,20 +18,35 @@ import java.util.stream.IntStream
  * OF THE ITEMS THAT HAVE IT ALONE, LAID OUT AS THE PRODUCTS READ THEM: [vectors] a row of every such item, [rows] the
  * item (a row of the task) each is of — every item once, in no order. An item without the input has no row: of the 75
  * 630 works of fanfics.me the notes are of 46, the cover of 10 217, and a row of zeros of every other was multiplied at
- * every product. IN HALF PRECISION, as the database keeps the texts' and the pictures' vectors: the 0.9 GB of
- * fanfics.me's single precision 0.46. [onCard]: the same rows on the card, put there by the application for the
- * operation the task is of and freed at its end; null without a card or of an operation of a few works.
+ * every product. IN HALF PRECISION: a packed text block can be unpacked on the card alone until a reader asks for
+ * [vectors] in main memory. [onCard]: the same rows on the card, put there by the application for the operation the
+ * task is of and freed at its end; null without a card or of an operation of a few works.
  */
-class InputBlock(val name: String, val vectors: HalfMatrix, val rows: IntArray, val onCard: CardRows? = null) {
-    init {
+class InputBlock(
+    val name: String,
+    val dim: Int,
+    val rows: IntArray,
+    val onCard: CardRows?,
+    materialize: () -> HalfMatrix,
+) {
+    constructor(
+        name: String,
+        vectors: HalfMatrix,
+        rows: IntArray,
+        onCard: CardRows? = null,
+    ) : this(name, vectors.cols, rows, onCard, { vectors }) {
         require(rows.size == vectors.rows) { "$name: ${vectors.rows} vectors of ${rows.size} items" }
-        require(onCard == null || onCard.count == rows.size && onCard.dim == vectors.cols) {
+    }
+
+    init {
+        require(onCard == null || onCard.count == rows.size && onCard.dim == dim) {
             "$name: other rows on the card"
         }
     }
 
-    val dim: Int
-        get() = vectors.cols
+    val vectors: HalfMatrix by lazy {
+        materialize().also { require(it.rows == rows.size && it.cols == dim) { "$name: wrong vector shape" } }
+    }
 
     /**
      * Of every item of the [itemCount], its row of [vectors]; -1 of an item without the input. Made at every asking.
