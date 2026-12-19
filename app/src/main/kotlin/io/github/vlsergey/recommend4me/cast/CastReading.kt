@@ -23,12 +23,6 @@ internal class CastAsked(
     val paired: Boolean,
     private val vectors: (Collection<String>) -> Map<String, FloatArray>,
 ) {
-    /** What the line of each work of [ids] says, of the works' values on the site ([site]: facet to keys). */
-    fun casts(store: SourceStore, ids: List<Long>, site: Map<Long, Map<String, List<String>>>): List<SaidCast> {
-        val said = WorkCasts.of(store, entries, ids.associateWith { site[it]?.get(entries).orEmpty() })
-        return ids.map { said[it] ?: SaidCast.NONE }
-    }
-
     /**
      * What the lines [casts] of the works say read for the facet, with the vectors kept of the texts the way reads of
      * them: everything its task is made of besides the works, before the facet is worked out.

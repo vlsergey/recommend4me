@@ -108,6 +108,46 @@ class ScoringTest {
         }
     }
 
+    @Test
+    fun `the final walk keeps the same shares and the raw score of each distinct answer`() {
+        val data =
+            SuggestionTask(
+                itemIds = task.itemIds,
+                inputs = task.inputs,
+                values = task.values,
+                valueKeys = task.valueKeys,
+                assigned = task.assigned,
+                examples = task.examples,
+                confirmed = List(n) { intArrayOf(41, 2, 2, -1) },
+                rejected = List(n) { intArrayOf(2, 9, m) },
+                context = task.context,
+                contextKeys = task.contextKeys,
+                allowed = List(n) { if (it % 2 == 0) null else intArrayOf(2, 9, 41) },
+                barred = List(n) { if (it % 2 == 0) intArrayOf() else intArrayOf(9) },
+            )
+        val scored = ScoredPortions(assertNotNull(Scoring.read(MODEL)))
+        scored.add(data)
+        val held = scored.heldOut()
+        val columns = intArrayOf(2, 9, 41)
+        val rows = IntArray(n * columns.size) { it / columns.size }
+        val singles = scores.scores(rows, List(rows.size) { intArrayOf(columns[it % columns.size]) })
+        assertEquals(rows.size, held.scores.size)
+        rows.indices.forEach { k ->
+            assertEquals(task.itemIds[rows[k]], held.items[k])
+            assertEquals(columns[k % columns.size], held.values[k])
+            assertNear(scores.chance(singles[k].single()), scores.chance(held.scores[k]), "answer $k")
+        }
+        val chances = scores.of(IntArray(n) { it })
+        val shares = scored.shares()
+        for (v in shares.indices) {
+            val expected =
+                chances.indices.sumOf { i ->
+                    if (i % 2 == 0 || v == 2 || v == 41) chances[i][v].toDouble() else 0.0
+                }
+            assertEquals((expected / n).toFloat(), shares[v])
+        }
+    }
+
     private companion object {
         const val DIMENSIONS = 8
         const val VALUES = 50
@@ -121,14 +161,8 @@ class ScoringTest {
 
         /** The one task of the tests, its model fitted once: what is checked is the scoring, not the fit. */
         val TASK = task()
-        val SCORES: SuggestionScores =
-            assertNotNull(
-                BilinearSuggester()
-                    .scoring(
-                        assertNotNull(BilinearSuggester().fit(TaskPortions.of(TASK))).model(TASK.ofItems(IntArray(0))),
-                        TASK,
-                    )
-            )
+        val MODEL = assertNotNull(BilinearSuggester().fit(TaskPortions.of(TASK))).model(TASK.ofItems(IntArray(0)))
+        val SCORES = assertNotNull(BilinearSuggester().scoring(MODEL, TASK))
 
         private fun FloatArray.normalized(): FloatArray {
             val l = kotlin.math.sqrt(sumOf { (it * it).toDouble() }).toFloat()

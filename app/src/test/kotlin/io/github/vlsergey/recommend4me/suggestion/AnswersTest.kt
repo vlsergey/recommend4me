@@ -17,11 +17,13 @@ class AnswersTest {
         val first = listOf(answer("languages", "ru", false), answer("languages", "en"))
         val other = listOf(answer("tags", "other").copy(itemId = 2L))
         val snapshot = Answers(mapOf(1L to first, 2L to other), mapOf(2L to setOf("tags"), 3L to setOf("languages")))
-        val part = snapshot.portion(listOf(3L, 1L, 4L))
-        assertSame(first, part.byItem[1L])
-        assertEquals(first, part.all)
+        val site = mapOf(3L to mapOf("languages" to listOf("ru")))
+        val part = snapshot.portion(listOf(3L, 1L, 4L), site)
+        assertSame(site, part.site)
+        assertSame(first, part.corrections[1L])
+        assertEquals(first, part.corrections.values.flatten())
         assertEquals(mapOf(3L to setOf("languages")), part.complete)
-        assertEquals(other + first, snapshot.portion(listOf(2L, 1L)).all)
+        assertEquals(other + first, snapshot.portion(listOf(2L, 1L), emptyMap()).corrections.values.flatten())
     }
 
     @Test

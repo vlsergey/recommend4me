@@ -69,8 +69,8 @@ internal constructor(
     override fun scoring(model: ByteArray, task: SuggestionTask): SuggestionScores? = prepareScoring(model)(task)
 
     override fun prepareScoring(model: ByteArray): (SuggestionTask) -> SuggestionScores? {
-        val scoring = Scoring.read(model)
-        return { task -> scoring?.of(task)?.takeIf { it.design.readsItems(task) }?.on(task) }
+        val prepared = Scoring.read(model)?.Prepared()
+        return { task -> prepared?.forWork(task) }
     }
 
     /**

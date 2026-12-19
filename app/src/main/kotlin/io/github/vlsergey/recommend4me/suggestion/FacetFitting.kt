@@ -130,13 +130,13 @@ internal class FacetFitting(
     ): Modelled? {
         val store = pass.store
         val facet = pass.facet
-        val started = System.currentTimeMillis()
-        val works = pass.said.answered(facet.key)
+        val started = pass.started
+        val works = pass.works
         // The values a model learns of are what the works it learns of have and were answered of, and of a facet of a
         // dictionary of no universes its values: no walk over every work to count them (owner, 2026-11-19). A value no
         // work it learnt of had — a pairing of a work's own characters — is scored by its features as the works
         // are read ([KeptValues])
-        val counted = pass.counted(works)
+        val counted = pass.counted()
         val side = pass.side(counted.count, pass.said.answers.all)
         val read = System.currentTimeMillis() - started
         val portionCount = counted.portions.size
@@ -144,7 +144,7 @@ internal class FacetFitting(
         checkpoint()
         // One explicit preparation, shared by every pass of the fit and by calibration.
         val fitted = pass.prepared(counted, side)
-        val portions = FacetPortions(pass, side, works, fitted)
+        val portions = FacetPortions(pass, side, fitted)
         // The task kept in files when asked for, a portion a file: its fitting made again and measured apart
         tasksFolder?.let { dir -> keepTasks(store, facet, portions, dir) }
         // Of no work answered on, nothing to learn of: the works' values are the site's and the drafts' alone

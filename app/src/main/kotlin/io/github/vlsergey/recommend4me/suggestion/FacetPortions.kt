@@ -3,8 +3,8 @@ package io.github.vlsergey.recommend4me.suggestion
 /**
  * THE WORKS OF A FACET'S PASS AS ITS SUGGESTER FITS ON THEM ([TaskPortions]): the [side] of its values alike for every
  * portion, the task of every portion made once ([portions]: [FacetPass.prepared]) before fitting and handed to every
- * walk after, the preloaded inputs put on the card at each ([FacetPass.eachWithInputs]). Of the [works] the user
- * answered on alone: the model learns of the user's word, and a work the user said nothing of teaches it nothing (user,
+ * walk after, the preloaded inputs put on the card at each ([FacetPass.eachWithInputs]). Of the works the user answered
+ * on alone: the model learns of the user's word, and a work the user said nothing of teaches it nothing (user,
  * 2026-11-19).
  *
  * Of the works the user answered on, what the user said of them, as the walks read them ([answered]): what the
@@ -12,72 +12,52 @@ package io.github.vlsergey.recommend4me.suggestion
  */
 internal class FacetPortions(
     private val pass: FacetPass,
-    private val side: ValueSide,
-    /** The works the model learns of: those the user answered on of the facet ([answered]). */
-    private val works: Collection<Long>,
-    /** The task of every portion of the [works], prepared before fitting. */
+    side: ValueSide,
+    /** The task of every portion of the works, prepared before fitting. */
     private val portions: List<FittingPortion>,
 ) : TaskPortions {
-    override val items: Int = works.size
+    override val items: Int = pass.works.size
 
     override val values: SuggestionTask = side.task()
-
-    /**
-     * What the user said of each work answered on of the facet: the values it has ([yes]) and has not ([no]); of a work
-     * said all named, the values it has ([own]) — every other a no; the values the site gives it or its line names
-     * ([examples], ascending).
-     */
-    private class Said(
-        private val yes: IntArray,
-        private val no: IntArray,
-        private val own: IntArray?,
-        private val examples: IntArray,
-    ) {
-        /** Whether the site gives the work the value [v] or its line names it. */
-        fun named(v: Int): Boolean = examples.binarySearch(v) >= 0
-
-        /** Whether the user said the work has the value [v]: null of a value the user said nothing of. */
-        fun of(v: Int): Boolean? =
-            when {
-                v in yes -> true
-                own?.let { v !in it } ?: (v in no) -> false
-                else -> null
-            }
-    }
-
-    /** What the user said of the works answered on, by the work's id, prepared once for all walks. */
-    private val said = HashMap<Long, Said>()
-
-    init {
-        portions.forEach { remember(it.data) }
-    }
 
     override fun forEach(action: (SuggestionTask) -> Unit) =
         pass.eachWithInputs(portions) { _, data -> action(data.task) }
 
-    /** What the user said of the works of a portion [data] answered on. */
-    private fun remember(data: FacetData) {
-        data.ids.forEachIndexed { i, id ->
-            val yes = data.saidYes[i]
-            val complete = data.complete[i]
-            val no = if (complete) IntArray(0) else data.saidNo[i]
-            if (yes.isNotEmpty() || no.isNotEmpty() || complete)
-                said[id] =
-                    Said(yes, no, if (complete) data.task.assigned[i] else null, data.task.examples[i].sortedArray())
-            else said.remove(id)
-        }
-    }
-
-    /**
-     * Of what the folds of a fitting said of the values the user answered on ([held]), the answers the calibration is
-     * learnt of ([Calibration]): a yes of a value the user said a work has, a no of one the user said it has not, of a
-     * work all named every value it has not — not spread over the values' hierarchy.
-     */
-    fun answered(held: HeldOutScores): List<Answered> =
-        held.items.indices.mapNotNull { k ->
-            val v = held.values[k]
-            said[held.items[k]]?.let { s ->
-                s.of(v)?.let { yes -> Answered(side.values[v], held.scores[k], yes, s.named(v)) }
-            }
-        }
+    fun answered(held: HeldOutScores): List<Answered> = answersOf(portions.map { it.data }, held)
 }
+
+/**
+ * [WorkPasses.portionsOf] places distinct items in ascending order, also across portions. The plugin may hand scores
+ * back in any order. Locate each run of one item's scores in the already prepared rows, preserving that order.
+ */
+internal fun answersOf(portions: List<FacetData>, held: HeldOutScores): List<Answered> {
+    val ends = LongArray(portions.size) { portions[it].task.itemIds.last() }
+    val out = ArrayList<Answered>()
+    var start = 0
+    while (start < held.items.size) {
+        val id = held.items[start]
+        var end = start + 1
+        while (end < held.items.size && held.items[end] == id) end++
+        val found = ends.binarySearch(id)
+        val data = portions.getOrNull(if (found >= 0) found else found.inv())
+        if (data != null) {
+            val i = data.task.itemIds.binarySearch(id)
+            if (i >= 0)
+                for (k in start until end) {
+                    val v = held.values[k]
+                    val yes = data.answer(i, v) ?: continue
+                    out += Answered(data.values[v], held.scores[k], yes, v in data.task.examples[i])
+                }
+        }
+        start = end
+    }
+    return out
+}
+
+/** Direct answers alone. A complete field rules out every unassigned value. */
+private fun FacetData.answer(i: Int, v: Int): Boolean? =
+    when {
+        v in saidYes[i] -> true
+        if (complete[i]) v !in task.assigned[i] else v in saidNo[i] -> false
+        else -> null
+    }

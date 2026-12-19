@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import io.github.vlsergey.recommend4me.matrix.Matrix
 import io.github.vlsergey.recommend4me.value.ValueKey
 import io.github.vlsergey.recommend4me.vector.Vectors
 import kotlin.random.Random
@@ -8,6 +9,52 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 class PreparationTest {
+    @Test
+    fun `calibration reads direct answers in score order across gaps and portion boundaries`() {
+        val rows = listOf(portion(5, 11), portion(71))
+        val ids = longArrayOf(71, 71, 3, 11, 11, 11, 11, 5, 71, 400, 9, 5)
+        val values = intArrayOf(2, 1, 1, 2, 1, 0, 3, 0, 2, 1, 1, 1)
+        val held = HeldOutScores(ids, values, FloatArray(ids.size) { it.toFloat() })
+        val made = answersOf(rows, held)
+        assertEquals(listOf(0, 1, 3, 5, 6, 8, 11), made.map { it.score.toInt() })
+        assertEquals(listOf("c", "b", "c", "a", "d", "c", "b"), made.map { it.value })
+        assertEquals(listOf(true, false, true, false, false, true, false), made.map { it.yes })
+        assertEquals(listOf(true, false, true, true, false, true, false), made.map { it.named })
+        assertEquals(emptyList(), answersOf(emptyList(), held))
+    }
+
+    private fun portion(vararg ids: Long): FacetData {
+        val keys = listOf("a", "b", "c", "d")
+        val empty = List(ids.size) { intArrayOf() }
+        val yes = List(ids.size) { intArrayOf(2) }
+        val no = List(ids.size) { intArrayOf(1) }
+        val task =
+            SuggestionTask(
+                itemIds = ids,
+                inputs = emptyList(),
+                values = Matrix(keys.size, 0),
+                valueKeys = keys,
+                assigned = List(ids.size) { intArrayOf(2, 1) },
+                confirmed = yes,
+                rejected = no,
+                context = empty,
+                contextKeys = emptyList(),
+                examples = List(ids.size) { intArrayOf(2, 0) },
+            )
+        return FacetData(
+            ids.toList(),
+            keys,
+            task,
+            empty,
+            BooleanArray(ids.size) { ids[it] == 11L },
+            BooleanArray(ids.size),
+            yes,
+            no,
+            keys.map { ValueKey.Word(it) },
+            InputsTaken.of(null, null, emptyList(), emptyList()),
+        )
+    }
+
     @Test
     fun `group results keep the value and score of every position even across empty groups`() {
         val random = Random(42)

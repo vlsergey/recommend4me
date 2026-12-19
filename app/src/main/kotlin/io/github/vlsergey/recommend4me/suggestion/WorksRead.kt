@@ -1,7 +1,5 @@
 package io.github.vlsergey.recommend4me.suggestion
 
-import io.github.vlsergey.recommend4me.cast.CastAsked
-import io.github.vlsergey.recommend4me.cast.SaidCast
 import io.github.vlsergey.recommend4me.correction.CharacterMark
 import io.github.vlsergey.recommend4me.correction.FacetCorrection
 import io.github.vlsergey.recommend4me.correction.MarkedTags
@@ -176,15 +174,6 @@ internal class WorksRead(
         }
         if (fresh) hierarchies = around()
     }
-
-    /** What the line of each work says, by the source's facet of its entries: read at the first facet that reads it. */
-    private val saidCasts = HashMap<String, List<SaidCast>>()
-
-    /**
-     * What the line of each work of the pass says ([CastAsked.casts]): read once for the characters, the secondary
-     * characters and the pairings alike — before the facet that reads it is worked out.
-     */
-    fun casts(asked: CastAsked): List<SaidCast> = saidCasts.getOrPut(asked.entries) { asked.casts(store, ids, site) }
 
     /** The inputs on the card freed: the pass is over, and nothing of it reads them after. */
     override fun close() = own.close()

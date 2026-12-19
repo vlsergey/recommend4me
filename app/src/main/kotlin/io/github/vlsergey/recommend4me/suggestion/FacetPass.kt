@@ -36,8 +36,11 @@ internal class FacetPass(
     /** Asked before every portion: throws once the pass is to be given up. */
     private val checkpoint: () -> Unit,
 ) {
+    val started = System.currentTimeMillis()
+    val works = once.said.answered(facet.key)
     private val characters = once.characters
-    private val models = FacetChain.Models()
+    private val models =
+        if (works.isEmpty()) FacetChain.Preloaded(emptyList(), null) else reading.chain.preload(store, k, facet)
     private val bases = WorkBases(facet.key, store.schema.facets.map { it.key })
 
     /**
@@ -86,12 +89,14 @@ internal class FacetPass(
                     known = readFacets(ids),
                 )
                 .use { read ->
-                    action(portionOf(read, reading.chain.before(store, encoder, read, k, models)))
+                    action(portionOf(read))
                 }
         }
 
-    /** The portion of the works [read], of the chances [made] before the facet. */
-    private fun portionOf(read: WorksRead, made: MadeChances): Portion {
+    /** Prepare shared lines once before running the preceding models on these works. */
+    private fun portionOf(read: WorksRead): Portion {
+        val lines = models.lines(store, read)
+        val made = reading.chain.before(store, encoder, read, models, lines)
         val vocabulary =
             reading.vocabularies.vocabularyOf(
                 store,
@@ -103,21 +108,21 @@ internal class FacetPass(
                 tagsOfUniverses,
                 site = read.site,
             )
-        return Portion(read, made, vocabulary, reading.chain.linesOf(store, facet, vocabulary, read))
+        return Portion(read, made, vocabulary, reading.chain.linesOf(store, facet, vocabulary, lines))
     }
 
     /** Each portion is consumed once as its rows are translated to the common columns. */
     class Counted(val count: ValueCount, val portions: ArrayDeque<PortionCount>)
 
     /**
-     * THE WALK OF THE WORKS' VALUES ALONE: what the works [only] tell of the value side of the facet ([ValueCount]),
+     * THE WALK OF THE WORKS' VALUES ALONE: what the works [works] tell of the value side of the facet ([ValueCount]),
      * and its portions with the chances of the facets before this one made of them ([Counted]).
      */
-    fun counted(only: Collection<Long>): Counted {
+    fun counted(): Counted {
         val count = ValueCount()
         val portions = ArrayDeque<PortionCount>()
-        val progress = LoggedProgress(log, "${store.id}: works counted for ${facet.key}", only.size.toLong())
-        val windows = reading.passes.portionsOf(only).chunked(SIDE_BY_SIDE)
+        val progress = LoggedProgress(log, "${store.id}: works counted for ${facet.key}", works.size.toLong())
+        val windows = reading.passes.portionsOf(works).chunked(SIDE_BY_SIDE)
         var ready = emptyList<PreparedWorks>()
         var dates = emptyList<Map<Long, Instant>>()
         // The two readers walk the next window in key order. Neither holds card rows.
@@ -163,7 +168,7 @@ internal class FacetPass(
         val start = System.nanoTime()
         val site = store.items.facetsOf(ids)
         val read = System.nanoTime()
-        val answers = said.answers.portion(ids)
+        val answers = said.answers.portion(ids, site)
         if (ids.size >= LOGGED_WORKS) {
             log.info(
                 "{}: of {} works read ahead site {} ms, answers from snapshot {} ms",
@@ -173,7 +178,7 @@ internal class FacetPass(
                 (System.nanoTime() - read) / NANOS_PER_MS,
             )
         }
-        return EveryItemFacets(site, answers.byItem, answers.complete)
+        return answers
     }
 
     /**
@@ -207,7 +212,7 @@ internal class FacetPass(
                 ready = prepared.details,
             )
             .use { read ->
-                val p = portionOf(read, reading.chain.before(store, encoder, read, k, models))
+                val p = portionOf(read)
                 val told =
                     DatabaseRefused.during(FacetChain.computation(store, facet)) {
                         FacetData.count(store, facet, encoder, read, p.made, p.vocabulary, p.lines)

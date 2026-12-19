@@ -46,9 +46,13 @@ internal class FacetScoring {
         val started = System.currentTimeMillis()
         val open = OpenChances()
         val told = Told()
+        val score =
+            DatabaseRefused.during(FacetChain.computation(store, facet)) {
+                model.suggester.prepareScoring(model.model)
+            }
         fun scored(data: FacetData, made: MadeChances) {
             DatabaseRefused.during(FacetChain.computation(store, facet)) {
-                model.suggester.scoring(model.model, data.task)?.use {
+                score(data.task)?.use {
                     ShownChances.keep(made, facet, data, it, calibration = calibration)
                 }
             }
@@ -58,8 +62,7 @@ internal class FacetScoring {
         // Of the works the user rated or answered on of the facet: the works the user looks at, not every one (owner,
         // 2026-11-19: no walk over every work of a source to make its models)
         pass.eachWithInputs(fitted) { portion, data -> scored(data, portion.drafted(facet.key)) }
-        val answered = pass.said.answered(facet.key)
-        pass.forEach(inputs = true, only = pass.said.rated.filter { it !in answered }) { p ->
+        pass.forEach(inputs = true, only = pass.said.rated.filter { it !in pass.works }) { p ->
             scored(pass.data(p, model.side), p.made)
         }
         val moved = keepCutoff(pass, open, calibration)

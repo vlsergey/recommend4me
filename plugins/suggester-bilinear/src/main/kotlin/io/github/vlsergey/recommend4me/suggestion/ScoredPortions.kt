@@ -11,7 +11,8 @@ import io.github.vlsergey.recommend4me.matrix.GrowingLongs
  * and every value's share of the works ([shares]) — what the model tells of it over the works as a whole. Nothing of a
  * portion kept but these.
  */
-internal class ScoredPortions(private val scoring: Scoring) {
+internal class ScoredPortions(scoring: Scoring) {
+    private val prepared = scoring.Prepared()
     private val m = scoring.valueKeys.size
 
     /** Every value's chances summed over the works, and how many works. */
@@ -28,18 +29,20 @@ internal class ScoredPortions(private val scoring: Scoring) {
      * scores of the pairs answered on kept.
      */
     fun add(portion: SuggestionTask) {
-        scoring.on(portion).use { scored ->
+        prepared.on(portion).use { scored ->
             for (first in 0 until portion.itemCount step CHUNK) {
                 val chunk = IntArray(minOf(CHUNK, portion.itemCount - first)) { first + it }
-                scored.of(chunk).forEachIndexed { r, row -> addShares(portion, chunk[r], row) }
-            }
-            val answered = AnsweredPairs.of(portion, m)
-            if (answered.size > 0) {
-                val made = scored.scores(answered.items, List(answered.size) { intArrayOf(answered.values[it]) })
-                for (k in 0 until answered.size) {
-                    items += portion.itemIds[answered.items[k]]
-                    values += answered.values[k]
-                    scores += made[k].single()
+                // Use each full row twice while it is here. The answers need raw scores, the shares need chances.
+                val rows = scored.scores(chunk, List(chunk.size) { null })
+                rows.forEachIndexed { r, row ->
+                    val i = chunk[r]
+                    AnsweredPairs.each(portion, i, m) { v ->
+                        items += portion.itemIds[i]
+                        values += v
+                        scores += row[v]
+                    }
+                    for (v in row.indices) row[v] = scored.chance(row[v])
+                    addShares(portion, i, row)
                 }
             }
         }

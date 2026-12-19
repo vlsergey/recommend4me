@@ -13,6 +13,17 @@ internal object WorkCasts {
     /** The source's facet of the entries of its line; null of a source without one. */
     fun facetOf(store: SourceStore): String? = UniverseFacetDefs.pairingsFacet(store.schema)
 
+    /** The lines of this portion in work order, shared by the fields that read the same entries. */
+    fun read(
+        store: SourceStore,
+        entries: String,
+        ids: List<Long>,
+        site: Map<Long, Map<String, List<String>>>,
+    ): List<SaidCast> {
+        val said = of(store, entries, ids.associateWith { site[it]?.get(entries).orEmpty() })
+        return ids.map { said[it] ?: SaidCast.NONE }
+    }
+
     /**
      * The cast of every work of [entries] (work to the keys of its entries, in the source's [facet]), their names read
      * once for all of them.

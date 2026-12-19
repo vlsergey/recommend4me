@@ -40,10 +40,9 @@ internal class OneFacetModel(
                 SourcePassRead(TypePassRead(vocabularies, passes.charactersRead(store), reads), said),
                 reading,
             ) {}
-        val works = said.answered(facetKey)
-        val counted = pass.counted(works)
+        val counted = pass.counted()
         val side = pass.side(counted.count, said.answers.all)
-        return FacetPortions(pass, side, works, pass.prepared(counted, side))
+        return FacetPortions(pass, side, pass.prepared(counted, side))
     }
 
     /**
@@ -71,9 +70,13 @@ internal class OneFacetModel(
         val k = facets.indexOfFirst { it.key == facet }
         val suggester = plugins.suggester(store.id, facet)
         val encoder = plugins.textEncoder()
-        if (k < 0 || suggester == null || encoder == null) return null
+        val model = if (k < 0 || suggester == null) null else FacetChain.Model.read(store, facets[k], suggester)
+        if (model == null || encoder == null) return null
+        val preceding = chain.preload(store, k, facets[k])
         return passes.worksRead(store, encoder, ids).use { read ->
-            chain.scored(store, facets[k], suggester, encoder, read, chain.chain(store, encoder, read, k))
+            val lines = preceding.lines(store, read)
+            val made = chain.before(store, encoder, read, preceding, lines)
+            chain.scored(store, model, encoder, read, made, lines)
         }
     }
 

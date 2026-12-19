@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.suggestion
 
 import io.github.vlsergey.recommend4me.correction.FacetCorrection
 import io.github.vlsergey.recommend4me.database.WholeReads
+import io.github.vlsergey.recommend4me.item.EveryItemFacets
 import io.github.vlsergey.recommend4me.source.SourceStore
 
 /**
@@ -12,17 +13,17 @@ import io.github.vlsergey.recommend4me.source.SourceStore
  */
 internal class Answers(val byItem: Map<Long, List<FacetCorrection>>, val complete: Map<Long, Set<String>>) {
     /** Every answer, one work after another: made once, the dictionaries of several facets reading it. */
-    val all: List<FacetCorrection> by lazy { byItem.values.flatten() }
+    val all: List<FacetCorrection> = byItem.values.flatten()
 
     /** Only this portion's rows, in item order. Reuse the answers as they stood when this pass began. */
-    fun portion(ids: Collection<Long>): Answers {
+    fun portion(ids: Collection<Long>, site: Map<Long, Map<String, List<String>>>): EveryItemFacets {
         val values = LinkedHashMap<Long, List<FacetCorrection>>()
         val whole = LinkedHashMap<Long, Set<String>>()
         for (id in ids) {
             byItem[id]?.let { values[id] = it }
             complete[id]?.let { whole[id] = it }
         }
-        return Answers(values, whole)
+        return EveryItemFacets(site, values, whole)
     }
 
     companion object {

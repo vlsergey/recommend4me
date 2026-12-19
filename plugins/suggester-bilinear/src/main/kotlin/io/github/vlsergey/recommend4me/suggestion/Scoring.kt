@@ -52,8 +52,6 @@ internal class Scoring(
      * scoring kept before it was.
      */
     private val shares: FloatArray? = null,
-    /** The weights of item features are independent of a portion's extra values. */
-    private val sharedWeights: Lazy<FloatArray> = lazy { stack(design, rank, a) },
 ) {
     init {
         val m = valueKeys.size
@@ -64,8 +62,7 @@ internal class Scoring(
     }
 
     /** The scoring with every value's [shares] of the works fitted on ([ScoredPortions]). */
-    fun withShares(shares: FloatArray): Scoring =
-        Scoring(design, rank, valueKeys, a, pair, vt, bias, b, shares, sharedWeights)
+    fun withShares(shares: FloatArray): Scoring = Scoring(design, rank, valueKeys, a, pair, vt, bias, b, shares)
 
     /**
      * THE SCORING OF THE VALUES OF [task] — this scoring's first, in its order, and any others after them
@@ -91,7 +88,7 @@ internal class Scoring(
         val newVt = vt.indices.map { f -> sideOf(vt[f], z?.let { it to b[f] }, m, n) }
         val newBias = bias.map { own -> FloatArray(n) { if (it < m) own[it] else if (z != null) 0f else LEAST } }
         val newShares = shares?.let { s -> FloatArray(n) { if (it < m) s[it] else 0f } }
-        return Scoring(design, rank, task.valueKeys, a, pair, newVt, newBias, b, newShares, sharedWeights)
+        return Scoring(design, rank, task.valueKeys, a, pair, newVt, newBias, b, newShares)
     }
 
     /**
@@ -119,12 +116,17 @@ internal class Scoring(
         return out
     }
 
-    /**
-     * The chances of every value of the items of [task] — of the values the scoring is of, in its order. Every item by
-     * the model of the fold it was held out in, as fitted: a value the item has is judged as if the item did not say
-     * so. Its scores ([SuggestionScores.scores]): the logit of the chance, of the values asked alone.
-     */
-    fun on(task: SuggestionTask): SuggestionScores = Scored(task)
+    /** Assemble all folds once before scoring. Reading statistics or serializing the model needs no stack. */
+    inner class Prepared {
+        private val stacked = stack(design, rank, a)
+
+        /** A fitting has already aligned all its portions with the same value columns. */
+        fun on(task: SuggestionTask): SuggestionScores = Scored(task, stacked)
+
+        /** A work may also name values that were absent at fitting. Their item weights are the same. */
+        fun forWork(task: SuggestionTask): SuggestionScores? =
+            of(task)?.takeIf { it.design.readsItems(task) }?.Scored(task, stacked)
+    }
 
     /**
      * The products of the [n] rows of coordinates [u] with the values [cols] of their fold's side [side], in the native
@@ -152,25 +154,18 @@ internal class Scoring(
     }
 
     /**
-     * Every fold's A side by side, as the products of the coordinates read them: of a feature its row, the folds'
-     * [rank] each one after another.
-     */
-    private val stacked: FloatArray
-        get() = sharedWeights.value
-
-    /**
-     * THE SCORES OF THE ITEMS OF ONE TASK. Every item's coordinates by the model of every fold made at the first
-     * asking, of one product of the whole task with the folds' A side by side: of the items' own vectors where the task
-     * holds them — the rows of the items that have a block — none gathered. A row's scores of the values asked alone —
-     * the characters of a work's universes, not every character — the rows asking the same values scored together; the
-     * chance made of a score only when it is asked for.
+     * THE SCORES OF THE ITEMS OF ONE TASK. Every item's coordinates by the model of every fold prepared in one product
+     * of the whole task with the folds' A side by side: of the items' own vectors where the task holds them — the rows
+     * of the items that have a block — none gathered. A row's scores of the values asked alone — the characters of a
+     * work's universes, not every character — the rows asking the same values scored together; the chance made of a
+     * score only when it is asked for.
      *
      * ON THE CARD WHEN THE TASK'S INPUTS ARE THERE ([InputBlock.card]): the coordinates made there and kept there —
      * brought over too, for the few values asked of a row — and what every row is shown with chosen there ([shown]): of
      * the tags of fanfics.me 8 894 scores a work made where they are chosen, the few chosen brought back. Freed by
      * [close], or with the task's inputs at the latest.
      */
-    internal inner class Scored(private val task: SuggestionTask) : SuggestionScores {
+    private inner class Scored(private val task: SuggestionTask, private val stacked: FloatArray) : SuggestionScores {
         private val m = valueKeys.size
         private val folds = BilinearSuggester.FOLDS
         private val width = rank * folds
@@ -180,11 +175,9 @@ internal class Scoring(
         }
 
         /** Every item's fold, of its id. */
-        private val foldOf: IntArray by lazy {
-            IntArray(task.itemCount) { SuggestionPairs.foldOf(task.foldKeys[it], folds) }
-        }
+        private val foldOf = IntArray(task.itemCount) { SuggestionPairs.foldOf(task.foldKeys[it], folds) }
 
-        private val features: ItemFeatures by lazy { design.features(task) }
+        private val features = design.features(task)
 
         /**
          * The card the task's every block of the layout is on, with the kernels of the features; null: the main memory.
@@ -216,7 +209,7 @@ internal class Scoring(
          * Every item's coordinates by every fold's model, in the main memory: a row an item, the folds' [rank] each
          * side by side.
          */
-        private val coordinates: Floats by lazy {
+        private val coordinates: Floats = run {
             // Of a task of many items, in the log; of a few, a detail of it
             val told: (String, Array<Any?>) -> Unit = { message, args ->
                 if (task.itemCount >= LOGGED) log.info(message, *args) else log.debug(message, *args)
@@ -339,7 +332,6 @@ internal class Scoring(
                 "${columns.size} sets of values, ${closed.size} closed of ${rows.size} rows"
             }
             require(likely == null || likely.size == m) { "${likely?.size} cutoffs of $m values" }
-            coordinates
             val c = card
             if (c != null && least <= FeatureKernels.MAX_LEAST) {
                 runCatching { c.cublas.lock.withLock { c.shown(choice, columns, least) } }

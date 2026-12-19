@@ -505,6 +505,9 @@ was more than the memory of 12 GB). The works a facet learns of are read a porti
 order of their ids (`WorkPasses.forEachPortion`, `TaskPortions.MOST`). Each read is limited to one
 portion by `WorkPasses.worksRead`. One field at a time, `FacetFitting` and `FacetPass` walk the works
 in the following stages.
+- For a field with training items, `FacetChain.preload` reads the preceding models in order and
+  prepares their scoring functions with the database refused. All portion workers receive these
+  prepared models. They read the shared lines of characters and pairings once per portion.
 - The first walk preloads the inputs and counts the value side (`ValueCount`) — the
   values the works have or were answered of, the keys of their context and how many works have each
   (a key of one work alone no column), the pairs of characters the works may have, the texts of
@@ -522,7 +525,8 @@ in the following stages.
   allocations are released after use. The database is refused while preparing these matrices.
 - as often as its suggester's fitting needs, of the same value side (`FacetPortions`), unless the
   model kept was fitted on the same basis; the calibration of what the folds said of the works the
-  user answered on, by their ids;
+  user answered on, by their ids. Calibration matches scores to the ordered, preloaded rows by
+  item id, including scores returned out of order. It uses the answers in those rows directly.
 - of a calibrated facet, once to make the chances of the works rated and answered on by the model
   kept (`FacetScoring`) — of those answered on, of the tasks made — : the chances of the values open
   to the model counted into a bounded histogram, of which the facet's cutoff is worked out for the

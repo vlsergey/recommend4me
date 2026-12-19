@@ -16,7 +16,8 @@ internal class UserWord(val answers: Answers, val rated: Set<Long>) {
      * named: what its model learns of.
      */
     fun answered(facet: String): Set<Long> {
-        val said = answers.all.filter { it.facet == facet }.mapTo(HashSet()) { it.itemId }
+        val said = HashSet<Long>()
+        answers.all.forEach { if (it.facet == facet) said += it.itemId }
         answers.complete.forEach { (id, facets) -> if (facet in facets) said += id }
         return said
     }
