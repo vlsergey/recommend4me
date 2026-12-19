@@ -79,8 +79,25 @@ class BilinearSuggesterTest {
         val task = task(400)
         val learnt = NewValues.ofFirstValues(task, task.valueCount - 1)
         val fitted = assertNotNull(BilinearSuggester().fit(whole(learnt)))
-        val scores = assertNotNull(BilinearSuggester().scoring(fitted.model(learnt.valueSide()), task))
+        val read = BilinearSuggester().prepareScoring(fitted.model(learnt.valueSide()))
+        val scores = assertNotNull(read(task))
         val v = task.valueCount - 1
+        val suffix =
+            SuggestionTask(
+                itemIds = task.itemIds,
+                inputs = task.inputs,
+                values = task.values.gather(intArrayOf(v)),
+                valueKeys = task.valueKeys,
+                firstValueRow = v,
+                assigned = task.assigned,
+                confirmed = task.confirmed,
+                rejected = task.rejected,
+                context = task.context,
+                contextKeys = task.contextKeys,
+            )
+        assertNotNull(read(suffix)).use { assertAlike(scores, it, task, "extra name alone") }
+        assertEquals(0f, suffix.values.held[0])
+        assertEquals(task.values.held[task.values.row(v)], suffix.values.held[suffix.values.row(v)])
         val chances = scores.of(IntArray(task.itemCount) { it }).map { it[v] }
         val (has, not) = chances.indices.partition { v in task.assigned[it] }
         val withIt = has.map { chances[it] }.average()

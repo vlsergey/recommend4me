@@ -254,7 +254,14 @@ private constructor(
      * [models], the shared one or a value's own — with their slopes, and the loss over the training's weight with its
      * penalties.
      */
-    fun finish(k: Int, slotModel: IntArray, models: Penalties, slots: SlotsOnCard, losses: FloatArray) {
+    fun finish(
+        k: Int,
+        slotModel: IntArray,
+        models: Penalties,
+        slots: SlotsOnCard,
+        losses: FloatArray,
+        beforeDownload: () -> Unit,
+    ) {
         for (slot in 0 until k) {
             sharedHost[slot] = models.shared[slotModel[slot]]
             ownHost[slot] = models.own[slotModel[slot]]
@@ -271,6 +278,7 @@ private constructor(
             *(listOf(k, slots.size, shared, own) + pieces + penalties).toTypedArray(),
         )
         kernels.launch("losses_of", k.toLong(), k, sums, scales, penalties, lossesOnCard)
+        beforeDownload()
         lossesOnCard.download(lossesHost, 0, 0, k)
         for (slot in 0 until k) losses[slot] = lossesHost[slot]
     }

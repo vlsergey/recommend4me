@@ -50,6 +50,8 @@ private constructor(
      */
     val lock = ReentrantLock()
 
+    internal val eventFunctions by lazy { CudaEventFunctions(runtime) }
+
     /**
      * The scalars a call hands over and takes back — α, β, a dot's result: one place for them, made once; one thread at
      * a time.
@@ -509,7 +511,7 @@ private constructor(
             )
         }
 
-        private fun handleOf(lookup: SymbolLookup, name: String, descriptor: FunctionDescriptor): MethodHandle =
+        internal fun handleOf(lookup: SymbolLookup, name: String, descriptor: FunctionDescriptor): MethodHandle =
             Linker.nativeLinker()
                 .downcallHandle(lookup.find(name).orElseThrow { IllegalStateException("no $name") }, descriptor)
 

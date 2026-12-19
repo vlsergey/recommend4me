@@ -52,6 +52,8 @@ internal class Scoring(
      * scoring kept before it was.
      */
     private val shares: FloatArray? = null,
+    /** The weights of item features are independent of a portion's extra values. */
+    private val sharedWeights: Lazy<FloatArray> = lazy { stack(design, rank, a) },
 ) {
     init {
         val m = valueKeys.size
@@ -62,7 +64,8 @@ internal class Scoring(
     }
 
     /** The scoring with every value's [shares] of the works fitted on ([ScoredPortions]). */
-    fun withShares(shares: FloatArray): Scoring = Scoring(design, rank, valueKeys, a, pair, vt, bias, b, shares)
+    fun withShares(shares: FloatArray): Scoring =
+        Scoring(design, rank, valueKeys, a, pair, vt, bias, b, shares, sharedWeights)
 
     /**
      * THE SCORING OF THE VALUES OF [task] — this scoring's first, in its order, and any others after them
@@ -84,11 +87,11 @@ internal class Scoring(
     private fun beyond(task: SuggestionTask): Scoring {
         val m = valueKeys.size
         val n = task.valueCount
-        val z = b?.takeIf { task.values.cols == design.nameDim }?.let { design.values(task) }
-        val newVt = vt.indices.map { f -> sideOf(vt[f], z?.let { it to b!![f] }, m, n) }
+        val z = b?.takeIf { task.valueRows.cols == design.nameDim }?.let { design.values(task, m) }
+        val newVt = vt.indices.map { f -> sideOf(vt[f], z?.let { it to b[f] }, m, n) }
         val newBias = bias.map { own -> FloatArray(n) { if (it < m) own[it] else if (z != null) 0f else LEAST } }
         val newShares = shares?.let { s -> FloatArray(n) { if (it < m) s[it] else 0f } }
-        return Scoring(design, rank, task.valueKeys, a, pair, newVt, newBias, b, newShares)
+        return Scoring(design, rank, task.valueKeys, a, pair, newVt, newBias, b, newShares, sharedWeights)
     }
 
     /**
@@ -104,7 +107,7 @@ internal class Scoring(
         val sums = FloatArray(rank)
         for (j in m until n) {
             sums.fill(0f)
-            val row = z.row(j)
+            val row = z.row(j - m)
             for (d in 0 until dz) {
                 val x = z.held[row + d]
                 if (x == 0f) continue
@@ -152,12 +155,7 @@ internal class Scoring(
      * Every fold's A side by side, as the products of the coordinates read them: of a feature its row, the folds'
      * [rank] each one after another.
      */
-    private val stacked: FloatArray =
-        FloatArray(design.itemWidth * rank * BilinearSuggester.FOLDS).also { out ->
-            val width = rank * BilinearSuggester.FOLDS
-            for (f in a.indices) for (c in 0 until design.itemWidth) for (q in 0 until rank) out[
-                c * width + f * rank + q] = a[f][c * rank + q]
-        }
+    private val stacked: FloatArray by sharedWeights
 
     /**
      * THE SCORES OF THE ITEMS OF ONE TASK. Every item's coordinates by the model of every fold made at the first
@@ -794,6 +792,13 @@ internal class Scoring(
     }
 
     companion object {
+        private fun stack(design: Design, rank: Int, a: List<FloatArray>): FloatArray =
+            FloatArray(design.itemWidth * rank * BilinearSuggester.FOLDS).also { out ->
+                val width = rank * BilinearSuggester.FOLDS
+                for (f in a.indices) for (c in 0 until design.itemWidth) for (q in 0 until rank) out[
+                    c * width + f * rank + q] = a[f][c * rank + q]
+            }
+
         /**
          * The version of what [pack] writes: 4 — the pair's own weights without the counts of the values' names in the
          * texts, one of 3 read without them; 5 — every fold's B, one of 3 or 4 read without it. One of another is not

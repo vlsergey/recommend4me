@@ -13,6 +13,7 @@ import io.github.vlsergey.recommend4me.plugin.Plugins
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.value.ValueKey
+import java.util.concurrent.ConcurrentHashMap
 import org.springframework.stereotype.Component
 
 /** [WorkChances] as they are made, a facet after another. */
@@ -109,14 +110,21 @@ internal class FacetChain(
      * The chain over the works of [read]: what the facets read alike read once, for all of them; of every facet what it
      * is made of read, then its chances made with the database refused.
      */
-    fun chain(store: SourceStore, encoder: TextEncoder, read: WorksRead, upTo: Int, laps: Laps = Laps()): MadeChances {
+    fun chain(
+        store: SourceStore,
+        encoder: TextEncoder,
+        read: WorksRead,
+        upTo: Int,
+        laps: Laps = Laps(),
+        models: Models = Models(),
+    ): MadeChances {
         val drafts = read.drafts
         laps.lap("drafts", drafts.size)
         val made = seeded(drafts)
         facetsOf(store).take(upTo).forEach { facet ->
             val suggester = plugins.suggester(store.id, facet.key) ?: return@forEach
             val own = laps.within(facet.key)
-            val scored = scored(store, facet, suggester, encoder, read, made, own) ?: return@forEach
+            val scored = scored(store, facet, suggester, encoder, read, made, own, models) ?: return@forEach
             DatabaseRefused.during(computation(store, facet)) {
                 scored.scores.use {
                     ShownChances.keep(
@@ -156,6 +164,21 @@ internal class FacetChain(
         val groups: Map<Long, String>?,
     )
 
+    /** A snapshot local to one pass. Never reuse it for a later fit, card or another source. */
+    class Models {
+        private val models = ConcurrentHashMap<String, Model>()
+
+        class Model(val kept: KeptScoring?, suggester: FacetSuggester) {
+            // First accessed inside DatabaseRefused, shared even when counting portions side by side.
+            val score by lazy { suggester.prepareScoring(checkNotNull(kept).bytes) }
+        }
+
+        fun of(store: SourceStore, facet: String, suggester: FacetSuggester): Model =
+            models.computeIfAbsent(facet) {
+                Model(store.suggestions.scoring(facet)?.takeIf { it.suggester == suggester.id }, suggester)
+            }
+    }
+
     /**
      * THE FACET'S CHANCES OF THE WORKS OF [read] BY ITS MODEL KEPT ([FacetSuggester.scoring]): the model, the values
      * each work may have and the site's examples ([FacetVocabularies.vocabularyOf]: no name of any value, no group, the
@@ -171,8 +194,10 @@ internal class FacetChain(
         read: WorksRead,
         made: WorkChances,
         laps: Laps = Laps(),
+        models: Models = Models(),
     ): Scored? {
-        val kept = store.suggestions.scoring(facet.key)?.takeIf { it.suggester == suggester.id } ?: return null
+        val model = models.of(store, facet.key, suggester)
+        val kept = model.kept ?: return null
         laps.lap("model kept read", kept.bytes.size / KB)
         val vocabulary =
             vocabularies.vocabularyOf(
@@ -207,8 +232,8 @@ internal class FacetChain(
                 )
             if (data.values.isEmpty()) null
             else
-                suggester
-                    .scoring(kept.bytes, data.task)
+                model
+                    .score(data.task)
                     ?.let { Scored(data, it, vocabulary, kept.calibration, groups) }
                     .also { laps.lap("scored", data.values.size) }
         }
@@ -244,8 +269,8 @@ internal class FacetChain(
      * before it ([chain]), the works' inputs read for it: no value of a work kept anywhere but in the index of the list
      * (user, 2026-11-18). Of the first facet the seeded alone.
      */
-    fun before(store: SourceStore, encoder: TextEncoder, read: WorksRead, k: Int): MadeChances =
-        if (k == 0) seeded(read.drafts) else chain(store, encoder, read, k)
+    fun before(store: SourceStore, encoder: TextEncoder, read: WorksRead, k: Int, models: Models): MadeChances =
+        if (k == 0) seeded(read.drafts) else chain(store, encoder, read, k, models = models)
 
     /** The works' lines of characters and pairings read for the [facet]; null of a facet that reads none. */
     fun linesOf(store: SourceStore, facet: FacetDef, vocabulary: Vocabulary?, read: WorksRead): SaidLines? =

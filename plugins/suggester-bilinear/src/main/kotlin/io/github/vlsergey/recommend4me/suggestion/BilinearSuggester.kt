@@ -66,8 +66,12 @@ internal constructor(
         FittedBilinear.read(bytes, task, FOLDS)
 
     /** A work is scored of its own features by the coordinates of the values kept: no other work read. */
-    override fun scoring(model: ByteArray, task: SuggestionTask): SuggestionScores? =
-        Scoring.read(model)?.of(task)?.takeIf { it.design.readsItems(task) }?.on(task)
+    override fun scoring(model: ByteArray, task: SuggestionTask): SuggestionScores? = prepareScoring(model)(task)
+
+    override fun prepareScoring(model: ByteArray): (SuggestionTask) -> SuggestionScores? {
+        val scoring = Scoring.read(model)
+        return { task -> scoring?.of(task)?.takeIf { it.design.readsItems(task) }?.on(task) }
+    }
 
     /**
      * Every value's share of the works the model was fitted on, kept with the scoring; none of a scoring kept before it

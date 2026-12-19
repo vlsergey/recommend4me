@@ -6,9 +6,14 @@ import io.github.vlsergey.recommend4me.correction.FacetCorrection
 import io.github.vlsergey.recommend4me.database.DatabaseRefused
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.encoder.TextEncoder
+import io.github.vlsergey.recommend4me.item.EveryItemFacets
+import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.SourceStore
 import java.util.concurrent.atomic.AtomicReference
+import org.slf4j.LoggerFactory
+
+private val log = LoggerFactory.getLogger(FacetPass::class.java)
 
 /**
  * ONE FACET OF A PASS OVER EVERY WORK OF A SOURCE, THE [k]-TH OF ITS CHAIN, A PORTION AT A TIME (user, 2026-11-17: no
@@ -32,6 +37,7 @@ internal class FacetPass(
     private val checkpoint: () -> Unit,
 ) {
     private val characters = once.characters
+    private val models = FacetChain.Models()
 
     /**
      * Of a facet learnt from the sites' tags, the tags of a universe ([TagVocabulary]): which they are read whole once,
@@ -71,7 +77,7 @@ internal class FacetPass(
             val withInputs = inputs || k > 0
             reading.passes.worksRead(store, encoder, ids, characters, card = withInputs, inputs = withInputs).use { read
                 ->
-                action(portionOf(read, reading.chain.before(store, encoder, read, k)))
+                action(portionOf(read, reading.chain.before(store, encoder, read, k, models)))
             }
         }
 
@@ -101,13 +107,47 @@ internal class FacetPass(
     fun counted(only: Collection<Long>): Counted {
         val count = ValueCount(facet.key)
         val portions = ArrayDeque<PortionCount>()
-        reading.passes.portionsOf(only).chunked(SIDE_BY_SIDE).forEach { window ->
-            reading.background.sideBySide(NAME, SIDE_BY_SIDE, window.map { ids -> { countedOf(ids) } }).forEach { c ->
+        val progress = LoggedProgress(log, "${store.id}: works counted for ${facet.key}", only.size.toLong())
+        val windows = reading.passes.portionsOf(only).chunked(SIDE_BY_SIDE)
+        var ready = windows.firstOrNull()?.let(::readFacets).orEmpty()
+        windows.forEachIndexed { at, window ->
+            val current = ready
+            val tasks = ArrayList<() -> PortionTold?>()
+            window.forEachIndexed { i, ids -> tasks += { countedOf(ids, current[i]) } }
+            val next = windows.getOrNull(at + 1)
+            if (next != null)
+                tasks += {
+                    ready = readFacets(next)
+                    null
+                }
+            // The reader owns the next window. Workers consume this one in parallel, in the original order.
+            reading.background.sideBySide(NAME, SIDE_BY_SIDE + 1, tasks).filterNotNull().forEach { c ->
                 count.add(c.read, c.told, c.vocabulary, c.castReader)
                 portions += c.told
+                progress.advance(c.read.ids.size.toLong())
             }
         }
+        progress.endedIfLong()
         return Counted(count, portions)
+    }
+
+    /** One reader of the source's item rows, in key order. No card buffers are held by the read ahead. */
+    private fun readFacets(window: List<List<Long>>): List<EveryItemFacets> = window.map { ids ->
+        checkpoint()
+        val start = System.nanoTime()
+        val site = store.items.facetsOf(ids)
+        val read = System.nanoTime()
+        val answers = store.corrections.facetsOf(ids)
+        if (ids.size >= LOGGED_WORKS) {
+            log.info(
+                "{}: of {} works read ahead site {} ms, answers {} ms",
+                store.id,
+                ids.size,
+                (read - start) / NANOS_PER_MS,
+                (System.nanoTime() - read) / NANOS_PER_MS,
+            )
+        }
+        EveryItemFacets(site, answers)
     }
 
     /**
@@ -126,24 +166,26 @@ internal class FacetPass(
      * facet after the first in the chain, whose context the facets before it make of the works' inputs, put on the card
      * and freed once told.
      */
-    private fun countedOf(ids: List<Long>): PortionTold {
+    private fun countedOf(ids: List<Long>, known: EveryItemFacets): PortionTold {
         checkpoint()
         val inputs = k > 0 || reading.chain.casts.reads(store, facet)
-        return reading.passes.worksRead(store, encoder, ids, characters, card = inputs, inputs = inputs).use { read ->
-            val p = portionOf(read, reading.chain.before(store, encoder, read, k))
-            val told =
-                DatabaseRefused.during(FacetChain.computation(store, facet)) {
-                    FacetData.count(store, facet, encoder, read, p.made, p.vocabulary, p.lines)
-                }
-            // What the count reads of the works besides, read here, side by side with the other portions
-            read.bases.prints
-            PortionTold(
-                read,
-                told,
-                p.vocabulary,
-                p.lines?.asked?.reader?.id,
-            )
-        }
+        return reading.passes
+            .worksRead(store, encoder, ids, characters, card = inputs, inputs = inputs, known = known)
+            .use { read ->
+                val p = portionOf(read, reading.chain.before(store, encoder, read, k, models))
+                val told =
+                    DatabaseRefused.during(FacetChain.computation(store, facet)) {
+                        FacetData.count(store, facet, encoder, read, p.made, p.vocabulary, p.lines)
+                    }
+                // What the count reads of the works besides, read here, side by side with the other portions
+                read.bases.prints
+                PortionTold(
+                    read,
+                    told,
+                    p.vocabulary,
+                    p.lines?.asked?.reader?.id,
+                )
+            }
     }
 
     /** Materialize the common columns once. Nothing from the database is needed at this point. */
@@ -250,6 +292,8 @@ internal class FacetReading(
  * languages the walk of the works' values was 2.5 s a portion, four fifths of it the computation of the chain.
  */
 private const val SIDE_BY_SIDE = 3
+private const val LOGGED_WORKS = 1000
+private const val NANOS_PER_MS = 1_000_000L
 
 /** The name of the threads the portions are made side by side on. */
 private const val NAME = "facet-portions"

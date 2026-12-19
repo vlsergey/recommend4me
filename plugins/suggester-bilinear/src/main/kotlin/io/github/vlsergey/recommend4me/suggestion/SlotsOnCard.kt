@@ -51,9 +51,16 @@ internal class SlotsOnCard(
         move: (Cublas.DeviceFloats, Long, Floats, Int, Int) -> Unit,
     ) {
         val on = if (gradient) this.gradient else point
-        for (slot in 0 until k) for (q in 1 until PIECES) {
-            val host = pieces[slot]
-            move(on[q], slot.toLong() * sizes[q], host.floats[q], host.at[q], sizes[q])
+        // EnsemblePoint lays out every model of each piece contiguously, in slot order.
+        if (k == 0) return
+        val first = pieces.first()
+        for (q in 1 until PIECES) {
+            check(
+                (0 until k).all { slot ->
+                    pieces[slot].floats[q] === first.floats[q] && pieces[slot].at[q] == first.at[q] + sizes[q] * slot
+                }
+            )
+            move(on[q], 0L, first.floats[q], first.at[q], k * sizes[q])
         }
     }
 

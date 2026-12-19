@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.suggestion
 
+import io.github.vlsergey.recommend4me.matrix.CudaEvents
 import io.github.vlsergey.recommend4me.matrix.Floats
 import io.github.vlsergey.recommend4me.matrix.OnCard
 
@@ -7,8 +8,7 @@ import io.github.vlsergey.recommend4me.matrix.OnCard
  * A STEP OF EVERY MODEL OF AN ENSEMBLE ON THE CARD ([Ensemble] with its items' features and its pairs there): the loss
  * and the gradient of every slot, every number of it there — the items' features' products ([ItemProducts]), the
  * values' and the names' ([PairsOnCard]), the pairs and the names, the penalty — of the point in the slots ([slots]),
- * the gradient left there. The card waited for before every reading of the time ([timing]): what it was handed runs
- * while the processor goes on, and its time would be told of whatever waits for it next.
+ * the gradient left there. The timestamps are recorded on the stream and read once the losses have returned.
  */
 @OnCard
 internal class EnsembleOnCard(
@@ -28,7 +28,10 @@ internal class EnsembleOnCard(
      * four pieces of a point go on as they were — thousands of numbers, sent at a step.
      */
     private val weightsKept: Boolean,
-) {
+) : AutoCloseable {
+    private val clock = lazy { CudaEvents(onCard.cublas, STEP_MARKS) }
+    private val events by clock
+
     /** The point and the gradient of every slot on the card: where the search keeps them too ([SearchOnCard]). */
     val slots = pairs.slots(onCard.aT, onCard.gA)
 
@@ -47,19 +50,21 @@ internal class EnsembleOnCard(
     ) {
         if (!pointThere) slots.send(k, points)
         val kr = k * r
-        var at = System.nanoTime()
+        val coordinates = events.mark()
         products.coordinates(kr, keep = true, pointThere = pointThere || weightsKept)
-        at = timed(at) { timing.features += it }
+        val names = events.mark()
         pairs.coordinates(k, onCard.aT)
-        at = timed(at) { timing.rest += it }
+        val evaluation = events.mark()
         pairs.evaluate(k, slotModel, heldOut, totals, onCard.uT, onCard.duT)
-        at = timed(at) { timing.pairs += it }
-        // dAᵀ = dUᵀ X, then the names' part onto it there; dBᵀ = dVᵀ Z
+        val gradients = events.mark()
         products.gradient(kr, duOnCard = true, bringBack = false)
         pairs.gradient(k, onCard.gA)
-        at = timed(at) { timing.features += it }
-        pairs.finish(k, slotModel, penalties, slots, losses)
-        timed(at) { timing.rest += it }
+        val penalty = events.mark()
+        pairs.finish(k, slotModel, penalties, slots, losses) { events.mark() }
+        val elapsed = events.intervals()
+        timing.features += elapsed[coordinates] + elapsed[gradients]
+        timing.rest += elapsed[names] + elapsed[penalty]
+        timing.pairs += elapsed[evaluation]
         // Left here when the search reads the gradient here ([pointThere]), the slopes of the weights when the
         // descent keeps them here ([weightsKept]): nothing of it crosses the bus
         if (!pointThere) {
@@ -100,12 +105,12 @@ internal class EnsembleOnCard(
         }
     }
 
-    /** The card waited for, the time since [at] told to [into]: the time now. */
-    private inline fun timed(at: Long, into: (Long) -> Unit): Long {
-        onCard.cublas.synchronize()
-        val now = System.nanoTime()
-        into(now - at)
-        return now
+    override fun close() {
+        if (clock.isInitialized()) events.close()
+    }
+
+    private companion object {
+        const val STEP_MARKS = 6
     }
 
     /** The sums of a slot's held-out pairs, four of [sums] from [at]: Σ w, Σ w l, Σ w l², Σ w². */

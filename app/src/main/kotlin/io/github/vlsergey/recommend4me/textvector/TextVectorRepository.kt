@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.textvector
 
+import io.github.vlsergey.recommend4me.database.itemRange
 import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.TEXT_VECTOR
 import io.github.vlsergey.recommend4me.vector.ByteVectors
@@ -101,8 +102,22 @@ class TextVectorRepository(private val db: DSLContext) {
      * [ofMany] in half precision, little-endian ([Vectors.fromHalf]), as the passes over the works lay their inputs out
      * — kept a byte a number ([ByteVectors]) since V54.
      */
-    fun halvesOf(ids: Collection<Long>, encoder: String): Map<Long, Map<String, ByteArray>> =
-        keptOf(ids, encoder, null).mapValues { (_, own) -> own.mapValues { ByteVectors.halves(it.value) } }
+    fun forEachHalf(ids: List<Long>, encoder: String, keys: Set<String>, put: (Long, String, ByteArray) -> Unit) {
+        if (keys.isEmpty()) return
+        ids.chunked(BATCH).forEach { chunk ->
+            db.select(TEXT_VECTOR.ITEM_ID, TEXT_VECTOR.TEXT_KEY, TEXT_VECTOR.VEC)
+                .from(TEXT_VECTOR)
+                .where(
+                    TEXT_VECTOR.ITEM_ID.itemRange(chunk),
+                    TEXT_VECTOR.ENCODER.eq(encoder),
+                    TEXT_VECTOR.TEXT_KEY.oneOf(keys),
+                )
+                .fetchLazy()
+                .use { rows ->
+                    rows.forEach { row -> put(row.value1()!!, row.value2()!!, ByteVectors.halves(row.value3()!!)) }
+                }
+        }
+    }
 
     /** The vectors as kept, a byte a number ([ByteVectors]); [keys]: of those texts alone, of every text when null. */
     private fun keptOf(

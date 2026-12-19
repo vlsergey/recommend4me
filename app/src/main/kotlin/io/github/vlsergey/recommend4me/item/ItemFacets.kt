@@ -1,7 +1,7 @@
 package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.database.WholeReads
-import io.github.vlsergey.recommend4me.database.oneOf
+import io.github.vlsergey.recommend4me.database.itemRange
 import io.github.vlsergey.recommend4me.database.pairsOneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE
 import io.github.vlsergey.recommend4me.database.source.tables.references.FACET_VALUE_DESCRIPTION
@@ -169,10 +169,10 @@ internal class ItemFacetRepository(
                 .toMap()
 
     override fun facetsOf(ids: Collection<Long>): Map<Long, Map<String, List<String>>> {
-        val asked = ids.toHashSet()
+        val asked = ids.distinct()
         // By their ids however many: never every value of the source read to pick from
         val out = HashMap<Long, Map<String, List<String>>>()
-        asked.chunked(ITEM_BATCH).forEach { out.putAll(facetsByIds(it.toSet())) }
+        asked.chunked(ITEM_BATCH).forEach { out.putAll(facetsByIds(it)) }
         // The facets of one value, of the items' rows
         columns.facetsOf(asked).forEach { (id, own) ->
             out[id] = out[id].orEmpty() + own.mapValues { listOf(it.value) }
@@ -182,11 +182,11 @@ internal class ItemFacetRepository(
     }
 
     /** The facets of the items [asked], by their ids in one query: item to facet to keys in order. */
-    private fun facetsByIds(asked: Set<Long>): Map<Long, Map<String, List<String>>> {
+    private fun facetsByIds(asked: List<Long>): Map<Long, Map<String, List<String>>> {
         val out = HashMap<Long, MutableMap<String, MutableList<String>>>()
         db.select(ITEM_FACET.ITEM_ID, ITEM_FACET.FACET, ITEM_FACET.VALUE_KEY)
             .from(ITEM_FACET)
-            .where(ITEM_FACET.ITEM_ID.oneOf(asked))
+            .where(ITEM_FACET.ITEM_ID.itemRange(asked))
             .orderBy(ITEM_FACET.ITEM_ID, ITEM_FACET.FACET, ITEM_FACET.POSITION)
             .fetch {
                 out.getOrPut(it.value1()!!) { HashMap() }.getOrPut(it.value2()!!) { ArrayList() } += it.value3()!!

@@ -9,9 +9,9 @@ import io.github.vlsergey.recommend4me.source.SourceStore
  * THE VALUES A TASK OF THE MODEL KEPT IS SCORED AMONG ([FacetChain.scored]): the model's own ([keys] first, in its
  * order) and after them those the works are scored among that the model was not made of (owner, 2026-11-19: of the
  * pairings, the pairs of a work's own characters, which no dictionary lists) — of these their names' vectors ([names],
- * a row a value, the model's own rows nought) and their groups ([groupings]): what a suggester scores a value it was
- * not made of by ([io.github.vlsergey.recommend4me.suggestion.NewValues]). Of no new value no names, no groups: the
- * model knows every value.
+ * only the rows beyond the model) and their groups ([groupings]): what a suggester scores a value it was not made of by
+ * ([io.github.vlsergey.recommend4me.suggestion.NewValues]). Of no new value no names, no groups: the model knows every
+ * value.
  */
 internal class KeptValues(val keys: List<String>, val names: Matrix?, val groupings: List<ValueGrouping>) {
     companion object {
@@ -61,9 +61,7 @@ internal class KeptValues(val keys: List<String>, val names: Matrix?, val groupi
                     encoder,
                     asKept = true,
                 )
-            val names = Matrix(keys.size, encoder.dim)
-            beyond.indices.forEach { names.held.copy(made.held, made.row(it), names.row(own.size + it), encoder.dim) }
-            return KeptValues(keys, names, side.groupings(keys))
+            return KeptValues(keys, made, side.groupings(keys))
         }
     }
 }

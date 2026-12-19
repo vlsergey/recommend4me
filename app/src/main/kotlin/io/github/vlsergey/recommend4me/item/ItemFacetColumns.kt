@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
+import io.github.vlsergey.recommend4me.database.itemRange
 import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
 import io.github.vlsergey.recommend4me.source.SourceSchema
@@ -107,7 +108,7 @@ internal class ItemFacetColumns(private val db: DSLContext, keys: Collection<Str
         val out = HashMap<Long, Map<String, String>>()
         ids.distinct().chunked(ITEM_BATCH).forEach { chunk ->
             val fields = columns.values.map { it.field } + ITEM.INTERNAL_ID
-            db.select(fields).from(ITEM).where(ITEM.INTERNAL_ID.oneOf(chunk)).fetch { r ->
+            db.select(fields).from(ITEM).where(ITEM.INTERNAL_ID.itemRange(chunk)).fetch { r ->
                 val own = columns.mapNotNull { (facet, c) -> r.get(c.field)?.let { facet to c.key(it) } }.toMap()
                 if (own.isNotEmpty()) out[r.get(ITEM.INTERNAL_ID)!!] = own
             }

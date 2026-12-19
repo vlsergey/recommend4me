@@ -122,6 +122,7 @@ internal class Ensemble(
         get() = pairsOnCard != null
 
     override fun close() {
+        stepOnCard?.close()
         space?.close()
         pairsOnCard?.close()
         products.close()

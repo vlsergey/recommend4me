@@ -162,7 +162,7 @@ class SuggestionTask(
     val itemIds: LongArray,
     val inputs: List<InputBlock>,
     /** One row per value: the vector of its name as a query, of unit length; zeros when not encoded. */
-    val values: Matrix,
+    values: Matrix,
     /** The key of every value, in the order of [values]: what is learnt of a value is kept by it. */
     val valueKeys: List<String>,
     /**
@@ -238,7 +238,21 @@ class SuggestionTask(
      * never one teaching another (#51); of none told, the item's own number.
      */
     val foldKeys: LongArray = itemIds,
+    /** For scoring only, the names before this row are already in the model. */
+    val firstValueRow: Int = 0,
 ) {
+    /** Name vectors for the suffix beginning at [firstValueRow]. */
+    val valueRows: Matrix = values
+
+    /** Full view for readers that need every row. The implicit prefix is zero. */
+    val values: Matrix by lazy {
+        if (firstValueRow == 0) valueRows
+        else
+            Matrix(valueCount, valueRows.cols).also {
+                it.held.copy(valueRows.held, 0, it.row(firstValueRow), valueRows.rows * valueRows.cols)
+            }
+    }
+
     val itemCount: Int
         get() = assigned.size
 
@@ -251,7 +265,8 @@ class SuggestionTask(
         return SuggestionTask(
             itemIds = LongArray(rows.size) { itemIds[rows[it]] },
             inputs = inputs.map { it.ofItems(rows, itemCount) },
-            values = values,
+            values = valueRows,
+            firstValueRow = firstValueRow,
             valueKeys = valueKeys,
             assigned = pick(assigned),
             confirmed = pick(confirmed),
@@ -279,7 +294,8 @@ class SuggestionTask(
         SuggestionTask(
             itemIds = itemIds,
             inputs = inputs,
-            values = values,
+            values = valueRows,
+            firstValueRow = firstValueRow,
             valueKeys = valueKeys,
             assigned = assigned,
             confirmed = confirmed,
@@ -299,7 +315,7 @@ class SuggestionTask(
         )
 
     val valueCount: Int
-        get() = values.rows
+        get() = firstValueRow + valueRows.rows
 
     val contextCount: Int
         get() = contextKeys.size
@@ -309,6 +325,7 @@ class SuggestionTask(
         require(foldKeys.size == itemCount) { "${foldKeys.size} keys of the folds of $itemCount items" }
         require(inputs.all { b -> b.rows.all { it in 0 until itemCount } }) { "Inputs of items not of the $itemCount" }
         require(inputs.map { it.name }.toSet().size == inputs.size) { "Inputs named twice: ${inputs.map { it.name }}" }
+        require(firstValueRow >= 0)
         require(valueKeys.size == valueCount) { "${valueKeys.size} keys of $valueCount values" }
         require(context.all { c -> c.all { it in 0 until contextCount } }) { "A context out of the $contextCount keys" }
         require(
@@ -395,6 +412,12 @@ interface FacetSuggester {
      * again.
      */
     fun scoring(model: ByteArray, task: SuggestionTask): SuggestionScores?
+
+    /**
+     * A reader of one saved model for the duration of a pass. Portions can call it concurrently, each with its own task
+     * and its own scores to close. A suggester may decode the immutable weights once here.
+     */
+    fun prepareScoring(model: ByteArray): (SuggestionTask) -> SuggestionScores? = { scoring(model, it) }
 
     /**
      * WHAT THE MODEL TELLS OF EVERY VALUE OVER THE WORKS AS A WHOLE, of the [model] kept ([FittedSuggester.model])

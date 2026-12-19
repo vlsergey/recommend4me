@@ -126,8 +126,8 @@ private fun readOf(
     sets: Map<SetKind, Long>,
     gathered: InputsGathered,
 ) {
-    store.textVectors.halvesOf(ids, encoder.id).forEach { (id, own) ->
-        own.forEach { (key, v) -> texts[key]?.let { gathered.halves(id, it, v) } }
+    store.textVectors.forEachHalf(ids, encoder.id, texts.keys) { id, key, bytes ->
+        gathered.halves(id, texts.getValue(key), bytes)
     }
     gathered.mark()
     imageEncoder?.let { e ->

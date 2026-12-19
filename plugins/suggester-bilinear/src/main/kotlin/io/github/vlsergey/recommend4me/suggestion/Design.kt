@@ -136,7 +136,10 @@ class Design(
             }
         // The task's context keys as columns of this layout
         val base = 1 + blocks.sumOf { 1 + it.dim }
-        val columns = IntArray(task.contextCount) { contextIndex[task.contextKeys[it]]?.let { c -> base + c } ?: -1 }
+        // The portions of a fit share this layout's keys, already in the common column order.
+        val columns =
+            if (task.contextKeys === contextKeys) null
+            else IntArray(task.contextCount) { contextIndex[task.contextKeys[it]]?.let { c -> base + c } ?: -1 }
         // The constant, the marks of the blocks the item has, its values of the other facets each once: in
         // an array of its own, no list of boxed numbers made of every item
         val filled = IntArray(n) { 1 }
@@ -145,7 +148,7 @@ class Design(
         val seen = IntArray(task.contextCount)
         for (i in 0 until n) {
             val own = ones[i]
-            val at = withContext(own, filled[i], task.context[i], columns, seen, i + 1)
+            val at = withContext(own, filled[i], task.context[i], columns, base, seen, i + 1)
             if (at < own.size) ones[i] = own.copyOf(at)
         }
         return ItemFeatures(n, itemWidth, dense, ones)
@@ -164,13 +167,14 @@ class Design(
         own: IntArray,
         marks: Int,
         context: IntArray,
-        columns: IntArray,
+        columns: IntArray?,
+        base: Int,
         seen: IntArray,
         stamp: Int,
     ): Int {
         var at = marks
         for (c in context) {
-            val column = columns[c]
+            val column = columns?.get(c) ?: (base + c)
             if (column < 0 || seen[c] == stamp) continue
             seen[c] = stamp
             own[at++] = column
@@ -179,16 +183,18 @@ class Design(
     }
 
     /** The features of every value of the task, in its order. */
-    fun values(task: SuggestionTask): Matrix {
+    fun values(task: SuggestionTask, first: Int = 0): Matrix {
         val m = task.valueCount
-        val out = Matrix(m, valueWidth)
+        val out = Matrix(m - first, valueWidth)
+        val namesFrom = if (first >= task.firstValueRow) task.firstValueRow else 0
+        val source = if (first >= task.firstValueRow) task.valueRows else task.values
         val row = FloatArray(valueWidth)
         val name = FloatArray(nameDim)
         val groupingIndex = task.groupings.associateBy { it.name }
-        for (v in 0 until m) {
+        for (v in first until m) {
             row.fill(0f)
             row[0] = 1f
-            task.values.held.take(name, 0, task.values.row(v), nameDim)
+            source.held.take(name, 0, source.row(v - namesFrom), nameDim)
             if (names != null && name.any { it != 0f }) {
                 row[1] = 1f
                 for (q in 0 until nameDim) row[2 + q] = name[q] * names.scale
@@ -201,7 +207,7 @@ class Design(
                 }
                 at += keys.size
             }
-            out.held.put(row, 0, out.row(v), valueWidth)
+            out.held.put(row, 0, out.row(v - first), valueWidth)
         }
         return out
     }

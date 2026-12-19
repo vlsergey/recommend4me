@@ -112,6 +112,7 @@ internal class FacetRows(
                 inputs = inputs,
                 values = side?.names ?: kept?.names ?: Matrix(values.size, 0),
                 valueKeys = values,
+                firstValueRow = kept?.names?.let { values.size - it.rows } ?: 0,
                 assigned = assigned,
                 confirmed = confirmed,
                 rejected = rejected,
