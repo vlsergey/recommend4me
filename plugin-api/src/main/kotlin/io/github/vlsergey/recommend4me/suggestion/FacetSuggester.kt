@@ -527,6 +527,10 @@ fun interface SuggestionScores : AutoCloseable {
         return out.map { it!! }
     }
 
+    /** One group of values of the same [choice]. A scorer may prepare the rows once for all their groups. */
+    fun shown(choice: ChoiceRows, columns: List<IntArray?>, least: Int): List<Shown> =
+        shown(choice.rows, columns, choice.closed, least, choice.likely)
+
     /** The chance of a [score] of [scores]: never lower of a higher score. */
     fun chance(score: Float): Float = score
 
@@ -634,3 +638,9 @@ class Shown(val places: IntArray, val scores: FloatArray) {
         require(places.size == scores.size) { "${places.size} places, ${scores.size} scores" }
     }
 }
+
+/**
+ * The common inputs of a choice of values by group. The rows, their exclusions and the cutoffs stay unchanged
+ * throughout the choice. Another choice, even of the same columns, has its own instance.
+ */
+class ChoiceRows(val rows: IntArray, val closed: List<IntArray>, val likely: FloatArray?)

@@ -13,9 +13,6 @@ import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger(FacetFitting::class.java)
 
-/** Bytes in a megabyte: what the chances of the facets before one are kept in, as the log tells it. */
-private const val BYTES_IN_MB = 1 shl 20
-
 /**
  * What a pass over a facet came to: its model [CURRENT] — nothing it reads changed since its inputs were held, nothing
  * read —, made again the [SAME] as it was, or [CHANGED] — fitted again, its values or its cutoff other: what the facets
@@ -142,7 +139,7 @@ internal class FacetFitting(
         val counted = pass.counted(works)
         val side = pass.side(counted.count, pass.said.answers.all)
         val read = System.currentTimeMillis() - started
-        val keptBefore = counted.keptBefore
+        val portionCount = counted.portions.size
         val countedWorks = counted.count.works
         checkpoint()
         // The task of every portion made once, at the first walk that needs them, and handed to every walk after
@@ -158,7 +155,7 @@ internal class FacetFitting(
         checkpoint()
         log.info(
             "{}: {} of {} works, {} of them answered on, and {} values read in {} ms, its model {} in {} ms; the " +
-                "chances of the facets before it kept in {} MB",
+                "{} portions counted",
             store.id,
             facet.key,
             countedWorks,
@@ -171,7 +168,7 @@ internal class FacetFitting(
                 else -> "as it was"
             },
             System.currentTimeMillis() - started - read,
-            keptBefore / BYTES_IN_MB,
+            portionCount,
         )
         // The calibration kept with the model as it is now
         return model?.let {
@@ -267,19 +264,23 @@ internal class FacetFitting(
                 // The cutoff of the last pass over every work kept till the next works it out anew
                 kept?.threshold?.let { Calibration.fit(answered, it) } ?: Calibration.fit(answered)
             } ?: kept
+        val packing = System.currentTimeMillis()
+        val packed = fresh.pack()
+        val packedAt = System.currentTimeMillis()
         store.suggestions.saveSuggester(
             facet.key,
             suggester.id,
             Instant.now(),
             side.basis,
-            fresh.pack(),
+            packed,
             side.values,
             model,
             fit,
             calibration,
         )
         log.info(
-            "{}: the suggester of {} fitted on {} items, {} values in {} ms; calibrated of {} answers, likely from {}",
+            "{}: the suggester of {} fitted on {} items, {} values in {} ms; calibrated of {} answers, " +
+                "likely from {}, state packed in {} ms, saved in {} ms",
             store.id,
             facet.key,
             portions.items,
@@ -287,6 +288,8 @@ internal class FacetFitting(
             millis,
             calibration?.answers ?: 0,
             calibration?.threshold?.let { "%.3f".format(it) },
+            packedAt - packing,
+            System.currentTimeMillis() - packedAt,
         )
         return model
     }

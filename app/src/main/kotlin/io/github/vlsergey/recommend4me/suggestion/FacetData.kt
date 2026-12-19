@@ -51,24 +51,6 @@ internal class FacetData(
     fun keyOf(v: Int): ValueKey? = keys[v]
 
     /**
-     * The task without the inputs of its works, nor a work judged ([judged]): made once and kept for the walks over it
-     * ([FittingPortion]), its inputs read anew at each ([withInputs]).
-     */
-    fun withoutInputs() =
-        FacetData(
-            ids,
-            values,
-            task.withInputs(emptyList()),
-            held,
-            complete,
-            BooleanArray(ids.size),
-            saidYes,
-            saidNo,
-            keys,
-            inputsOf,
-        )
-
-    /**
      * The task with the inputs [raw] of its works read anew: those the facet takes of them ([InputsTaken]), its works
      * judged by them.
      */

@@ -73,7 +73,10 @@ internal object WordSearch {
     private class TermScores {
         private var last = -1
         var count = 0
+            private set
+
         var sum = 0.0
+            private set
 
         fun found(term: Int, score: Float) {
             if (term != last) {

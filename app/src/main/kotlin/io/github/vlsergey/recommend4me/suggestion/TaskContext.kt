@@ -1,7 +1,5 @@
 package io.github.vlsergey.recommend4me.suggestion
 
-import io.github.vlsergey.recommend4me.source.SourceStore
-
 /**
  * THE OTHER FACETS' VALUES AS THE CONTEXT OF A FACET'S WORKS: of every work, in the order of the task's rows, the
  * columns of its values ([of]); [keys] — the column's value, "facet\u0001key" ([SuggestionTask.context],
@@ -38,17 +36,51 @@ internal class TaskContext(val of: List<IntArray>, val keys: List<String>) {
         }
 
         /**
-         * Of the works of [read], the keys of their context of the [facet], in the order of the works: of the facets
-         * the source has now, the site's own among them. THE CHAIN: of the facets before this one, the values the model
-         * gives the item besides the site's and the user's ([modelled] holds those alone, and the drafts); the tags
-         * with those above them. Made once of the reading ([WorksRead.context]): the facet's own values, which alone
-         * the examples and the drafts of it add to, left out.
+         * The reading has numbered the values of all facets. Leave the facet itself out and number the rest in first
+         * encounter order, translating each reading number only once, even for a sparse dictionary.
          */
-        fun keysOf(store: SourceStore, read: WorksRead, modelled: WorkChances, facet: String): List<List<String>> {
-            val made = read.context(store, modelled)
+        fun of(made: WorksRead.Context, facet: String): TaskContext {
+            val own = made.places[facet] ?: -1
+            val local = IntArray(made.names.size) { -1 }
+            val names = ArrayList<String>()
+            val number = HashMap<String, Int>()
+            val seen = IntArray(local.size) { -1 }
+            val rows =
+                made.of.mapIndexed { r, work ->
+                    if (work == null) return@mapIndexed EMPTY
+                    var size = 0
+                    work.forEachIndexed { k, part -> if (k != own && part != null) size += part.size }
+                    val row = IntArray(size)
+                    var n = 0
+                    work.forEachIndexed { k, part ->
+                        if (k != own && part != null)
+                            for (v in part) {
+                                var c = local[v]
+                                if (c < 0) {
+                                    val key = made.names[v]
+                                    c =
+                                        number.getOrPut(key) {
+                                            names.add(key)
+                                            names.lastIndex
+                                        }
+                                    local[v] = c
+                                }
+                                if (seen[c] != r) {
+                                    seen[c] = r
+                                    row[n++] = c
+                                }
+                            }
+                    }
+                    if (n == size) row else row.copyOf(n)
+                }
+            return TaskContext(rows, names)
+        }
+
+        /** Only a reader of a site's line needs the keys of the context as strings. */
+        fun keysOf(made: WorksRead.Context, facet: String): List<List<String>> {
             val own = made.places[facet]
-            return List(read.ids.size) { i ->
-                val work = made.of[i] ?: return@List emptyList()
+            return made.of.map { work ->
+                if (work == null) return@map emptyList()
                 val out = ArrayList<String>()
                 work.forEachIndexed { k, part ->
                     if (k != own && part != null) part.forEach { out += made.names[it] }
@@ -56,6 +88,8 @@ internal class TaskContext(val of: List<IntArray>, val keys: List<String>) {
                 out
             }
         }
+
+        private val EMPTY = IntArray(0)
 
         /** The room for the columns first seen of the works: memory, not meaning. */
         private const val START = 256
