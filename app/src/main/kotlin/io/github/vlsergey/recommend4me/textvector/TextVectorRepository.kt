@@ -104,18 +104,10 @@ class TextVectorRepository(private val db: DSLContext) {
      */
     fun forEachHalf(ids: List<Long>, encoder: String, keys: Set<String>, put: (Long, String, ByteArray) -> Unit) {
         if (keys.isEmpty()) return
-        ids.chunked(BATCH).forEach { chunk ->
-            db.select(TEXT_VECTOR.ITEM_ID, TEXT_VECTOR.TEXT_KEY, TEXT_VECTOR.VEC)
-                .from(TEXT_VECTOR)
-                .where(
-                    TEXT_VECTOR.ITEM_ID.itemRange(chunk),
-                    TEXT_VECTOR.ENCODER.eq(encoder),
-                    TEXT_VECTOR.TEXT_KEY.oneOf(keys),
-                )
-                .fetchLazy()
-                .use { rows ->
-                    rows.forEach { row -> put(row.value1()!!, row.value2()!!, ByteVectors.halves(row.value3()!!)) }
-                }
+        // Keep the same row and block order as ofMany. Feeding the database cursor straight to the
+        // fit changes the order of the reductions on the card and can change the selected model.
+        keptOf(ids, encoder, keys).forEach { (id, own) ->
+            own.forEach { (key, bytes) -> put(id, key, ByteVectors.halves(bytes)) }
         }
     }
 
@@ -130,11 +122,14 @@ class TextVectorRepository(private val db: DSLContext) {
             db.select(TEXT_VECTOR.ITEM_ID, TEXT_VECTOR.TEXT_KEY, TEXT_VECTOR.VEC)
                 .from(TEXT_VECTOR)
                 .where(
-                    TEXT_VECTOR.ITEM_ID.oneOf(chunk),
+                    TEXT_VECTOR.ITEM_ID.itemRange(chunk),
                     TEXT_VECTOR.ENCODER.eq(encoder),
                 )
                 .and(keys?.let { TEXT_VECTOR.TEXT_KEY.oneOf(it) } ?: DSL.noCondition())
-                .fetch { out.getOrPut(it.value1()!!) { HashMap() }[it.value2()!!] = it.value3()!! }
+                .fetchLazy()
+                .use { rows ->
+                    rows.forEach { out.getOrPut(it.value1()!!) { HashMap() }[it.value2()!!] = it.value3()!! }
+                }
         }
         return out
     }
