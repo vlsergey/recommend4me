@@ -108,10 +108,10 @@ paths:
         The works of the page in their order, every card as the index of the list holds
         it (partial SITES) with what a search found in it; what its sites' databases say and its facets
         are read by the interface apart, of the cards it does not show already (readItemCards,
-        readItemFacets). Answered as lines of JSON (NDJSON), one ItemPage a line: of a search, a version
-        of the page as every step of the search ends - the works found by words and by meaning, then as
-        the reranker reads them a portion at a time, then with their texts read by their pieces -, each
-        but the last telling the step at work after it (refining); of a list not searched, the page alone.
+        readItemFacets). Each line of the NDJSON response contains one ItemPage. A search returns
+        the matches by words and meaning, then updates the page as the reranker processes each batch.
+        Each intermediate page identifies the next step in refining. The client requests matching
+        passages separately with findSearchPlaces. A list without a search returns one page.
         A page waits for no one: a client gone ends it at its next line. Asked with a body, not with the
         address: the values of a filter hidden are hundreds at times (every fandom but two), and an
         address of them all is beyond what the server reads. Written by the server's own hand on the
@@ -775,20 +775,18 @@ paths:
       operationId: getTagsByText
       summary: The tags whose names the work's own text says most closely, each with its place
       description: |
-        Of every tag its place in the work's chapters read, as the search finds the place of a line:
-        its closest windows of the chapters by its names' vectors, the hundred closest tags kept; of
-        those, every piece (token) of every name held against every piece of the parts of its windows -
-        its best span of 8 times its name's pieces, the mean of the best cosine of every piece of the
-        name, its closeness. The span quoted from the beginning of its first word to the end of its last,
-        the words that matched best marked. Made at the asking, of the vectors kept: the windows' and
-        the pieces' (made in the background) and the tags' names' and their pieces'. Not offered: a tag
-        the site gives the work, one the user answered on, one ignored, one the hierarchy of the
-        tags tells already (above a tag the work has, under one the user said it has not), and a
-        place the user answered on for that tag (answerTagByText). Once the user has answered enough, the
-        model of the closeness gives every tag its chance, and the tags are ordered by it; till
-        then by the closeness alone. A work without chapters read has none, nor a type with no
-        projection of the pieces; pending while the windows or the pieces of some of its chapters are
-        still to be made.
+        The stored vectors of tag names and chapter windows select up to 100 candidate tags.
+        For each request, the encoder computes token vectors for the selected names and windows
+        and discards them afterwards. Each name token contributes its best cosine similarity
+        to a token in the passage. The average determines the best span, up to eight times
+        the length of the name in tokens. The quote includes whole words and highlights the
+        strongest matches.
+        The list excludes tags supplied by the site, ignored tags, answered tags, ancestors of
+        accepted tags, descendants of rejected tags and passages already answered for that tag
+        (answerTagByText). Tags are ordered by closeness until enough answers are available
+        to fit the model, then by predicted probability.
+        The list is empty without chapter text or a ready token encoder. The pending flag
+        indicates that some chapter windows still need encoding.
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
@@ -8565,7 +8563,7 @@ components:
       properties:
         pending:
           type: boolean
-          description: The windows or the pieces of some of the work's chapters are still to be made
+          description: Some chapter windows still need encoding
         fitted:
           type: boolean
           description: The model of the closeness is fitted of the user's answers - the tags have chances
