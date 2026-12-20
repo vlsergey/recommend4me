@@ -74,6 +74,7 @@ import io.github.vlsergey.recommend4me.tagtext.TagTextAnswerRepository
 import io.github.vlsergey.recommend4me.textvector.TextVectorRepository
 import io.github.vlsergey.recommend4me.universe.FandomLikenessRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
+import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.universe.UniverseNames
 import io.github.vlsergey.recommend4me.universe.UniverseRepository
 import io.github.vlsergey.recommend4me.value.ValueKey
@@ -245,6 +246,11 @@ class SourceStore(
      */
     fun names(facet: String, keys: Collection<String>): Map<String, String> =
         names(facet, keys) { items.facetNames(facet, it) }
+
+    fun pairNames(facet: String, values: Collection<ValueKey>) =
+        if (facet == UniverseFacets.PAIRINGS && values.isNotEmpty())
+            dictionaryNames?.pairings(values.map { it.text }).orEmpty()
+        else emptyMap()
 
     /** What the [values] of a facet are shown by ([names]): of a facet of tags, its tags by their numbers. */
     fun namesOfValues(facet: String, values: Collection<ValueKey>): Map<ValueKey, String> {

@@ -46,7 +46,7 @@
         const word = answers.get(v.key);
         if (word) {
           // Who gave it and the marks of a character, as the answer is kept
-          const kept = { saidBy: word.saidBy, marks: word.marks, offered: null, implied: null, impliedByAnswer: null };
+          const kept = { saidBy: word.saidBy, marks: word.marks, pairMembers: word.pairMembers ?? v.pairMembers, offered: null, implied: null, impliedByAnswer: null };
           if (!word.added) return [{ ...v, ...kept, corrected: "REMOVED" }];
           const corrected = v.corrected === "CONFIRMED" || v.corrected === "ADDED" ? v.corrected : given(v) ? "CONFIRMED" : "ADDED";
           return [{ ...v, ...kept, corrected }];
@@ -72,6 +72,7 @@
           corrected: x.added ? "ADDED" : "REMOVED",
           saidBy: x.saidBy,
           marks: x.marks,
+          pairMembers: x.pairMembers,
         });
       });
       a.implied.filter((x) => !known.has(x.key) && !answers.has(x.key)).forEach((x) => {
@@ -80,6 +81,14 @@
       const s = (item.suggestions || []).find((x) => x.facet === a.facet);
       if (s) s.suggested = (s.suggested || []).filter((x) => !answers.has(x.key));
     });
+    const characters = answered.filter((a) => a.facet === "characters" || a.facet === "secondary-characters");
+    if (characters.length !== 2) return;
+    const marks = characters.flatMap((a) => a.answers.flatMap((v) => v.marks ?? []));
+    const pairs = item.facets?.find((f) => f.facet === "pairings");
+    for (const v of pairs?.values ?? []) {
+      const ref = v.ref;
+      if (ref.kind === "pairing") v.marks = marks.filter((m) => ref.pairing.includes(m.character));
+    }
   }
 
   /** What an answer kept says it made of the facets: the FacetAnswer's, or the list the tags by the text answer with. */
@@ -351,9 +360,7 @@
     const chip = el("r4m-chip", mine ? "r4m-mine" : v.corrected === "REMOVED" ? "r4m-removed-chip" : editable ? (v.offered ? "r4m-open r4m-offered" : "r4m-open") : null);
     if (saving.has(about(facet, v.key))) chip.classList.add("r4m-saving");
     if (mine) chip.appendChild(Object.assign(el("r4m-check", null, "✓"), { title: t("value.mine") }));
-    chip.appendChild(el("span", null, nameOf(v)));
-    const marked = marksShown(facet, v);
-    if (marked) chip.appendChild(marked);
+    chip.appendChild(marksShown(v));
     // What the catalogue says of a universe or a character: the name alone may be of several; of a character, the
     // characters merged into it, shown as it (merged and parted on the screen of a work alone)
     const merged = v.merged?.length ? t("value.merged", { names: v.merged.map((m) => m.name).join(", ") }) : null;
@@ -383,28 +390,33 @@
     return withFailure(chip, refreshed && failed.has(refreshed) ? refreshed : about(facet, v.key));
   }
 
-  /**
-   * The marks of a character in the work by its chip — "(омега, девушка)" —, quiet, each an agent's with a dotted line
-   * under it and the agent in its title; of a pairing, its members' — "Драко: омега".
-   */
-  function marksShown(facet, v) {
-    const marks = v.marks || [];
-    if (marks.length === 0) return null;
-    const out = el("r4m-chance", "r4m-marks", "(");
-    const members = [...new Set(marks.map((m) => m.character))];
-    members.forEach((c, i) => {
-      const own = marks.filter((m) => m.character === c);
-      if (i > 0) out.appendChild(document.createTextNode("; "));
-      if (facet === "pairings") out.appendChild(document.createTextNode(`${own[0].characterName}: `));
-      own.forEach((m, k) => {
-        if (k > 0) out.appendChild(document.createTextNode(", "));
-        const mark = Object.assign(el("span", m.saidBy ? "r4m-agent-mark" : null, t(`trait.${m.mark}`)), {
-          title: m.saidBy ? t("value.markByAgent", { agent: m.saidBy }) : t("value.markMine"),
-        });
-        out.appendChild(mark);
-      });
+  /** Prefixes follow their character when a pairing changes order. */
+  function marksShown(v) {
+    const marks = v.marks ?? [];
+    if (!marks.length) return el("span", null, nameOf(v));
+    const sex = (m) => m.mark === "male" || m.mark === "female";
+    const named = (name, own) => {
+      const out = el("span");
+      for (const m of [...own.filter(sex), ...own.filter((x) => !sex(x))]) {
+        const text = sex(m) ? t(`trait.short.${m.mark}`) : t(`trait.${m.mark}`).toLowerCase();
+        const prefix = el("span", m.saidBy ? "r4m-agent-mark" : null, `${text}!`);
+        prefix.title = m.saidBy ? t("value.markByAgent", { agent: m.saidBy }) : t("value.markMine");
+        out.appendChild(prefix);
+      }
+      out.append(name);
+      return out;
+    };
+    if (v.ref.kind === "character") return named(nameOf(v), marks);
+    if (v.pairMembers?.length !== 2) return el("span", null, nameOf(v));
+    const members = v.pairMembers.map((member) => {
+      const own = marks.filter((m) => m.character === member.character);
+      return { sex: own.find(sex)?.mark ?? member.sex, label: named(member.name, own) };
     });
-    out.appendChild(document.createTextNode(")"));
+    if (members[0].sex === "female" && members[1].sex === "male") members.reverse();
+    const [a, b] = members;
+    const sign = !a.sex || !b.sex ? "" : a.sex === "other" || b.sex === "other" ? "⚧ " : a.sex !== b.sex ? "⚤ " : a.sex === "male" ? "⚣ " : "⚢ ";
+    const out = el("span");
+    out.append(sign, a.label, " / ", b.label);
     return out;
   }
 

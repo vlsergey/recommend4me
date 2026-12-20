@@ -5550,6 +5550,11 @@ components:
             Of a value answered on by an AI agent, not by the owner: the agent's name ("ai-notes/<model>"), the answer
             shown with a quiet mark; the owner's answer on it makes it the owner's. None of the owner's answer and of a
             value not answered on (docs/tagging.md, section 2a)
+        pairMembers:
+          type: array
+          description: Both members in key order, with catalogue sex before work-specific changes
+          items:
+            $ref: '#/components/schemas/PairMember'
         marks:
           type: array
           description: |
@@ -7073,11 +7078,29 @@ components:
         saidBy:
           type: string
           description: The AI agent that gave the answer; none of the owner's
+        pairMembers:
+          type: array
+          description: Both members in key order, with catalogue sex before work-specific changes
+          items:
+            $ref: '#/components/schemas/PairMember'
         marks:
           type: array
           description: Of a character, its marks in this work
           items:
             $ref: '#/components/schemas/CharacterMark'
+
+    PairMember:
+      type: object
+      required: [character, name]
+      properties:
+        character:
+          type: integer
+          format: int64
+        name:
+          type: string
+        sex:
+          type: string
+          description: male, female, other or absent if unknown
 
     CharacterMark:
       type: object

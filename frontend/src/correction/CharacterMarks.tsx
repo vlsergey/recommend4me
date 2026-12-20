@@ -8,8 +8,6 @@ import type { Corrections } from "./useCorrections";
 /** The two facets of the characters: a character answered in one of them carries marks (docs/tagging.md, section 2a). */
 export const MARKED_FACETS = new Set(["characters", "secondary-characters"]);
 
-const PAIRINGS = "pairings";
-
 const TRAITS = [
   { kind: "sex", choices: ["male", "female"] },
   { kind: "role", choices: ["alpha", "beta", "omega"] },
@@ -17,34 +15,29 @@ const TRAITS = [
 
 type Trait = (typeof TRAITS)[number]["choices"][number];
 
-/**
- * The marks of a character in the work by its chip — "(омега, девушка)" — quiet, each an agent's with a dotted line
- * under it and the agent in its title; of a pairing, its members' — "Драко: омега". None of a value of no marks.
- */
-export function CharacterMarks({ facet, value }: { facet: string; value: FacetValueInfo }) {
+/** Prefixes follow their character when a pairing changes order. */
+export function CharacterMarks({ value, name }: { value: FacetValueInfo; name: string }) {
   const { t } = useTranslation("correction");
   const marks = value.marks ?? [];
-  if (marks.length === 0) return null;
-  const mark = (m: CharacterMark) => (
-    <span key={`${m.character}/${m.mark}`} className={cn(m.saidBy && "underline decoration-dotted")} title={m.saidBy ? t("CharacterMarks.byAgent", { agent: m.saidBy }) : t("CharacterMarks.mine")}>
-      {t(`CharacterMarks.${m.mark as Trait}`)}
+  const prefix = (m: CharacterMark) => (
+    <span key={m.mark} data-marks="" className={cn(m.saidBy && "underline decoration-dotted")} title={m.saidBy ? t("CharacterMarks.byAgent", { agent: m.saidBy }) : t("CharacterMarks.mine")}>
+      {m.mark === "male" || m.mark === "female" ? t(`CharacterMarks.short.${m.mark}`) : t(`CharacterMarks.${m.mark as Trait}`).toLowerCase()}!
     </span>
   );
-  // Of a pairing, its members' apart, in the order the server gives them: the first member's first
-  const groups = facet !== PAIRINGS ? [marks] : [...new Set(marks.map((m) => m.character))].map((c) => marks.filter((m) => m.character === c));
-  return (
-    <span className="text-[10px] text-muted-foreground" data-marks="">
-      (
-      {groups.map((own, i) => (
-        <span key={own[0].character}>
-          {i > 0 && "; "}
-          {facet === PAIRINGS && `${own[0].characterName}: `}
-          {own.map((m, k) => [k > 0 && ", ", mark(m)])}
-        </span>
-      ))}
-      )
-    </span>
+  const sex = (m: CharacterMark) => m.mark === "male" || m.mark === "female";
+  const named = (text: string, own: CharacterMark[]) => (
+    <span>{own.filter(sex).map(prefix)}{own.filter((m) => !sex(m)).map(prefix)}{text}</span>
   );
+  if (value.ref.kind === "character") return named(name, marks);
+  if (value.pairMembers?.length !== 2) return name;
+  const members = value.pairMembers.map((member) => {
+    const own = marks.filter((m) => m.character === member.character);
+    return { sex: own.find(sex)?.mark ?? member.sex, label: named(member.name, own) };
+  });
+  if (members[0].sex === "female" && members[1].sex === "male") members.reverse();
+  const [a, b] = members;
+  const sign = !a.sex || !b.sex ? "" : a.sex === "other" || b.sex === "other" ? "⚧ " : a.sex !== b.sex ? "⚤ " : a.sex === "male" ? "⚣ " : "⚢ ";
+  return <>{sign}{a.label} / {b.label}</>;
 }
 
 function useToggle(facet: string, character: number, value: FacetValueInfo, corrections: Corrections) {

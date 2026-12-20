@@ -20,6 +20,38 @@ class Element extends EventTarget {
   click() { this.dispatchEvent(new Event("click")); }
 }
 
+test("saved traits update both pairing members, order and sign, including undo", () => {
+  const el = (_tag, _class, text = "") => {
+    const node = new Element();
+    node.append(text);
+    return node;
+  };
+  const page = { el, nameOf: (v) => v.name, saving: new Set(), withFailure: (chip) => chip };
+  const words = { "trait.short.female": "жен", "trait.beta": "Бета" };
+  runInNewContext(readFileSync(new URL("extension/page-values.js", import.meta.url), "utf8"), {
+    window: { __recommend4mePage: page }, t: (key) => words[key] ?? key,
+  });
+  const text = (node) => typeof node === "string" ? node : node.children.map(text).join("");
+  const pairMembers = [{ character: 3, name: "Гарри Поттер", sex: "male" }, { character: 4, name: "Драко Малфой", sex: "male" }];
+  const pair = { ref: { kind: "pairing", pairing: [3, 4] }, pairMembers, name: "⚣ Гарри Поттер / Драко Малфой" };
+  const item = { facets: [{ facet: "pairings", values: [pair] }] };
+  const show = (...marks) => {
+    page.answeredShown()(item, [
+      { facet: "characters", answers: [{ marks }] },
+      { facet: "secondary-characters", answers: [] },
+    ]);
+    return text(page.valueChip(item, "pairings", pair, false));
+  };
+  const female = { character: 3, mark: "female" };
+  const beta = { character: 4, mark: "beta", saidBy: "agent" };
+  assert.equal(show(female, beta), "⚤ бета!Драко Малфой / жен!Гарри Поттер");
+  assert.equal(show(female, beta, { character: 4, mark: "female" }), "⚢ жен!Гарри Поттер / жен!бета!Драко Малфой");
+  assert.equal(show(beta), "⚣ Гарри Поттер / бета!Драко Малфой");
+  assert.equal(show(), pair.name);
+  const character = { ref: { kind: "character", character: 3 }, name: "Гарри Поттер", marks: [female] };
+  assert.equal(text(page.valueChip(item, "characters", character, false)), "жен!Гарри Поттер");
+});
+
 function page(facet, api) {
   const document = { body: new Element(), createElement: () => new Element() };
   const r4m = { api, enc: encodeURIComponent, nameOf: (value) => value.name };

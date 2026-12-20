@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.universe
 
+import io.github.vlsergey.recommend4me.api.model.PairMember
+
 /**
  * THE NAMES OF THE LAYER OF UNIVERSES ARE THE DICTIONARY'S, whatever source shows them: a universe and a character as
  * the catalogue names them in the user's languages, a pairing by its two characters with the sign of their sexes, an
@@ -25,7 +27,7 @@ class UniverseNames(private val dictionary: UniverseRepository) {
             UniverseFacet.KEY -> dictionary.shown.of(keys)
             in UniverseFacet.CHARACTER_FACETS ->
                 UniverseFacet.ORIGINAL_CHARACTERS + dictionary.names.characterNames(keys).mapValues { it.value.first }
-            UniverseFacets.PAIRINGS -> pairings(keys)
+            UniverseFacets.PAIRINGS -> pairings(keys).mapValues { it.value.name }
             else -> null
         }
 
@@ -64,7 +66,9 @@ class UniverseNames(private val dictionary: UniverseRepository) {
      * "A / B" of the two characters — a man before a woman — with the sign of their sexes when the dictionary tells
      * both.
      */
-    private fun pairings(keys: Collection<String>): Map<String, String> {
+    class NamedPair(val name: String, val members: List<PairMember>)
+
+    fun pairings(keys: Collection<String>): Map<String, NamedPair> {
         val pairs = keys.mapNotNull { p -> UniverseFacet.members(p)?.let { p to it } }
         val characters =
             dictionary.names.characterNames(
@@ -80,7 +84,12 @@ class UniverseNames(private val dictionary: UniverseRepository) {
                         if (sexes[x] == CharacterSex.FEMALE && sexes[y] == CharacterSex.MALE) y to x else x to y
                     }
                 val written = "${name(a) ?: return@mapNotNull null} / ${name(b) ?: return@mapNotNull null}"
-                p to (UniverseFacet.sexesOf(p, sexes)?.let { "${sign(it)} $written" } ?: written)
+                val display = UniverseFacet.sexesOf(p, sexes)?.let { "${sign(it)} $written" } ?: written
+                p to
+                    NamedPair(
+                        display,
+                        members.toList().map { PairMember(it.toLong(), name(it)!!, sexes[it]?.name?.lowercase()) },
+                    )
             }
             .toMap()
     }

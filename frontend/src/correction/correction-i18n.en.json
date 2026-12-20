@@ -19,6 +19,8 @@
   "CharacterMarks.sex": "Sex",
   "CharacterMarks.role": "Omegaverse role",
   "CharacterMarks.male": "Male",
+  "CharacterMarks.short.male": "m",
+  "CharacterMarks.short.female": "f",
   "CharacterMarks.female": "Female",
   "CharacterMarks.alpha": "Alpha",
   "CharacterMarks.beta": "Beta",

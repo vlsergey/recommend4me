@@ -469,7 +469,7 @@ export function FacetValue({
   const mine = value.corrected === "CONFIRMED" || value.corrected === "ADDED";
   const removed = value.corrected === "REMOVED";
   const open = corrections && !value.corrected;
-  const name = tagLink ? <TagNameLink tag={value.key}>{valueName(value)}</TagNameLink> : valueName(value);
+  const name = tagLink ? <TagNameLink tag={value.key}>{valueName(value)}</TagNameLink> : value.marks?.length ? <CharacterMarks value={value} name={valueName(value)} /> : valueName(value);
   const key = chipKey(facet, value.key);
   const asked = { facet, value: value.key, name: valueName(value), summary: value.description ?? undefined, sites: value.sites?.map(sourceShort).join(", ") };
   return (
@@ -512,7 +512,6 @@ export function FacetValue({
           name
         )}
       </span>
-      <CharacterMarks facet={facet} value={value} />
       {value.corrected && value.saidBy && <AnsweredBy agent={value.saidBy} />}
       <ChanceMark value={value} facet={facet} />
       {mentions != null && mentions > 0 && (

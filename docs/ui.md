@@ -259,8 +259,10 @@ moment and goes. What is hidden counts nowhere it would tell itself — "✓ all
 An answer an AI agent gave (docs/tagging.md, section 2a) is shown as an answer is, with "AI" in small print by its chip,
 the agent named in its title; it takes the owner's ✓ and ✕ — not the one button taking an answer back the owner's
 answers have —, either writing the owner's answer in its place (`correction/FacetAnswers.tsx` `AnsweredBy`; the
-extension: `answers`). The marks of a character in the work stand by its chip in small print, "(омега, девушка)", an
-agent's underlined with dots and named in its title; a pairing shows its members' ("Драко: омега"). The work screen’s menu and touch sheet and the extension’s ✎ button
+extension: `answers`). Character traits prefix each name on its chip and in pairings, sex before role
+(`жен!Гарри Поттер`, `бета!Драко Малфой`). An agent’s prefix is dotted and names the agent in its tooltip.
+The pairing sign and member order use the sex in this work, falling back to the catalogue when cleared.
+The work screen’s menu and touch sheet and the extension’s ✎ button
 open **Character traits** for a main or secondary character. Sex offers male and female. Omegaverse role
 offers alpha, beta and omega. The two choices are independent. Choosing a value replaces the previous one
 in that field and pressing the selected value clears it. Each change appears after the server confirms it.

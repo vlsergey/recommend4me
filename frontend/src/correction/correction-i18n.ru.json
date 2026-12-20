@@ -19,6 +19,8 @@
   "CharacterMarks.sex": "Пол",
   "CharacterMarks.role": "Роль в омегаверсе",
   "CharacterMarks.male": "Мужской",
+  "CharacterMarks.short.male": "муж",
+  "CharacterMarks.short.female": "жен",
   "CharacterMarks.female": "Женский",
   "CharacterMarks.alpha": "Альфа",
   "CharacterMarks.beta": "Бета",

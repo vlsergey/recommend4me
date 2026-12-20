@@ -20,6 +20,7 @@ import io.github.vlsergey.recommend4me.tag.TagHierarchy
 import io.github.vlsergey.recommend4me.tag.TagSort
 import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
+import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.value.ValueKey
 
 /**
@@ -45,9 +46,9 @@ internal class ShownFacets(
     /** Of values read already, what the catalogue says of them, null of one it says nothing of: facet to key to it. */
     private val described: Map<String, Map<ValueKey, String?>>,
     /** The marks of the work's characters: shown beside their names. */
-    marks: List<CharacterMark>,
+    marks: List<CharacterMark>?,
 ) {
-    private val shownMarks = CharacterMarking.shown(store, marks)
+    private val shownMarks = marks?.let { CharacterMarking.shown(store, it) }
     private val base = withGiven(ModelValues.of(store.schema, work.site, work.chances))
     // A tag under another gives the work the other too, shown as such; a tag the user said it has
     // not hides every tag under it ([TagHierarchy]) — read only of the facets of tags asked for
@@ -207,9 +208,13 @@ internal class ShownFacets(
             // only of a value nothing else names
             // The names of the values the caller did not read — a site's tags bound to tags of the layer
             // offered, a tag above one of the work's — in one read
-            val unnamed = (keys + offered).filter { names[def.key]?.containsKey(it) != true }
+            val pairs =
+                if (shownMarks == null || def.key != UniverseFacets.PAIRINGS) emptyMap()
+                else store.pairNames(def.key, keys + offered + removed)
+            val unnamed = (keys + offered).filter { it.text !in pairs && names[def.key]?.containsKey(it) != true }
             val more = if (unnamed.isEmpty()) emptyMap() else store.namesOfValues(def.key, unnamed)
-            fun name(key: ValueKey) = names[def.key]?.get(key) ?: more[key] ?: added[key] ?: key.text
+            fun name(key: ValueKey) =
+                pairs[key.text]?.name ?: names[def.key]?.get(key) ?: more[key] ?: added[key] ?: key.text
             // What the catalogue says of a universe or a character shown: of those not read already, one read of the
             // facet's
             val given = described[def.key].orEmpty()
@@ -219,7 +224,7 @@ internal class ShownFacets(
             // Of a facet of tags, the group of every tag shown and the universe it is of ([sorts])
             fun info(key: ValueKey, corrected: FacetValueInfo.Corrected?, offer: Boolean = false) =
                 valueInfo(key, name(key), given[key] ?: read[key], corrected, offer)
-                    .copy(merged = key.character?.let(merged::get))
+                    .copy(merged = key.character?.let(merged::get), pairMembers = pairs[key.text]?.members)
                     .withSort(key.tag?.let(sorts::get))
             return ItemFacet(
                 facet = def.key,
@@ -282,7 +287,7 @@ internal class ShownFacets(
                 impliedByAnswer = (key in implied && key in impliedByAnswer).takeIf { it },
                 description = description,
                 saidBy = saidBy[key].takeIf { corrected != null },
-                marks = shownMarks.of(def.key, key.text),
+                marks = shownMarks?.of(def.key, key.text),
             )
         }
 

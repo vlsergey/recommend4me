@@ -130,7 +130,7 @@ export function ValueName({
       {merging}
       <span className="pointer-coarse:hidden">{children}</span>
       <button type="button" className="hidden min-h-11 items-center text-left pointer-coarse:inline-flex" onClick={() => setOpen(true)}>
-        {asked.name}
+        {shown?.marks?.length ? children : asked.name}
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="top-auto bottom-0 left-0 flex max-h-[85dvh] w-screen max-w-none translate-x-0 translate-y-0 flex-col overflow-y-auto rounded-none rounded-t-xl sm:w-screen">

@@ -79,7 +79,7 @@ class AgentAnswerSteps(
 
     /**
      * The marks of the characters of the work, a row a value of a field of the characters that has any: its "field",
-     * the "value" by its key, its "marks" by commas — "<character>: <tag> by <the user or the agent>" —, alike on the
+     * the "value" by its key, its "marks" by commas — "<character>: <trait> by <the user or the agent>" —, alike on the
      * screen of the work and on the site's page; a value of the work of no row has none.
      */
     @Then("the marks of the characters of the work {string} of {string} are:")
@@ -96,7 +96,19 @@ class AgentAnswerSteps(
                         // Of the values the work has: an offer of a pairing shows its members' marks as well
                         f.propertyValues
                             .filter { it.offered != true }
-                            .map { (f.facet to stores.characterRef(f.facet, it.key)) to it.marks.orEmpty() }
+                            .map { value ->
+                                if (f.facet == "pairings" && !value.marks.isNullOrEmpty()) {
+                                    val members = requireNotNull(value.pairMembers)
+                                    assertEquals(value.key, members.joinToString("|") { it.character.toString() })
+                                    value.marks.orEmpty().forEach { mark ->
+                                        assertEquals(
+                                            mark.characterName,
+                                            members.single { it.character == mark.character }.name,
+                                        )
+                                    }
+                                }
+                                (f.facet to stores.characterRef(f.facet, value.key)) to value.marks.orEmpty()
+                            }
                     }
                     .filter { it.second.isNotEmpty() }
                     .associate { (value, marks) ->

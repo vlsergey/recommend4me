@@ -99,7 +99,7 @@ function withAnswers(f: ItemFacet, answered: AnsweredFacet, named: (key: string)
     const a = answers.get(v.key);
     if (a) {
       // Who gave it and the marks of a character, as the answer is kept
-      const kept = { saidBy: a.saidBy, marks: a.marks, offered: undefined, implied: undefined, impliedByAnswer: undefined };
+      const kept = { saidBy: a.saidBy, marks: a.marks, pairMembers: a.pairMembers ?? v.pairMembers, offered: undefined, implied: undefined, impliedByAnswer: undefined };
       if (!a.added) return [{ ...v, ...kept, corrected: "REMOVED" }];
       const corrected = v.corrected === "CONFIRMED" || v.corrected === "ADDED" ? v.corrected : given(v) ? "CONFIRMED" : "ADDED";
       return [{ ...v, ...kept, corrected }];
@@ -127,6 +127,7 @@ function withAnswers(f: ItemFacet, answered: AnsweredFacet, named: (key: string)
           corrected: a.added ? "ADDED" : "REMOVED",
           saidBy: a.saidBy,
           marks: a.marks,
+          pairMembers: a.pairMembers,
         };
       }),
     ...answered.implied.filter((v) => !known.has(v.key) && !answers.has(v.key)).map((v): FacetValueInfo => ({ key: v.key, ref: v.ref, name: v.name, nameKey: v.nameKey, implied: true, impliedByAnswer: true })),
@@ -191,11 +192,18 @@ export function useCorrections(item: ItemRef, typeId: string) {
       if (name?.key !== key) return shown;
       return { name: name.name ?? shown?.name, nameKey: name.name ? undefined : shown?.nameKey, group: name.group ?? shown?.group, tagUniverses: name.tagUniverses ?? shown?.tagUniverses };
     };
+    const characters = answered.filter((a) => a.facet === "characters" || a.facet === "secondary-characters");
+    const marks = characters.flatMap((a) => a.answers.flatMap((v) => v.marks ?? []));
     shownKept(
       (facets) =>
         facets.map((f) => {
           const a = answered.find((x) => x.facet === f.facet);
-          return a ? withAnswers(f, a, named(f.facet)) : f;
+          const next = a ? withAnswers(f, a, named(f.facet)) : f;
+          if (f.facet !== "pairings" || characters.length !== 2) return next;
+          return { ...next, values: next.values.map((v) => {
+            const ref = v.ref;
+            return ref.kind === "pairing" ? { ...v, marks: marks.filter((m) => ref.pairing.includes(m.character)) } : v;
+          }) };
         }),
       answered[0] && { facet: answered[0].facet, keys: new Set(answered[0].answers.map((a) => a.key)) },
     );

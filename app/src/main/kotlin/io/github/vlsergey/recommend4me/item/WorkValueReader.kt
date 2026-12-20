@@ -52,7 +52,7 @@ class WorkValueReader(private val suggestions: FacetSuggestions) {
          */
         described: Map<String, Map<ValueKey, String?>> = emptyMap(),
         /** The marks of the work's characters ([CharacterMark]): none read of a card. */
-        marks: List<CharacterMark> = emptyList(),
+        marks: List<CharacterMark>? = null,
         only: (String) -> Boolean,
     ): List<ItemFacet> {
         val ofTags = store.schema.facets.any { only(it.key) && it.key in store.tagFacets }

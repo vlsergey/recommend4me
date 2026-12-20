@@ -38,7 +38,8 @@ object AnsweredFacets {
                 UniverseFacet.leftOut(f, { said[it].orEmpty() }, { said[it].orEmpty() }).mapNotNullTo(HashSet()) {
                     store.kinds.read(f, it)
                 }
-            val names = store.namesOfValues(f, answered + implied)
+            val pairs = store.pairNames(f, answered)
+            val names = store.namesOfValues(f, (answered + implied).filter { it.text !in pairs })
             AnsweredFacet(
                 facet = f,
                 answers =
@@ -47,9 +48,10 @@ object AnsweredFacets {
                             it.key.text,
                             it.key.ref,
                             it.added,
-                            names[it.key] ?: it.name,
+                            pairs[it.key.text]?.name ?: names[it.key] ?: it.name,
                             it.saidBy,
-                            shownMarks.of(f, it.key.text),
+                            pairMembers = pairs[it.key.text]?.members,
+                            marks = shownMarks.of(f, it.key.text),
                         )
                     },
                 implied = implied.map { NamedValue(it.text, it.ref, names[it] ?: it.text, store.nameKey(f, it)) },

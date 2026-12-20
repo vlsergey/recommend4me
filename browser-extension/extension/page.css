@@ -416,7 +416,7 @@ r4m-chance.r4m-unlikely {
 }
 
 /* A mark of a character an AI agent set: a dotted line under it, the agent in its title */
-r4m-chance .r4m-agent-mark {
+r4m-chip .r4m-agent-mark {
   text-decoration: underline dotted;
 }
 
