@@ -106,10 +106,10 @@
   }
 
   function clear() {
-    document.querySelectorAll("[data-r4m]:not(r4m-badge)").forEach((e) => {
+    document.querySelectorAll("[data-r4m]:not(r4m-badge, dialog.r4m-character-marks)").forEach((e) => {
       // A field's own parts stay in it: the field is put back whole (page-add-field.js). A card's badge
       // stays with what it shows: filled once, it is not asked for again (page-cards.js)
-      if (e.parentElement?.closest("form.r4m-add, r4m-badge")) return;
+      if (e.parentElement?.closest("form.r4m-add, r4m-badge, dialog.r4m-character-marks")) return;
       e.remove();
     });
     document.querySelectorAll(".r4m-removed, .r4m-doubted, .r4m-marked").forEach((e) => {
@@ -139,6 +139,7 @@
 
   function draw() {
     clear();
+    r4m.syncCharacterMarks();
     // The site's skin may change while the page is open
     document.documentElement.setAttribute("data-r4m-theme", pageIsDark() ? "dark" : "light");
     const view = r4m.view;

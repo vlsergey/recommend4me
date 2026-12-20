@@ -9,7 +9,6 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.value.ValueKey
@@ -158,12 +157,11 @@ class WorksForPlugins(
         }
     }
 
-    override fun mark(item: ItemKey, character: Long, tags: Collection<String>, saidBy: String): List<WorkMark> {
+    override fun mark(item: ItemKey, character: Long, marks: Collection<String>, saidBy: String): List<WorkMark> {
         val store = stores.storeOf(item)
-        val marked = marking.markByAgent(store, item.id, character, tags, saidBy)
-        // The tags the work has by the marks, and what the models read of it
+        val marked = marking.markByAgent(store, item.id, character, marks, saidBy)
         events.publishEvent(WorkFieldChangeEvent(store.type, item.source, listOf(item.id), marked.facet))
-        return marked.marks.map { WorkMark(TagRepository.key(it.tag), it.saidBy) }
+        return marked.marks.map { WorkMark(it.trait.code, it.saidBy) }
     }
 }
 

@@ -39,7 +39,8 @@
 | `work_rating` | the grade of a work, and the item and version it was given through: one current of a work, the rest grades of releases before |
 | `work_interest` | the user's word on whether a work is interesting at all: its level, 1 not interesting, 2 neutral, 3 interesting |
 | `work_facet_correction` | the user's word on a value of a facet of a work: added (true) or taken away (false), and who gave it (`said_by`: none of the owner, else an AI agent's name, [tagging](../tagging.md) section 2a); a tag, a universe, a character by its number (`value_key`), a pairing by the numbers of its two characters, the lesser first (`3\|4`) |
-| `work_character_mark` | a mark of a character answered on a work (`work`, `facet`, `value_key` — its answer): a tag of the group `characters` saying how the character is in this work, who set it (`said_by`, none of the owner) |
+| `work_character_mark` | one characteristic per kind for a work’s character, the code and who chose it |
+| `character_mark_history` | original dictionary-based answers preserved by V112, including names the migration could not classify |
 | `work_facet_complete` | a work's values of a facet said all named, with who said it (`said_by`: none of the owner, else the AI agent's name; an agent's never over the owner's, [tagging](../tagging.md), section 2a) |
 | `work_facet_unknown` | the user's word that whether a work has a value is not clear of it (a pairing): asked so no more, nothing learnt |
 | `fandom` | a universe — a normalized fandom: the name the user gave it, whether the characters of its entries are read and given to its works (`characters`), the name of its sites' fandom of the most works (`calculated_name`, worked out), the name it is shown by (`shown_name`, worked out in the queue: the user's, else its first entry's in the user's languages, else the calculated one — a page of the list names its universes by their ids alone; `changed_at` when what names it last changed, a name worked out of what was read before not kept over it); when its sites' fandoms last changed (`sites_changed_at`) and when its name was last worked out of them (`named_at`), waiting between the two (`naming_waits`, its index the order `renameFandoms` takes them in); a work's value of the facet "universe" is its id |
@@ -67,6 +68,15 @@ erDiagram
         VARCHAR source PK
         VARCHAR entry PK
         BIGINT normalized FK
+    }
+    character_mark_history {
+        BIGINT work "null"
+        VARCHAR facet "null"
+        VARCHAR value_key "null"
+        BIGINT tag "null"
+        VARCHAR said_by "null"
+        TIMESTAMPTZ marked_at "null"
+        VARCHAR old_name "null"
     }
     dictionary_change {
         BIGINT id PK
@@ -420,7 +430,8 @@ erDiagram
         BIGINT work PK, FK
         VARCHAR facet PK, FK
         VARCHAR value_key PK, FK
-        BIGINT tag PK, FK
+        VARCHAR mark_kind PK
+        VARCHAR mark_code
         VARCHAR said_by "null"
         TIMESTAMPTZ marked_at
     }
@@ -497,7 +508,6 @@ erDiagram
     normalized_tag ||--o{ site_tag : "normalized"
     normalized_tag ||--o{ tag_stat : "tag"
     normalized_tag ||--o{ tag_vector : "tag"
-    normalized_tag ||--o{ work_character_mark : "tag"
     normalized_work ||--o{ normalized_series_work : "work"
     normalized_work ||--o{ normalized_work_relation : "first_work"
     normalized_work ||--o{ normalized_work_relation : "other_work"

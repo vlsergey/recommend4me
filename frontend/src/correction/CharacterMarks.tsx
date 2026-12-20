@@ -1,10 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { api, unwrap, type CharacterMark, type FacetValueInfo } from "@/api/client";
+import type { CharacterMark, FacetValueInfo } from "@/api/client";
 import { AsyncButton } from "@/components/AsyncButton";
 import { DropdownMenuCheckboxItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { TAGS } from "@/tag/tagQueries";
 import type { Corrections } from "./useCorrections";
 
 /** The two facets of the characters: a character answered in one of them carries marks (docs/tagging.md, section 2a). */
@@ -12,11 +10,12 @@ export const MARKED_FACETS = new Set(["characters", "secondary-characters"]);
 
 const PAIRINGS = "pairings";
 
-/** The group of the tags a mark of a character is of. */
-const CHARACTERS_GROUP = "characters";
+const TRAITS = [
+  { kind: "sex", choices: ["male", "female"] },
+  { kind: "role", choices: ["alpha", "beta", "omega"] },
+] as const;
 
-/** The tags of the group of the characters offered as marks at most: a group of a few dozen. */
-const MARK_TAGS = 200;
+type Trait = (typeof TRAITS)[number]["choices"][number];
 
 /**
  * The marks of a character in the work by its chip — "(омега, девушка)" — quiet, each an agent's with a dotted line
@@ -27,8 +26,8 @@ export function CharacterMarks({ facet, value }: { facet: string; value: FacetVa
   const marks = value.marks ?? [];
   if (marks.length === 0) return null;
   const mark = (m: CharacterMark) => (
-    <span key={`${m.character}/${m.tag}`} className={cn(m.saidBy && "underline decoration-dotted")} title={m.saidBy ? t("CharacterMarks.byAgent", { agent: m.saidBy }) : t("CharacterMarks.mine")}>
-      {m.name}
+    <span key={`${m.character}/${m.mark}`} className={cn(m.saidBy && "underline decoration-dotted")} title={m.saidBy ? t("CharacterMarks.byAgent", { agent: m.saidBy }) : t("CharacterMarks.mine")}>
+      {t(`CharacterMarks.${m.mark as Trait}`)}
     </span>
   );
   // Of a pairing, its members' apart, in the order the server gives them: the first member's first
@@ -48,55 +47,55 @@ export function CharacterMarks({ facet, value }: { facet: string; value: FacetVa
   );
 }
 
-/** The tags a character may be marked with: those of the group of the characters, read as the menu or the sheet opens. */
-function useMarkTags() {
-  return useQuery({
-    queryKey: [TAGS, "marks", CHARACTERS_GROUP, MARK_TAGS],
-    queryFn: async () => unwrap(await api.GET("/api/tags", { params: { query: { group: CHARACTERS_GROUP, limit: MARK_TAGS } } })).tags,
-  });
-}
-
-/** A mark of the tags of the group of the characters set or taken back, as the owner's. */
 function useToggle(facet: string, character: number, value: FacetValueInfo, corrections: Corrections) {
-  const has = new Set((value.marks ?? []).filter((m) => m.character === character).map((m) => m.tag));
-  return { has, toggle: (tag: string) => corrections.markCharacter(facet, character, tag, !has.has(tag)) };
+  const has = new Set((value.marks ?? []).filter((m) => m.character === character).map((m) => m.mark));
+  const confirms = value.corrected !== "ADDED" && value.corrected !== "CONFIRMED";
+  return { has, confirms, toggle: (mark: Trait) => corrections.markCharacter(facet, character, mark, !has.has(mark)) };
 }
 
-/** "Marks ▸" in a chip's menu of a character: every tag of the group of the characters, those it is marked with checked. */
+/** "Marks ▸" in a chip's menu of a character: the two characteristics of this character in this work. */
 export function MarksMenu({ facet, character, value, corrections }: { facet: string; character: number; value: FacetValueInfo; corrections: Corrections }) {
   const { t } = useTranslation("correction");
-  const tags = useMarkTags();
-  const { has, toggle } = useToggle(facet, character, value, corrections);
+  const { has, confirms, toggle } = useToggle(facet, character, value, corrections);
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>{t("CharacterMarks.menu")}</DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
-        {tags.data?.length === 0 && <div className="px-2 py-1 text-xs text-muted-foreground">{t("CharacterMarks.none")}</div>}
-        {(tags.data ?? []).map((tag) => (
-          <DropdownMenuCheckboxItem key={tag.key} checked={has.has(tag.key)} onCheckedChange={() => void toggle(tag.key).catch(() => undefined)}>
-            {tag.name}
-          </DropdownMenuCheckboxItem>
+        {confirms && <div className="max-w-64 px-2 py-1 text-xs text-muted-foreground">{t("CharacterMarks.confirms")}</div>}
+        {TRAITS.map(({ kind, choices }) => (
+          <div key={kind}>
+            <div className="px-2 py-1 text-xs font-medium text-muted-foreground">{t(`CharacterMarks.${kind}`)}</div>
+            {choices.map((code) => (
+              <DropdownMenuCheckboxItem key={code} checked={has.has(code)} onCheckedChange={() => void toggle(code).catch(() => undefined)}>
+                {t(`CharacterMarks.${code}`)}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </div>
         ))}
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   );
 }
 
-/** The marks of a character on a finger's sheet: a button a tag of the group of the characters, pressed when it is marked. */
 export function MarksSheet({ facet, character, value, corrections }: { facet: string; character: number; value: FacetValueInfo; corrections: Corrections }) {
   const { t } = useTranslation("correction");
-  const tags = useMarkTags();
-  const { has, toggle } = useToggle(facet, character, value, corrections);
+  const { has, confirms, toggle } = useToggle(facet, character, value, corrections);
   return (
     <div className="flex flex-col gap-1">
       <div className="text-sm font-medium">{t("CharacterMarks.menu")}</div>
-      <div className="flex flex-wrap gap-1">
-        {(tags.data ?? []).map((tag) => (
-          <AsyncButton key={tag.key} variant={has.has(tag.key) ? "default" : "outline"} aria-pressed={has.has(tag.key)} onClick={() => toggle(tag.key)}>
-            {tag.name}
-          </AsyncButton>
-        ))}
-      </div>
+      {confirms && <div className="text-xs text-muted-foreground">{t("CharacterMarks.confirms")}</div>}
+      {TRAITS.map(({ kind, choices }) => (
+        <div key={kind}>
+          <div className="mb-1 text-xs text-muted-foreground">{t(`CharacterMarks.${kind}`)}</div>
+          <div className="flex flex-wrap gap-1">
+            {choices.map((code) => (
+              <AsyncButton key={code} variant={has.has(code) ? "default" : "outline"} aria-pressed={has.has(code)} onClick={() => toggle(code)}>
+                {t(`CharacterMarks.${code}`)}
+              </AsyncButton>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

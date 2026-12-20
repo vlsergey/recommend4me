@@ -110,15 +110,8 @@ interface PluginWorks {
         saidBy: String,
     )
 
-    /**
-     * The marks of the [character] (the number of its normalized character) on the work of the item [item] the agents
-     * set made the [tags] — normative tags of the group of the characters: how the character is in this work, its sex,
-     * its omegaverse role, its age, its being —, said by [saidBy]: an agent's mark not among them taken back, the
-     * owner's left as they are. Refused of a character the work has not by an answer, and of a tag not of the group of
-     * the characters, nothing changed then. The marks of the character after, every one's.
-     */
-    fun mark(item: ItemKey, character: Long, tags: Collection<String>, saidBy: String): List<WorkMark>
+    /** Replace agent traits, preserving the owner's choice for each kind. */
+    fun mark(item: ItemKey, character: Long, marks: Collection<String>, saidBy: String): List<WorkMark>
 }
 
-/** A mark of a character on a work: the key of its tag, and the agent that set it — none of the owner. */
-class WorkMark(val tag: String, val saidBy: String?)
+class WorkMark(val mark: String, val saidBy: String?)

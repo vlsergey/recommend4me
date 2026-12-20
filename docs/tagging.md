@@ -177,29 +177,24 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   2026-12-17: "age must be judged not by the canon but by the text"). A work telling the canon's events and saying
   nothing of the age otherwise keeps the canon's age; a work that says the age changed, or whose action goes before
   or after the canon's, is reasoned out — the age the text gives, else the canon's age moved by the years between
-  (a canon minor the work makes an adult, or meets years later, is an adult there). A mark is a normative tag of the group `characters`, no dictionary of its own; kept beside the answer, with its author. A pairing
-  shows its members with their marks of the work. A mark brings its tag to the work by the hierarchy ("омега" under
-  "Омегаверс"). Nothing more is computed of marks by a rule (owner, 2026-12-09: "the model must compute it from the
-  data"): the marks and what the catalogue says of the characters (their sex on Wikidata, P21) are features the
-  models of the tags read, and a model learns of the works answered that a female mark on a male character goes with
-  "смена пола". The matcher makes marks of what the reader says of a main character; the owner sets them by
-  a chip's menu on the screen of a work; the extension shows them only.
+  (a canon minor the work makes an adult, or meets years later, is an adult there). The two characteristics are independent of the tag dictionary.
+  The codes for sex are `male` and `female`. The codes for the omegaverse role are `alpha`, `beta` and `omega`.
+  Each kind can be left unspecified. A choice replaces the previous value of its kind. A pairing displays its
+  members’ characteristics. These values provide model features and never imply tags of the work.
+  The matcher makes marks of what the reader says of a main character; the owner sets them by
+  a chip's menu on the screen of a work or by ✎ beside a main or secondary character in the extension.
 - **Built** (2026-12-09): the author is `work_facet_correction.said_by`, the marks `work_character_mark` (the work, the
-  character's facet and key, the tag, `said_by`), bound to the answer: a mark goes when its character is answered "has
-  not" or taken back, moves with it between the main and the secondary characters, goes with the work's answers when
-  two works are one, follows its tag merged into another. The owner's ✓ or ✕ on an agent's answer writes the owner's;
-  the owner's answers of the work's characters — in either field of the characters — are never written by an agent,
-  nor the value of a field of one value the owner chose. The marks' tags stand in the work's tags as a tag under them
-  answered would make them, and the models read of every mark its tag and its tag with the character's sex
-  (`<tag>@<sex>`), a place of the context of their own (`WorksRead`).
+  character’s facet and key, kind, code and `said_by`). Characteristics move with the character between fields
+  and with the work on a merge. Removing the character removes its characteristics. The model reads the code
+  alone and with the catalogue sex (`WorksRead`). V112 keeps the previous rows in `character_mark_history`.
+  It carries over unambiguous names, preferring the owner's choice, then the newest within each kind.
 - **The agents' API** (plugin `ai-notes`, `plugins/ai-notes/api/openapi.yaml`): `PUT /api/plugins/ai-notes/items/
   {source}/{item}/statements/{id}/values` takes `{values, rejected: [{key, why}], matcher, proposed}`, the work having
   the `values` and not the `rejected` as said by `ai-notes/<matcher>` — refused, nothing answered nor kept, of a value
   both said and ruled out (400) and of a tag ruled out above one the work has by an answer (409 `tagImplied`); the
-  statement shows them as `values` and `rejected` (`[{key, name, why}]`); `PUT /api/plugins/ai-notes/items/{source}/{item}/marks` takes `{character, tags, matcher}` — the
-  character by its key, answered on the work already, the tags of the group `characters` by their keys: the matcher's
-  marks of the character are those tags after it, the owner's untouched — and answers the character's marks
-  (`[{tag, name, saidBy}]`), 409 `markOfNoCharacter` or `markNotOfCharacters`. The plugins' API: `PluginWorks.answer`
+  statement shows them as `values` and `rejected` (`[{key, name, why}]`); `PUT /api/plugins/ai-notes/items/{source}/{item}/marks` takes `{character, marks, matcher}`.
+  Supply the character number and an array of characteristic codes. The owner’s choices take precedence.
+  The response is `[{mark, saidBy}]`. Unknown or conflicting values give 409 `invalidCharacterTrait`. The plugins' API: `PluginWorks.answer`
   takes the values the work `has` and `hasNot` and `saidBy` — a character the owner marked is the owner's too, never
   ruled out by an agent —, `PluginWorks.mark` sets an agent's marks.
 - **Batch matching.** Send one `PUT /api/plugins/ai-notes/items/{source}/{item}/statements/values` per field.
@@ -242,9 +237,9 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   works out — makes it the owner's (rule 9 of §9). The plugins' API: `PluginTags.make`. A tag is never made by an
   answer naming it on a work taken back at once, as the matcher did while there was no way of its own: that answer was
   the owner's.
-- **The owner's** (core API): `PUT /api/items/{source}/{item}/corrections/marks` `{facet, character, tag, marked}` —
+- **The owner's** (core API): `PUT /api/items/{source}/{item}/corrections/marks` `{facet, character, mark, marked}` —
   a character the work has not by an answer answered first —, answering the facet as every answer does; `FacetValueInfo`
-  and `ValueAnswer` carry `saidBy` and `marks` (`[{character, characterName, tag, name, saidBy}]`, of a pairing its
+  and `ValueAnswer` carry `saidBy` and `marks` (`[{character, characterName, mark, saidBy}]`, of a pairing its
   members').
 
 ## 3. A tag of universes is offered to the works of its universes alone

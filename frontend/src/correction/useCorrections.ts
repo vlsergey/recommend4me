@@ -263,12 +263,9 @@ export function useCorrections(item: ItemRef, typeId: string) {
       shownAnswers(unwrap(await api.DELETE("/api/items/{source}/{item}/corrections/pairings", { params: { path, query: { a, b } } })).facets);
     },
 
-    /**
-     * The owner's mark [tag] of the [character] (its number) of the [facet] set ([marked]) or taken back: a character
-     * the work has not by an answer answered as the work's first; shown as any answer is, the tags it brings with it.
-     */
-    markCharacter: async (facet: string, character: number, tag: string, marked: boolean) => {
-      shownAnswers(unwrap(await api.PUT("/api/items/{source}/{item}/corrections/marks", { params: { path }, body: { facet, character, tag, marked } })).facets);
+    /** A trait belongs to this character in this work. Setting one also confirms the character. */
+    markCharacter: async (facet: string, character: number, mark: string, marked: boolean) => {
+      shownAnswers(unwrap(await api.PUT("/api/items/{source}/{item}/corrections/marks", { params: { path }, body: { facet, character, mark, marked } })).facets);
     },
 
     resetFacet: async (facet: string, key: string) => {

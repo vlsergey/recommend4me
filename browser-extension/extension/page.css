@@ -705,7 +705,7 @@ r4m-dialog-backdrop {
   background: rgba(0, 0, 0, 0.45);
 }
 
-r4m-dialog {
+r4m-dialog, dialog.r4m-character-marks[open] {
   display: flex;
   flex-direction: column;
   width: min(960px, calc(100vw - 32px));
@@ -735,6 +735,64 @@ r4m-dialog-body {
   display: block;
   overflow-y: auto;
   padding: 10px 14px;
+}
+
+dialog.r4m-character-marks[open] {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+
+dialog.r4m-character-marks::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+dialog.r4m-character-marks .r4m-mark-note {
+  padding: 10px 14px 0;
+  color: var(--r4m-muted);
+}
+
+r4m-dialog-body.r4m-mark-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  overscroll-behavior: contain;
+}
+
+.r4m-mark-options > strong {
+  flex-basis: 100%;
+  margin-top: 6px;
+}
+
+dialog.r4m-character-marks [data-r4m].r4m-button {
+  min-width: 44px;
+  min-height: 44px;
+  height: auto;
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 14px;
+  white-space: normal;
+}
+
+.r4m-mark-options [data-r4m].r4m-button[aria-pressed="true"] {
+  background: var(--r4m-current-bg);
+  border-color: var(--r4m-link);
+  color: var(--r4m-link);
+}
+
+.r4m-mark-options button::before {
+  content: "✓ ";
+  visibility: hidden;
+}
+
+.r4m-mark-options button[aria-pressed="true"]::before {
+  visibility: visible;
+}
+
+.r4m-mark-options r4m-failure:empty {
+  display: none;
 }
 
 /* Locked while its rows move: no press lands on a row moved under the pointer, its buttons shown disabled */

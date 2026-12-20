@@ -20,6 +20,7 @@
  *   page-fold.js         — the boxes put into the page folded, kept for the site;
  *   page-changes.js      — the user's changes, sent one after another, and the buttons running them;
  *   page-values.js       — a facet's values as chips and the answers on them;
+ *   page-character-marks.js — the marks of a character in this work;
  *   page-candidates.js   — "…", more candidates of a facet;
  *   page-scale.js        — a facet whose values are a scale;
  *   page-add-field.js    — a value found by its name and added;

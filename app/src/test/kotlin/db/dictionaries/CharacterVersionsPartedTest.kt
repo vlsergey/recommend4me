@@ -120,6 +120,7 @@ class CharacterVersionsPartedTest {
                             "INSERT INTO normalized_character (id, name) VALUES " +
                                 "(10, 'Superman'), (11, 'Captain America'), (12, NULL), (13, 'Bucky')"
                         )
+                        legacyMarks(s)
                         s.execute("INSERT INTO normalized_tag (id, name) VALUES (500, 'brave')")
                         entries(
                             s,
@@ -148,6 +149,7 @@ class CharacterVersionsPartedTest {
                     made.indices.forEach { works.of(ItemKey("site", it + 1L), Instant.now()) }
                     now.dsl.connectionResult { c ->
                         c.createStatement().use {
+                            legacyMarks(it)
                             it.execute("INSERT INTO normalized_tag (id, name) VALUES (500, 'brave')")
                         }
                     }

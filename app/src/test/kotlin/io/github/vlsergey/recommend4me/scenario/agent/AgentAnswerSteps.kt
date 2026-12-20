@@ -100,7 +100,7 @@ class AgentAnswerSteps(
                     }
                     .filter { it.second.isNotEmpty() }
                     .associate { (value, marks) ->
-                        value to marks.map { "${it.characterName}: ${it.name} by ${it.saidBy ?: USER}" }.sorted()
+                        value to marks.map { "${it.characterName}: ${it.mark} by ${it.saidBy ?: USER}" }.sorted()
                     }
             assertEquals(expected, marked, "the marks on $where")
         }
@@ -143,13 +143,13 @@ class AgentAnswerSteps(
         return listOf("the screen" to screen, "the site's page" to page)
     }
 
-    /** An agent's marks of the [character] of the work, by commas: the site's tags of [source], those it set before. */
-    @When("an agent marks the character {string} of the work {string} of {string} with the tags {string}")
+    /** An agent's marks of the [character] of the work, by commas: the fixed characteristic codes. */
+    @When("an agent marks the character {string} of the work {string} of {string} with the characteristics {string}")
     fun agentMarks(character: String, work: String, source: String, tags: String) {
-        val asked = CharacterMarksRequest(stores.characterOf(character), tagsOf(source, tags), AgentNoteSteps.MATCHER)
+        val asked = CharacterMarksRequest(stores.characterOf(character), traits(tags), AgentNoteSteps.MATCHER)
         val marked = ask.answer(HttpMethod.PUT, marksOf(source, work), MARKS, asked)
-        val agents = marked.filter { it.saidBy != null }.map { it.tag }.toSet()
-        assertEquals(asked.tags.toSet(), agents, "the agent's marks")
+        val agents = marked.filter { it.saidBy != null }.map { it.mark }.toSet()
+        assertEquals(asked.marks.toSet(), agents, "the agent's marks")
     }
 
     /** An agent's marks of the [character] of the work refused, of the refusal [code]. */
@@ -158,18 +158,18 @@ class AgentAnswerSteps(
         ask.assertRefused(
             HttpMethod.PUT,
             marksOf(source, work),
-            CharacterMarksRequest(stores.characterOf(character), tagsOf(source, tags), AgentNoteSteps.MATCHER),
+            CharacterMarksRequest(stores.characterOf(character), traits(tags), AgentNoteSteps.MATCHER),
             code,
         )
 
     /**
      * The user's marks of the characters of the work from their chips, a row a mark: the "field", the character by its
-     * key ("value"), the site's "tag" of [source], and whether it is "marked" ("yes") or taken back ("no").
+     * key ("value"), the "mark", and whether it is "marked" ("yes") or taken back ("no").
      */
     @When("the user marks the characters of the work {string} of {string}:")
     fun userMarks(work: String, source: String, rows: DataTable) =
         rows.asMaps().forEach { row ->
-            corrections.markCharacter(source, stores.workOf(source, work), request(source, row))
+            corrections.markCharacter(source, stores.workOf(source, work), request(row))
         }
 
     /** The user's marks of the characters of the work refused, a row a mark as [userMarks] takes it, its "refused". */
@@ -178,21 +178,20 @@ class AgentAnswerSteps(
         rows.asMaps().forEach { row ->
             val refused =
                 assertFailsWith<Refused> {
-                    corrections.markCharacter(source, stores.workOf(source, work), request(source, row))
+                    corrections.markCharacter(source, stores.workOf(source, work), request(row))
                 }
             assertEquals(row.getValue("refused"), refused.refusal.code, "$row: ${refused.message}")
         }
 
-    private fun request(source: String, row: Map<String?, String?>) =
+    private fun request(row: Map<String?, String?>) =
         CharacterMarkRequest(
             row.getValue("field")!!,
             stores.characterOf(row.getValue("value")!!),
-            stores.tagOf(source, row.getValue("tag")!!),
+            row.getValue("mark")!!,
             row.getValue("marked") == "yes",
         )
 
-    private fun tagsOf(source: String, tags: String) =
-        tags.split(", ").filter { it.isNotEmpty() && it != NONE }.map { stores.tagOf(source, it) }
+    private fun traits(tags: String) = tags.split(", ").filter { it.isNotEmpty() && it != NONE }
 
     private fun marksOf(source: String, work: String) = "/items/$source/${stores.workOf(source, work)}/marks"
 

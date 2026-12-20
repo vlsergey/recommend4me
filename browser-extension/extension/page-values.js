@@ -239,6 +239,9 @@
    */
   function answers(item, facet, v) {
     const out = [];
+    if ((facet === "characters" || facet === "secondary-characters") && v.ref?.kind === "character") {
+      out.push(r4m.characterMarksButton(item, facet, v));
+    }
     const on = about(facet, v.key);
     if (v.corrected && v.saidBy) {
       out.push(Object.assign(el("r4m-chance", null, t("value.agent")), { title: t("value.byAgent", { agent: v.saidBy }) }));
@@ -382,8 +385,7 @@
 
   /**
    * The marks of a character in the work by its chip — "(омега, девушка)" —, quiet, each an agent's with a dotted line
-   * under it and the agent in its title; of a pairing, its members' — "Драко: омега". Shown only: they are set on the
-   * screen of a work (docs/tagging.md, section 2a). None of a value of no marks.
+   * under it and the agent in its title; of a pairing, its members' — "Драко: омега".
    */
   function marksShown(facet, v) {
     const marks = v.marks || [];
@@ -396,7 +398,7 @@
       if (facet === "pairings") out.appendChild(document.createTextNode(`${own[0].characterName}: `));
       own.forEach((m, k) => {
         if (k > 0) out.appendChild(document.createTextNode(", "));
-        const mark = Object.assign(el("span", m.saidBy ? "r4m-agent-mark" : null, m.name), {
+        const mark = Object.assign(el("span", m.saidBy ? "r4m-agent-mark" : null, t(`trait.${m.mark}`)), {
           title: m.saidBy ? t("value.markByAgent", { agent: m.saidBy }) : t("value.markMine"),
         });
         out.appendChild(mark);

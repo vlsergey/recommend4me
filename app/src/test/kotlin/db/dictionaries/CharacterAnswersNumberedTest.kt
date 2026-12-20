@@ -43,6 +43,7 @@ class CharacterAnswersNumberedTest {
                 c.createStatement().use { s ->
                     s.execute("INSERT INTO normalized_character (id, name) VALUES (10, NULL), (11, 'Neville')")
                     s.execute("INSERT INTO character_entry (source, entry, normalized) VALUES ('wikidata', 'Q10', 10)")
+                    legacyMarks(s)
                     s.execute("INSERT INTO normalized_tag (id, name) VALUES (500, 'brave')")
                     // The work one answered on the entry before, and on its character since: the newer stands
                     answer(s, one, "characters", "wikidata:Q10", "2026-11-10")

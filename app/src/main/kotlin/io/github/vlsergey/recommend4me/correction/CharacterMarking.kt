@@ -1,11 +1,8 @@
 package io.github.vlsergey.recommend4me.correction
 
 import io.github.vlsergey.recommend4me.api.model.CharacterMark as ShownMark
-import io.github.vlsergey.recommend4me.api.model.TagGroupKey
-import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.SourceStore
-import io.github.vlsergey.recommend4me.tag.TagRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.value.ValueKey
@@ -13,44 +10,28 @@ import java.time.Instant
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Component
 
-/**
- * THE MARKS OF A CHARACTER IN A WORK, set and taken back (docs/tagging.md, section 2a): of a character the work has by
- * an answer, a normative tag of the group of the characters each — "Драко (омега)", "Гарри (девушка)" — with who set
- * it. A mark brings its tag to the work by the hierarchy, as a tag under it answered would ([MarkedTags]); nothing more
- * is computed of it: the models of the facets read the marks as features of the work.
- */
+/** Characteristics of a character in this work (docs/tagging.md, section 2a). */
 @Component
 class CharacterMarking {
-
-    /**
-     * The owner's mark [tag] of the [character] of the [facet] of the work of the [item] set ([marked]) or taken back —
-     * set, an agent's mark the owner's. A character the work has not by an answer is answered as the work's first, as
-     * the owner's.
-     */
-    fun markByOwner(store: SourceStore, item: Long, facet: String, character: Long, tag: String, marked: Boolean) {
+    fun markByOwner(store: SourceStore, item: Long, facet: String, character: Long, mark: String, marked: Boolean) {
         if (facet !in UniverseFacet.CHARACTER_FACETS) throw noCharacter(item, character)
-        val id = tagOf(store, tag)
-        val value = ValueKey.Character(character)
-        val answer = store.corrections.facetsOf(item).firstOrNull { it.facet == facet && it.key == value }
+        val trait = traitOf(mark)
         if (!marked) {
-            store.corrections.marks.unset(item, facet, character, id)
+            store.corrections.marks.unset(item, facet, character, trait)
             return
         }
+        val value = ValueKey.Character(character)
+        val answer = store.corrections.facetsOf(item).firstOrNull { it.facet == facet && it.key == value }
         if (answer?.added != true) store.corrections.setNormative(item, facet, value, true, Instant.now(), null)
-        store.corrections.marks.set(item, facet, character, id, null, Instant.now())
+        store.corrections.marks.set(item, facet, character, trait, null, Instant.now())
     }
 
-    /**
-     * The marks the AI agents set on the [character] of the work of the [item] made [tags], said by [saidBy]: an
-     * agent's mark not among them taken back, the owner's left as they are. Refused of a character the work has not by
-     * an answer of either facet of the characters, and of a tag not of the group of the characters, nothing changed
-     * then. The facet the character is answered in, and its marks after, every one's.
-     */
+    /** Validate the whole choice first. The owner has precedence for each kind. */
     fun markByAgent(
         store: SourceStore,
         item: Long,
         character: Long,
-        tags: Collection<String>,
+        marks: Collection<String>,
         saidBy: String,
     ): Marked {
         val answer =
@@ -58,31 +39,27 @@ class CharacterMarking {
                 it.facet in UniverseFacet.CHARACTER_FACETS && it.key.character == character && it.added
             } ?: throw noCharacter(item, character)
         val facet = answer.facet
-        val ids = tags.distinct().map { tagOf(store, it) }
-        val now = Instant.now()
+        val traits = marks.distinct().map(::traitOf)
+        if (traits.distinctBy { it.kind }.size != traits.size) throw invalid(marks.joinToString())
         val own = store.corrections.marks.of(item).filter { it.facet == facet && it.character == character }
-        val owners = own.filter { it.saidBy == null }.map { it.tag }.toSet()
-        own.filter { it.saidBy != null && it.tag !in ids }
-            .forEach { store.corrections.marks.unset(item, facet, character, it.tag) }
-        ids.filter { it !in owners }.forEach { store.corrections.marks.set(item, facet, character, it, saidBy, now) }
+        val owners = own.filter { it.saidBy == null }.map { it.trait.kind }.toSet()
+        own.filter { it.saidBy != null && traits.none { next -> next.kind == it.trait.kind } }
+            .forEach { store.corrections.marks.unset(item, facet, character, it.trait) }
+        val now = Instant.now()
+        traits
+            .filter { it.kind !in owners }
+            .forEach {
+                store.corrections.marks.set(item, facet, character, it, saidBy, now)
+            }
         return Marked(facet, store.corrections.marks.of(item).filter { it.character == character })
     }
 
-    /** The [marks] of a character answered in the [facet] of the characters. */
     class Marked(val facet: String, val marks: List<CharacterMark>)
 
-    /** The tag [key] of a mark: refused of no such tag, and of one not of the group of the characters. */
-    private fun tagOf(store: SourceStore, key: String): Long {
-        val id = TagRepository.idOf(key)?.takeIf(store.tags::exists) ?: Refusal.NO_SUCH_TAG.notFound("No tag $key")
-        val group = store.tags.sorts.of(Which.of(listOf(id)))[id]?.group
-        if (group != TagGroupKey.CHARACTERS.value)
-            throw Refusal.MARK_NOT_OF_CHARACTERS.refuse(
-                HttpStatus.CONFLICT,
-                "The tag $key is of the group $group, not of the characters: no mark of a character",
-                "tag" to (store.tags.stats.shown(Which.of(listOf(key)))[key] ?: key),
-            )
-        return id
-    }
+    private fun traitOf(code: String) = CharacterTrait.entries.firstOrNull { it.code == code } ?: throw invalid(code)
+
+    private fun invalid(code: String) =
+        Refusal.INVALID_CHARACTER_TRAIT.refuse(HttpStatus.CONFLICT, "Invalid character trait: $code", "mark" to code)
 
     private fun noCharacter(item: Long, character: Long) =
         Refusal.MARK_OF_NO_CHARACTER.refuse(
@@ -91,22 +68,15 @@ class CharacterMarking {
         )
 
     companion object {
-        /**
-         * The [marks] of the work's characters as the screen shows them ([ShownMarks]), each with the names of its tag
-         * and its character.
-         */
         fun shown(store: SourceStore, marks: List<CharacterMark>): ShownMarks {
             if (marks.isEmpty()) return ShownMarks(emptyMap(), emptySet())
-            val tags = store.tags.stats.shown(Which.of(marks.map { TagRepository.key(it.tag) }.distinct()))
             val characters = store.names(UniverseFacets.CHARACTERS, marks.map { it.character.toString() }.distinct())
             val byCharacter =
                 marks.groupBy({ it.character.toString() }) {
-                    val tag = TagRepository.key(it.tag)
                     ShownMark(
                         character = it.character,
                         characterName = characters[it.character.toString()] ?: it.character.toString(),
-                        tag = tag,
-                        name = tags[tag] ?: tag,
+                        mark = it.trait.code,
                         saidBy = it.saidBy,
                     )
                 }
@@ -131,21 +101,4 @@ class ShownMarks(
             UniverseFacet.members(key)?.let { (a, b) ->
                 (byCharacter[a].orEmpty() + byCharacter[b].orEmpty()).takeIf { it.isNotEmpty() }
             }
-}
-
-/**
- * THE TAGS THE MARKS OF THE CHARACTERS BRING TO A WORK: a mark's tag is the work's as a tag under it answered would
- * make it — with every tag above it, by the hierarchy —, in the source's facet of the tags: answers on it as the
- * hierarchy reads them ([io.github.vlsergey.recommend4me.tag.TagHierarchy]), never shown as answers of their own.
- */
-object MarkedTags {
-    /** The tags of the [marks] as answers on the facet of the tags of the [store]; none of a source with none. */
-    fun answers(store: SourceStore, marks: List<CharacterMark>): List<FacetCorrection> {
-        val facet = store.tagFacets.firstOrNull() ?: return emptyList()
-        return marks
-            .distinctBy { it.itemId to it.tag }
-            .map {
-                FacetCorrection(it.itemId, facet, ValueKey.Tag(it.tag), true, null, it.saidBy)
-            }
-    }
 }

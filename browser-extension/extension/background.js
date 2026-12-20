@@ -69,6 +69,7 @@ const PAGE_SCRIPTS = [
   "page-fold.js",
   "page-changes.js",
   "page-values.js",
+  "page-character-marks.js",
   "page-candidates.js",
   "page-scale.js",
   "page-add-field.js",

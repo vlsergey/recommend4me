@@ -239,10 +239,12 @@ An answer an AI agent gave (docs/tagging.md, section 2a) is shown as an answer i
 the agent named in its title; it takes the owner's ✓ and ✕ — not the one button taking an answer back the owner's
 answers have —, either writing the owner's answer in its place (`correction/FacetAnswers.tsx` `AnsweredBy`; the
 extension: `answers`). The marks of a character in the work stand by its chip in small print, "(омега, девушка)", an
-agent's underlined with dots and named in its title; a pairing shows its members' ("Драко: омега"). The owner sets and
-takes back marks from the chip's menu — "Marks of the character", the tags of the group of the characters checked —
-or the finger's sheet of the name, each press an answer kept, then shown (section 4; `correction/CharacterMarks.tsx`).
-The extension shows the marks only (`marksShown`), by the owner's choice of a compact page.
+agent's underlined with dots and named in its title; a pairing shows its members' ("Драко: омега"). The work screen’s menu and touch sheet and the extension’s ✎ button
+open **Character traits** for a main or secondary character. Sex offers male and female. Omegaverse role
+offers alpha, beta and omega. The two choices are independent. Choosing a value replaces the previous one
+in that field and pressing the selected value clears it. Each change appears after the server confirms it.
+Both interfaces explain that choosing a characteristic confirms an unconfirmed character. Pairings display
+their members’ characteristics. Changes are made on the character’s own chip.
 
 ## 18. A box put into a site's page folds, and stays folded on the site
 

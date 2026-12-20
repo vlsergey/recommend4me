@@ -12,52 +12,59 @@ import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
-/**
- * A mark of a character answered on the work of the item [itemId] in the [facet] of the characters: how the [character]
- * is in this work — its sex, its omegaverse role, its age, its being — the normative tag [tag] of the group of the
- * characters; [saidBy] the agent that set it, none of the owner (docs/tagging.md, section 2a). The character by the
- * number of its normalized character.
- */
+/** A character has one value at most for each characteristic in a work. */
+enum class CharacterTrait(val kind: String) {
+    MALE("sex"),
+    FEMALE("sex"),
+    ALPHA("role"),
+    BETA("role"),
+    OMEGA("role");
+
+    val code = name.lowercase()
+}
+
 data class CharacterMark(
     val itemId: Long,
     val facet: String,
     val character: Long,
-    val tag: Long,
+    val trait: CharacterTrait,
     val saidBy: String?,
 )
 
 /**
  * THE MARKS OF THE CHARACTERS ANSWERED ON THE NORMALIZED WORKS, as the items of the [source] see them — every item of a
  * work has them alike —, each kept beside the answer that the work has the character: the answer is not taken back
- * while a mark stands on it, nor a tag deleted, the database deleting nothing by itself.
+ * while a mark stands on it, the database deleting nothing by itself.
  */
 class CharacterMarks(private val db: DSLContext, private val source: String, private val works: WorkRepository) {
 
-    /** The mark [tag] of the [character] of the [facet] set on the work of the item [itemId] by [saidBy]. */
-    fun set(itemId: Long, facet: String, character: Long, tag: Long, saidBy: String?, now: Instant) {
+    /** The mark [trait] of the [character] of the [facet] set on the work of the item [itemId] by [saidBy]. */
+    fun set(itemId: Long, facet: String, character: Long, trait: CharacterTrait, saidBy: String?, now: Instant) {
         val m = WORK_CHARACTER_MARK
         db.insertInto(m)
             .set(m.WORK, works.of(ItemKey(source, itemId), now))
             .set(m.FACET, facet)
             .set(m.VALUE_KEY, character.toString())
-            .set(m.TAG, tag)
+            .set(m.MARK_KIND, trait.kind)
+            .set(m.MARK_CODE, trait.code)
             .set(m.SAID_BY, saidBy)
             .set(m.MARKED_AT, now)
             .onDuplicateKeyUpdate()
+            .set(m.MARK_CODE, trait.code)
             .set(m.SAID_BY, saidBy)
             .set(m.MARKED_AT, now)
             .execute()
     }
 
-    /** The mark [tag] of the [character] of the [facet] taken from the work of the item [itemId]. */
-    fun unset(itemId: Long, facet: String, character: Long, tag: Long) {
+    /** The mark [trait] of the [character] of the [facet] taken from the work of the item [itemId]. */
+    fun unset(itemId: Long, facet: String, character: Long, trait: CharacterTrait) {
         val m = WORK_CHARACTER_MARK
         db.deleteFrom(m)
             .where(
                 m.WORK.eq(works.of(ItemKey(source, itemId), Instant.now())),
                 m.FACET.eq(facet),
                 m.VALUE_KEY.eq(character.toString()),
-                m.TAG.eq(tag),
+                m.MARK_CODE.eq(trait.code),
             )
             .execute()
     }
@@ -88,7 +95,7 @@ class CharacterMarks(private val db: DSLContext, private val source: String, pri
     /** The marks [condition] chooses; one of a character of no number — of no answer kept so — skipped. */
     private fun seen(condition: Condition): List<CharacterMark> {
         val m = WORK_CHARACTER_MARK
-        return db.select(SITE_WORK.ITEM, m.FACET, m.VALUE_KEY, m.TAG, m.SAID_BY)
+        return db.select(SITE_WORK.ITEM, m.FACET, m.VALUE_KEY, m.MARK_CODE, m.SAID_BY)
             .from(SITE_WORK)
             .join(m)
             .on(m.WORK.eq(SITE_WORK.NORMALIZED))
@@ -97,7 +104,8 @@ class CharacterMarks(private val db: DSLContext, private val source: String, pri
             .fetch()
             .mapNotNull { r ->
                 r.value3()!!.toLongOrNull()?.let {
-                    CharacterMark(r.value1()!!, r.value2()!!, it, r.value4()!!, r.value5())
+                    val trait = CharacterTrait.valueOf(r.value4()!!.uppercase())
+                    CharacterMark(r.value1()!!, r.value2()!!, it, trait, r.value5())
                 }
             }
     }
@@ -117,7 +125,8 @@ class CharacterMarks(private val db: DSLContext, private val source: String, pri
                     .set(m.WORK, work)
                     .set(m.FACET, to)
                     .set(m.VALUE_KEY, toKey)
-                    .set(m.TAG, it.tag)
+                    .set(m.MARK_KIND, it.markKind)
+                    .set(m.MARK_CODE, it.markCode)
                     .set(m.SAID_BY, it.saidBy)
                     .set(m.MARKED_AT, it.markedAt)
                     .onDuplicateKeyIgnore()
@@ -144,7 +153,7 @@ class CharacterMarks(private val db: DSLContext, private val source: String, pri
 
         /**
          * The marks of the work [from] given to [to], whose answers it was given already: of a character [to] has by an
-         * answer alone — not one it said [to] has not —, a mark [to] has of the same character and tag kept.
+         * answer alone — not one it said [to] has not —, a mark [to] has of the same character and kind kept.
          */
         fun give(tx: DSLContext, from: Long, to: Long) {
             val m = WORK_CHARACTER_MARK
@@ -159,29 +168,13 @@ class CharacterMarks(private val db: DSLContext, private val source: String, pri
                     .set(m.WORK, to)
                     .set(m.FACET, it.facet)
                     .set(m.VALUE_KEY, it.valueKey)
-                    .set(m.TAG, it.tag)
+                    .set(m.MARK_KIND, it.markKind)
+                    .set(m.MARK_CODE, it.markCode)
                     .set(m.SAID_BY, it.saidBy)
                     .set(m.MARKED_AT, it.markedAt)
                     .onDuplicateKeyIgnore()
                     .execute()
             }
-        }
-
-        /** The marks of the tag [from] made marks of the tag [into] it is merged into: one of both kept once. */
-        fun tagMerged(tx: DSLContext, from: Long, into: Long) {
-            val m = WORK_CHARACTER_MARK
-            tx.selectFrom(m).where(m.TAG.eq(from)).fetch().forEach {
-                tx.insertInto(m)
-                    .set(m.WORK, it.work)
-                    .set(m.FACET, it.facet)
-                    .set(m.VALUE_KEY, it.valueKey)
-                    .set(m.TAG, into)
-                    .set(m.SAID_BY, it.saidBy)
-                    .set(m.MARKED_AT, it.markedAt)
-                    .onDuplicateKeyIgnore()
-                    .execute()
-            }
-            tx.deleteFrom(m).where(m.TAG.eq(from)).execute()
         }
     }
 }

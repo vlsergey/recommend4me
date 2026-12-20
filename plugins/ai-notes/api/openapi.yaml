@@ -220,10 +220,8 @@ paths:
       tags: [statements]
       operationId: markWorkCharacter
       summary: |
-        The marks the agents set on a character of the work made those given - normative tags of the group of the
-        characters: how it is in this work, its sex, its omegaverse role, its age, its being (docs/tagging.md, section
-        2a) -, said by "ai-notes/<matcher>": an agent's mark not among them taken back, the owner's left as they are. A
-        mark brings its tag to the work by the hierarchy
+        Set the agent's marks on this character. Owner marks take precedence for each kind.
+        Supply at most one sex (male or female) and one role (alpha, beta or omega).
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
@@ -246,8 +244,8 @@ paths:
                   $ref: '#/components/schemas/CharacterMark'
         '409':
           description: |
-            The work has not the character by an answer - "standard:error.markOfNoCharacter" -, or a tag is not of the
-            group of the characters - "standard:error.markNotOfCharacters"
+            The work has not the character by an answer - "standard:error.markOfNoCharacter" -, or the characteristics conflict
+            or are unknown - "standard:error.invalidCharacterTrait"
           content:
             application/problem+json:
               schema:
@@ -928,15 +926,15 @@ components:
 
     CharacterMarksRequest:
       type: object
-      required: [character, tags, matcher]
+      required: [character, marks, matcher]
       properties:
         character:
           type: integer
           format: int64
           description: The character, the number of its normalized character - one the work has by an answer
-        tags:
+        marks:
           type: array
-          description: The keys of the tags of its marks, of the group of the characters; none - every agent mark taken back
+          description: Character mark codes, empty to remove all agent marks
           items:
             type: string
         matcher:
@@ -945,14 +943,11 @@ components:
 
     CharacterMark:
       type: object
-      required: [tag, name]
+      required: [mark]
       properties:
-        tag:
+        mark:
           type: string
-          description: The key of the tag of the mark
-        name:
-          type: string
-          description: The tag's name
+          description: Character mark code
         saidBy:
           type: string
           description: The agent that set the mark; none of the owner's

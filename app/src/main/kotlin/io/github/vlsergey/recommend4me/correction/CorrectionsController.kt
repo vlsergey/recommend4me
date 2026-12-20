@@ -158,14 +158,10 @@ class CorrectionsController(
     ): ResponseEntity<FacetAnswer> {
         val store = stores.withItem(source, item) ?: Refusal.NO_SUCH_ITEM.notFound("No item $item of $source")
         val r = characterMarkRequest
-        // The tags the work has by the marks change with the character's field
-        val tagFacets = store.tagFacets.toList()
-        answering.answered(store, item, listOf(r.facet) + tagFacets) {
-            marking.markByOwner(store, item, r.facet, r.character, r.tag, r.marked)
+        answering.answered(store, item, listOf(r.facet)) {
+            marking.markByOwner(store, item, r.facet, r.character, r.mark, r.marked)
         }
-        return ResponseEntity.ok(
-            FacetAnswer(r.facet, r.character.toString(), AnsweredFacets.of(store, item, r.facet, tagFacets))
-        )
+        return ResponseEntity.ok(FacetAnswer(r.facet, r.character.toString(), AnsweredFacets.of(store, item, r.facet)))
     }
 
     override fun completeFacet(source: String, item: Long, facet: String, saidBy: String?): ResponseEntity<Unit> =

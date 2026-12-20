@@ -111,7 +111,7 @@ class StatementsController(
 
     /**
      * The marks the agents set on the character made those asked, said by the matcher ([saidBy]): the owner's left as
-     * they are; the character's marks after, every one's, by the names of their tags.
+     * they are; the character's marks after, every one's, by code.
      */
     override fun markWorkCharacter(
         source: String,
@@ -119,9 +119,8 @@ class StatementsController(
         characterMarksRequest: CharacterMarksRequest,
     ): ResponseEntity<List<CharacterMark>> {
         val r = characterMarksRequest
-        val marks = works.mark(ItemKey(source, item), r.character, r.tags, AiNotesAutoConfiguration.saidBy(r.matcher))
-        val names = tags.names(marks.map { tags.idOf(it.tag) })
-        return ResponseEntity.ok(marks.map { CharacterMark(it.tag, names[tags.idOf(it.tag)] ?: it.tag, it.saidBy) })
+        val marks = works.mark(ItemKey(source, item), r.character, r.marks, AiNotesAutoConfiguration.saidBy(r.matcher))
+        return ResponseEntity.ok(marks.map { CharacterMark(it.mark, it.saidBy) })
     }
 
     /**

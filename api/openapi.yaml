@@ -2502,13 +2502,9 @@ paths:
       operationId: markCharacter
       summary: The owner's mark of a character of the work - how it is in this work - set or taken back
       description: |
-        A mark is a normative tag of the group of the characters (its sex, its omegaverse role, its age, its being),
-        kept beside the answer that the work has the character (docs/tagging.md, section 2a): a character the work has
-        not by an answer is answered as the work's first, as the owner's; an agent's mark set by the owner is the
-        owner's. A mark brings its tag to the work by the hierarchy, as a tag under it answered would. Refused
-        (markNotOfCharacters) of a tag not of the group of the characters, (markOfNoCharacter) of a value of no field
-        of the characters. Only written: what the answers make of the field of the character and of the tags
-        answered with.
+        A character has at most one sex (male, female) and one omegaverse role (alpha, beta, omega).
+        Setting a mark replaces the previous mark of its kind and confirms the character if needed.
+        Removing a mark leaves the other kind and the character's presence unchanged.
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
@@ -2522,7 +2518,7 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
         '200':
-          description: The character marked, what the answers now make of its field and of the tags
+          description: The character marked and the current answers
           content:
             application/json:
               schema:
@@ -7050,45 +7046,34 @@ components:
 
     CharacterMark:
       type: object
-      required: [character, characterName, tag, name]
-      description: |
-        A mark of a character in a work: how it is in this work - a normative tag of the group of the characters
-        (docs/tagging.md, section 2a)
+      required: [character, characterName, mark]
       properties:
         character:
           type: integer
           format: int64
-          description: The character marked, the number of its normalized character
         characterName:
           type: string
-          description: The character's name, as the work's characters are named
-        tag:
+        mark:
           type: string
-          description: The tag of the mark, its key
-        name:
-          type: string
-          description: The tag's name
+          description: Character mark code (male, female, alpha, beta or omega)
         saidBy:
           type: string
-          description: The AI agent that set the mark; none of the owner's
+          description: The AI agent that set the mark, absent for the owner
 
     CharacterMarkRequest:
       type: object
-      required: [facet, character, tag, marked]
+      required: [facet, character, mark, marked]
       properties:
         facet:
           type: string
-          description: The field of the characters the character is in (the main or the secondary characters)
         character:
           type: integer
           format: int64
-          description: The character, the number of its normalized character
-        tag:
+        mark:
           type: string
-          description: The tag of the mark, its key - of the group of the characters
+          description: Character mark code (male, female, alpha, beta or omega)
         marked:
           type: boolean
-          description: true - the mark set, as the owner's; false - taken back, whoever set it
 
     NamedValue:
       type: object

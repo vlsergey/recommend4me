@@ -340,34 +340,31 @@ Feature: The notes and the decisions of the AI agents
     And the work "am1" of "notesite" has of its characters:
       | what     | values  |
       | answered | fake:C1 |
-    # The agent's marks of a character; a tag of another group and a character the work has not are refused
-    When an agent marks the character "fake:C1" of the work "am1" of "notesite" with the tags "amomega, amgirl"
-    Then an agent's marking the character "fake:C1" of the work "am1" of "notesite" with "amsea" is refused: markNotOfCharacters
-    And an agent's marking the character "fake:S1" of the work "am1" of "notesite" with "amgirl" is refused: markOfNoCharacter
+    # Character traits reject dictionary tags, unknown characters and contradictory choices
+    When an agent marks the character "fake:C1" of the work "am1" of "notesite" with the characteristics "omega, female"
+    Then an agent's marking the character "fake:C1" of the work "am1" of "notesite" with "amsea" is refused: invalidCharacterTrait
+    And an agent's marking the character "fake:S1" of the work "am1" of "notesite" with "female" is refused: markOfNoCharacter
     And the marks of the characters of the work "am1" of "notesite" are:
       | field      | value                 | marks                                                                                    |
-      | characters | fake:C1               | Pilot: Amgirl by ai-notes/matcher-of-tests, Pilot: Amomega by ai-notes/matcher-of-tests |
-      | pairings   | pair:fake:C1\|fake:C2 | Pilot: Amgirl by ai-notes/matcher-of-tests, Pilot: Amomega by ai-notes/matcher-of-tests |
-    # The marks bring their tags to the work by the hierarchy, as a tag under another answered on would
-    And the work "am1" of "notesite" has of its tags:
-      | what  | values                 |
-      | shown | amomega, amabo, amgirl |
+      | characters | fake:C1               | Pilot: female by ai-notes/matcher-of-tests, Pilot: omega by ai-notes/matcher-of-tests |
+      | pairings   | pair:fake:C1\|fake:C2 | Pilot: female by ai-notes/matcher-of-tests, Pilot: omega by ai-notes/matcher-of-tests |
+    And an agent's marking the character "fake:C1" of the work "am1" of "notesite" with "alpha, omega" is refused: invalidCharacterTrait
     # The user's marks from a character's chip, an agent's taken back; the agent marking again leaves the user's alone
     When the user marks the characters of the work "am1" of "notesite":
-      | field                | value   | tag    | marked |
-      | characters           | fake:C1 | amkind | yes    |
-      | characters           | fake:C1 | amgirl | no     |
-      | secondary-characters | fake:C2 | amgirl | yes    |
-    And an agent marks the character "fake:C1" of the work "am1" of "notesite" with the tags "amomega"
+      | field                | value   | mark    | marked |
+      | characters           | fake:C1 | male   | yes    |
+      | characters           | fake:C1 | female | no     |
+      | secondary-characters | fake:C2 | female | yes    |
+    And an agent marks the character "fake:C1" of the work "am1" of "notesite" with the characteristics "omega"
     Then the user's marks of the characters of the work "am1" of "notesite" are refused:
-      | field      | value   | tag    | marked | refused             |
-      | characters | fake:C1 | amsea  | yes    | markNotOfCharacters |
-      | tags       | fake:C1 | amkind | yes    | markOfNoCharacter   |
+      | field      | value   | mark    | marked | refused             |
+      | characters | fake:C1 | amkind | yes    | invalidCharacterTrait |
+      | tags       | fake:C1 | male   | yes    | markOfNoCharacter   |
     And the marks of the characters of the work "am1" of "notesite" are:
       | field                | value                 | marks                                                                                                |
-      | characters           | fake:C1               | Pilot: Amkind by the user, Pilot: Amomega by ai-notes/matcher-of-tests                               |
-      | secondary-characters | fake:C2               | Captain: Amgirl by the user                                                                          |
-      | pairings             | pair:fake:C1\|fake:C2 | Captain: Amgirl by the user, Pilot: Amkind by the user, Pilot: Amomega by ai-notes/matcher-of-tests |
+      | characters           | fake:C1               | Pilot: male by the user, Pilot: omega by ai-notes/matcher-of-tests                               |
+      | secondary-characters | fake:C2               | Captain: female by the user                                                                          |
+      | pairings             | pair:fake:C1\|fake:C2 | Captain: female by the user, Pilot: male by the user, Pilot: omega by ai-notes/matcher-of-tests |
     # The user's yes on the matcher's answer makes it the user's; a character moved to the secondary keeps its marks
     When the user answers on the works of "notesite":
       | work | field                | value                 | answer |
@@ -377,8 +374,7 @@ Feature: The notes and the decisions of the AI agents
       | field                | value                 | by       |
       | pairings             | pair:fake:C1\|fake:C2 | the user |
       | secondary-characters | fake:C1               | the user |
-    # Two works one, two tags one: the marks are of the work kept and of the tag kept - named by the first of its sites'
-    # tags -, read by the models as they learn
+    # Characteristics follow the work and are independent of a dictionary merge.
     When the user says the work "am1" of "notesite" and the work "am2" of "notesite" of "agentbooks" are one work
     And the user says on the screens of the tags of "notesite":
       | tag    | says           | what   |
@@ -386,9 +382,9 @@ Feature: The notes and the decisions of the AI agents
     And the background has run
     Then the marks of the characters of the work "am2" of "notesite" are:
       | field                | value                 | marks                                                                                                |
-      | secondary-characters | fake:C1               | Pilot: Amgirl by the user, Pilot: Amomega by ai-notes/matcher-of-tests                               |
-      | secondary-characters | fake:C2               | Captain: Amgirl by the user                                                                          |
-      | pairings             | pair:fake:C1\|fake:C2 | Captain: Amgirl by the user, Pilot: Amgirl by the user, Pilot: Amomega by ai-notes/matcher-of-tests |
+      | secondary-characters | fake:C1               | Pilot: male by the user, Pilot: omega by ai-notes/matcher-of-tests                               |
+      | secondary-characters | fake:C2               | Captain: female by the user                                                                          |
+      | pairings             | pair:fake:C1\|fake:C2 | Captain: female by the user, Pilot: male by the user, Pilot: omega by ai-notes/matcher-of-tests |
 
   Scenario: A matcher replaces several findings of one field together, keeping other evidence and the owner's word
     Given the extension sends the works of "notesite":
