@@ -10,6 +10,7 @@ plugins {
 dependencies {
     implementation(platform(libs.spring.boot.bom))
     api(project(":plugin-api"))
+    implementation(project(":libs:plugin-check"))
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.jackson.kotlin)
     implementation(libs.kotlin.reflect)

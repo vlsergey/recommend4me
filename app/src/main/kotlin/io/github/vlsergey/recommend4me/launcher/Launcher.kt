@@ -4,10 +4,15 @@ package io.github.vlsergey.recommend4me.launcher
 
 import io.github.vlsergey.recommend4me.Application
 import io.github.vlsergey.recommend4me.backup.StartupBackup
+import io.github.vlsergey.recommend4me.linkage.PluginValidation
+import io.github.vlsergey.recommend4me.matrix.CardHealth
+import io.github.vlsergey.recommend4me.optim.Lbfgs
+import io.github.vlsergey.recommend4me.source.Source
 import java.io.File
 import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Duration
 import kotlin.io.path.extension
 import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
@@ -47,7 +52,16 @@ fun main(args: Array<String>) {
     }
 
     val parent = Thread.currentThread().contextClassLoader
-    val loader = URLClassLoader("plugins", pluginJars().map { it.toUri().toURL() }.toTypedArray(), parent)
+    val jars = pluginJars()
+    val loader = URLClassLoader("plugins", jars.map { it.toUri().toURL() }.toTypedArray(), parent)
+    val api =
+        listOf(Source::class.java, CardHealth::class.java, Lbfgs::class.java).map {
+            Path.of(it.protectionDomain.codeSource.location.toURI())
+        }
+    val started = System.nanoTime()
+    val checked = PluginValidation.check(Path.of(dataDir), api, jars, loader)
+    val elapsed = Duration.ofNanos(System.nanoTime() - started)
+    log.info("Plugin compatibility: {} JARs checked in {} ms", checked, elapsed.toMillis())
     Thread.currentThread().contextClassLoader = loader
     SpringApplication(Application::class.java)
         .apply {

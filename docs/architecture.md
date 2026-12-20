@@ -13,6 +13,7 @@ neural encoder, every way of turning vectors into scores and the search are plug
 | `libs/matrix` | Off-heap float arrays, OpenBLAS products, the Vector API loops. Used by the core and by scorers. |
 | `libs/optim` | L-BFGS in ask/tell form, shared by the scorers. |
 | `libs/onnx` | ONNX Runtime sessions on the CPU or CUDA, shared by the encoder plugins. |
+| `libs/plugin-check` | Binary compatibility checks for the installed plugins at startup. |
 | `app` | The application: storage, background work, training, the HTTP API, the web interface, the plugin loader. |
 | `frontend` | The web interface (React), built into the application's static resources. |
 | `plugins/encoder-bge-m3` | Text encoder: bge-m3, the one used when its files are there; with the file of its ColBERT head, the vector of every piece of the windows of a text asked for too (`BgeM3Pieces`, docs/search.md), made when asked and kept nowhere. |
@@ -52,6 +53,22 @@ starts Spring with it. A plugin is a Spring auto-configuration
 implement the interfaces of `plugin-api`, and the application finds them by type.
 
 Plugin folders: `<install>/plugins`, plus any listed in `recommend4me.plugin-dirs`.
+
+Plugins implement extension points such as `Source`, `Scorer`, `FacetSuggester`, `SearchProvider` and
+`PluginFeature`. They call the services the application supplies, including `SourceContext`, `ItemStore`,
+`SearchContext`, `PluginWorks`, `PluginTags` and `PluginUniverses`. The application owns those implementations.
+
+Before Spring opens the databases, the launcher checks the selected plugin JARs against the installed
+API. It uses one worker per processor available to the JVM. It checks references to project classes,
+fields and methods in the bytecode and looks for missing implementations of required public methods.
+It does this without initializing the plugin classes. A failure names the JAR and the symbol to fix.
+Rebuild that plugin against the installed API before starting again. Reflected calls, native code and
+changes in behaviour still need integration tests.
+
+The launcher records successful SHA-256 pairs in `data/plugin-checks.sha256`. Each pair identifies
+the runtime contract (API, shared project libraries, checker and Java feature version) and one plugin
+JAR. At startup the launcher hashes the files and checks only unseen pairs, even if a file was replaced
+under its old name. A missing history causes a full check. A failed check leaves the history untouched.
 
 Each encoder supplies the expected file size of its ONNX graph, including external weights.
 `recommend4me.onnx.unlocked-model-size` defaults to `16MB` (16 MiB). Only larger graphs take the shared

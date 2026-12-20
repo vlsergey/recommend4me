@@ -19,6 +19,7 @@ include(
     "libs:matrix",
     "libs:optim",
     "libs:onnx",
+    "libs:plugin-check",
     "app",
     "plugins:ai-notes",
     "plugins:cast-reading",
