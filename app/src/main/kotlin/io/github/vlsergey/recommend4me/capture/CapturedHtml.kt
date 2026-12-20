@@ -9,8 +9,8 @@ import org.rocksdb.WriteOptions
  * THE HTML OF THE PAGES A SOURCE KEEPS, OUTSIDE ITS DATABASE (owner, 2026-12-05: "and the HTML pages there too"): a
  * family of the store of the texts of its parts ([io.github.vlsergey.recommend4me.part.PartStore]), a page by its
  * address, as it came — compressed by the store with a dictionary of the pages themselves, the same markup of every
- * page of a site compressed once. What a page is — the work it is of, when it came, the version of the reading it was
- * read by — is the database's ([CapturedPageRepository]): what the pages are chosen by.
+ * page of a site compressed once. [CapturedPageRepository] keeps the work, the date of capture and the date of
+ * successful parsing. A missing parse date marks the page for another attempt.
  */
 class CapturedHtml internal constructor(private val db: RocksDB, private val family: ColumnFamilyHandle) :
     AutoCloseable {

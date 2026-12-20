@@ -40,8 +40,8 @@ class TwoSitesPlugins {
      * A site read in the browser: pages of a work ([SitePage]) of its title, tags — "<key>=<name>", "<key>=" of one it
      * names none, "<key>" of one named as its key —, annotation, pictures — the cover and the screenshots after it, by
      * commas —, a review, its authors and its betas "<key>:<name>,…"; an author's page of the places on the web it
-     * lists as theirs, "places: <address>,…". Its parser's version can be raised: from version 2 it reads the title in
-     * capitals.
+     * lists as theirs, "places: <address>,…". The test can set [Alpha.capitalsFrom] to read titles in capitals for
+     * pages captured on or after that date.
      */
     class Alpha : Source {
         override val id = "alpha"

@@ -961,9 +961,19 @@ through the same calls as the application's own interface.
 
 ## Browser tracking
 
-The extension asks the application which addresses it wants (`GET /api/capture/patterns`) and
-sends every such page the user opens — its rendered DOM, without what the extension itself put
-into it — to `POST /api/capture`. The application
-keeps the page — what it is in `captured_page`, its HTML in the store of the source's parts
-(`CapturedHtml`) — hands it to the source whose patterns match, and re-parses kept pages when a
-parser's version grows.
+The extension gets the URL patterns from `GET /api/capture/patterns`. For each matching page the user
+opens, it sends the rendered DOM without its own additions to `POST /api/capture`. The application
+passes the page to the matching source and keeps the HTML in the source's part store (`CapturedHtml`).
+
+The two dates in `captured_page` serve different purposes.
+
+- `captured_at` records when the page was captured. The plugin receives this original date on every
+  parse and can use it to select the rules for the site's layout at the time.
+- `read_at` records the last successful parse of the stored page. A failed parse leaves it null.
+  When the source store opens, the application retries pages with a null `read_at` in the background,
+  oldest first.
+
+Changing a parser or a shared helper such as `PageText` does not trigger a reparse. To apply a fix
+to saved HTML, clear `read_at` for the affected pages. The next store opening will pick them up.
+See [migration V67](../app/src/main/resources/db/source/V67__captured_pages_dated.sql) and the
+[reparse scenarios](../app/src/test/resources/features/site-pages.feature).
