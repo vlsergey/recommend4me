@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { label, sourceTitle } from "@/i18n/label";
+import { PluginDecisions } from "./PluginDecisions";
 
 export function useSettings() {
   return useQuery({ queryKey: ["settings"], queryFn: async () => unwrap(await api.GET("/api/settings")) });
@@ -29,6 +30,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
         </DialogHeader>
         {settings.isError && <div className="text-sm text-destructive">{t("SettingsDialog.loadFailed")}</div>}
         {settings.data && sources.length === 0 && <div className="text-sm text-muted-foreground">{t("SettingsDialog.nothing")}</div>}
+        {open && <PluginDecisions />}
         {open && sources.map((s) => <SourceForm key={s.source} settings={s} />)}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

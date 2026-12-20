@@ -11,6 +11,7 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.jar.JarFile
+import java.util.zip.ZipException
 import kotlin.io.path.name
 
 /** Check the launcher-selected plugin files before any plugin configuration or database is opened. */
@@ -18,8 +19,7 @@ object PluginValidation {
     private const val IMPORTS = "META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
     private val log = System.getLogger(PluginValidation::class.java.name)
 
-    /** Returns the number of JARs actually checked. The loader has the same class path as the coming Spring context. */
-    fun check(data: Path, api: List<Path>, jars: List<Path>, loader: ClassLoader): Int {
+    internal fun scan(data: Path, api: List<Path>, jars: List<Path>, loader: ClassLoader): List<InspectedJar> {
         val workers = Runtime.getRuntime().availableProcessors()
         return Executors.newFixedThreadPool(workers).use { pool ->
             val plugins =
@@ -35,17 +35,36 @@ object PluginValidation {
             // selected by the launcher is on the class path. A change of it invalidates its consumers too.
             val shared = plugins.filterKeys { !it.name.startsWith("recommend4me-${it.parent.name}-") }
             val history = CheckedPlugins(data.resolve("plugin-checks.sha256"), inputs + shared.values)
-            val pending = plugins.filterValues { !history.contains(it) }
-            if (pending.isNotEmpty()) {
-                pool.each(pending.keys) { jar -> PluginLinkage(loader).check(jar) }
-                history.remember(pending.values)
-            }
-            pending.size
+            val results =
+                pool.each(plugins.entries) { (jar, hash) ->
+                    val check = !history.contains(hash)
+                    val error = if (check) inspect(jar, loader) else null
+                    InspectedJar(jar, hash, check, error)
+                }
+            val passed = results.filter { it.checked && it.error == null }.map { it.hash }
+            if (passed.isNotEmpty()) history.remember(passed)
+            results
         }
     }
 
+    private fun inspect(jar: Path, loader: ClassLoader): IllegalStateException? =
+        try {
+            PluginLinkage(loader).check(jar)
+            null
+        } catch (e: IllegalStateException) {
+            e
+        } catch (e: IOException) {
+            IllegalStateException("Cannot read $jar. ${e.message}", e)
+        }
+
     private fun isPlugin(path: Path): Boolean =
-        path.name.startsWith("recommend4me-") || JarFile(path.toFile(), false).use { it.getEntry(IMPORTS) != null }
+        try {
+            path.name.startsWith("recommend4me-") || JarFile(path.toFile(), false).use { it.getEntry(IMPORTS) != null }
+        } catch (e: ZipException) {
+            // Let the inspection of the folder report a damaged JAR to the user.
+            log.log(System.Logger.Level.WARNING, "Invalid plugin archive $path", e)
+            true
+        }
 
     private fun <A, B> ExecutorService.each(items: Collection<A>, action: (A) -> B): List<B> =
         invokeAll(items.map { item -> Callable { action(item) } }).map {
@@ -124,3 +143,10 @@ object PluginValidation {
         }
     }
 }
+
+internal class InspectedJar(
+    val path: Path,
+    val hash: String,
+    val checked: Boolean,
+    val error: IllegalStateException?,
+)

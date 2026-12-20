@@ -2,6 +2,8 @@ package io.github.vlsergey.recommend4me.launcher
 
 import io.github.vlsergey.recommend4me.api.LauncherApi
 import io.github.vlsergey.recommend4me.background.Background
+import io.github.vlsergey.recommend4me.folder.DataFolder
+import io.github.vlsergey.recommend4me.linkage.PluginDecisions
 import java.time.Duration
 import kotlin.system.exitProcess
 import org.slf4j.LoggerFactory
@@ -20,8 +22,20 @@ private val log = LoggerFactory.getLogger(StopController::class.java)
  */
 @RestController
 @NotForTests
-class StopController(private val context: ConfigurableApplicationContext, private val background: Background) :
-    LauncherApi {
+class StopController(
+    private val context: ConfigurableApplicationContext,
+    private val background: Background,
+    folder: DataFolder,
+) : LauncherApi {
+
+    private val decisions = PluginDecisions(folder.root)
+
+    override fun pluginDecisions(): ResponseEntity<Map<String, String>> = ResponseEntity.ok(decisions.saved())
+
+    override fun forgetPluginDecision(plugin: String): ResponseEntity<Unit> {
+        decisions.forget(plugin)
+        return ResponseEntity.noContent().build()
+    }
 
     override fun stopApplication(): ResponseEntity<Unit> {
         log.info("Stopping, as asked")

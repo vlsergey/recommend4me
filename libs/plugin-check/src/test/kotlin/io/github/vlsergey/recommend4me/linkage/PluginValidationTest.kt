@@ -89,7 +89,112 @@ class PluginValidationTest {
     private fun check(api: Path, vararg plugins: Path): Int {
         val urls = (listOf(api) + plugins).map { it.toUri().toURL() }.toTypedArray()
         return URLClassLoader(urls, ClassLoader.getPlatformClassLoader()).use {
-            PluginValidation.check(data, listOf(api), plugins.toList(), it)
+            val results = PluginValidation.scan(data, listOf(api), plugins.toList(), it)
+            results.firstNotNullOfOrNull { jar -> jar.error }?.let { failure -> throw failure }
+            results.count { jar -> jar.checked }
+        }
+    }
+
+    @Test
+    fun damagedArchiveOffersAChoiceBeforeLoading() {
+        val api = contract()
+        val bad = Files.writeString(Files.createDirectory(dir.resolve("Damaged")).resolve("unknown.jar"), "broken")
+        val picked =
+            select(api, bad) {
+                assertEquals("Damaged", it.plugin)
+                assertContains(it.details, "unknown.jar")
+                PluginDecision.SKIP_VERSION
+            }
+        assertEquals(emptyList(), picked)
+    }
+
+    @Test
+    fun acceptingAFailureOnlyRecordsTheOtherJarsThatPassed() {
+        val api = contract()
+        val stale = plugin("Stale", api)
+        val valid = compile("Valid", "public class Valid {}")
+        contract("int extra();")
+        assertEquals(listOf(stale, valid), select(api, stale, valid) { PluginDecision.ONCE })
+        assertEquals(1, Files.readAllLines(history).size)
+        assertEquals(0, check(api, valid))
+        assertEquals(null, select(api, stale, valid) { PluginDecision.EXIT })
+    }
+
+    @Test
+    fun exitStopsTheLaunchAndContinuingOnceDoesNotSilenceTheNextWarning() {
+        val api = contract()
+        val first = plugin("First", api)
+        contract("int extra();")
+        assertEquals(null, select(api, first) { PluginDecision.EXIT })
+        assertEquals(listOf(first), select(api, first) { PluginDecision.ONCE })
+        assertEquals(false, Files.exists(history))
+        val calls = mutableListOf<String>()
+        assertEquals(
+            listOf(first),
+            select(api, first) {
+                calls.add(it.plugin)
+                PluginDecision.ALWAYS
+            },
+        )
+        assertEquals(listOf("First"), calls)
+        contract()
+        plugin("First", api, "return 8;")
+        contract("int extra();")
+        assertEquals(listOf(first), select(api, first) { error("An accepted plugin was offered again") })
+        val rules = PluginDecisions(data)
+        assertEquals(mapOf("First" to "ALWAYS"), rules.saved())
+        rules.forget("First")
+        assertEquals(null, select(api, first) { PluginDecision.EXIT })
+    }
+
+    @Test
+    fun allowAllSurvivesRestartsAndRespectsExplicitExclusions() {
+        val api = contract()
+        val first = plugin("First", api)
+        val second = plugin("Second", api)
+        val third = plugin("Third", api)
+        contract("int extra();")
+        val calls = mutableListOf<String>()
+        val selected =
+            select(api, first, second, third) {
+                calls.add(it.plugin)
+                if (it.plugin == "First") PluginDecision.SKIP_VERSION else PluginDecision.ALL
+            }
+        assertEquals(listOf(second, third), selected)
+        assertEquals(listOf("First", "Second"), calls)
+        assertEquals(selected, select(api, first, second, third) { error("Unexpected question") })
+        PluginDecisions(data).forget("*")
+        assertEquals(null, select(api, first, second, third) { PluginDecision.EXIT })
+        contract()
+        assertEquals(emptyList(), select(api, first) { error("Same version must stay disabled") })
+        plugin("First", api, "return 8;")
+        assertEquals(listOf(first), select(api, first) { error("Updated version is compatible") })
+    }
+
+    @Test
+    fun excludedFolderLosesItsLibrariesAndReturnsWhenFixed() {
+        val api = contract()
+        val first = plugin("First", api)
+        contract("int extra();")
+        val second = compile("Second", "public class Second {}")
+        val a = Files.copy(first, first.parent.resolve("library.jar"))
+        val b = Files.copy(second, second.parent.resolve("library.jar"))
+        val jars = arrayOf(first, a, second, b)
+        assertEquals(listOf(second, b), select(api, *jars) { PluginDecision.UNTIL_FIXED })
+        contract()
+        plugin("First", api, "return 7;")
+        contract("int extra();")
+        assertEquals(listOf(second, b), select(api, *jars) { error("Still incompatible") })
+        contract()
+        assertEquals(listOf(first, a, second), select(api, *jars) { error("Already fixed") })
+        assertEquals(emptyMap(), PluginDecisions(data).saved())
+    }
+
+    private fun select(api: Path, vararg plugins: Path, action: (Incompatibility) -> PluginDecision): List<Path>? {
+        return URLClassLoader(arrayOf(api.toUri().toURL()), ClassLoader.getPlatformClassLoader()).use { parent ->
+            PluginSelection(data, listOf(api), parent, emptySet()).select(plugins.toList(), action)?.use { loader ->
+                loader.getURLs().map { Path.of(it.toURI()) }
+            }
         }
     }
 

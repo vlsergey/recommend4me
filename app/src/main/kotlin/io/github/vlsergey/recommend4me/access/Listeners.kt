@@ -1,6 +1,8 @@
 package io.github.vlsergey.recommend4me.access
 
+import io.github.vlsergey.recommend4me.launcher.handOverPort
 import java.net.InetAddress
+import org.apache.catalina.Lifecycle
 import org.apache.catalina.connector.Connector
 import org.apache.tomcat.util.threads.VirtualThreadExecutor
 import org.slf4j.LoggerFactory
@@ -33,10 +35,18 @@ class Listeners(
             log.warn("this machine has no address in the networks it is opened to: it is open to itself only")
         val all = listOf(InetAddress.getByName("127.0.0.1"), InetAddress.getByName("::1")) + own
         factory.setAddress(all.first())
+        // Keep the launcher's page available while Spring creates the beans and opens the databases.
+        factory.addConnectorCustomizers({ connector ->
+            connector.setProperty("bindOnInit", "false")
+            connector.addLifecycleListener { event ->
+                if (event.type == Lifecycle.BEFORE_START_EVENT) handOverPort()
+            }
+        })
         all.drop(1).forEach { address ->
             factory.addAdditionalConnectors(
                 Connector("HTTP/1.1").apply {
                     port = factory.port
+                    setProperty("bindOnInit", "false")
                     setProperty("address", address.hostAddress.substringBefore('%'))
                     if (virtualThreads) protocolHandler.executor = VirtualThreadExecutor("tomcat-handler-")
                 }

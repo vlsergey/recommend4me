@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.database
 
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
+import io.github.vlsergey.recommend4me.launcher.openingDatabase
 import io.github.vlsergey.recommend4me.progress.LoggedProgress
 import java.nio.file.Files
 import java.nio.file.Path
@@ -100,6 +101,7 @@ class Database(
     private fun newPool() =
         HikariDataSource(
             HikariConfig().apply {
+                openingDatabase(name)
                 // A writer waits for a row another transaction holds up to 10 s (2 s by default). The file
                 // is compressed: the texts of chapters, the pages kept, the reviews take a fraction of the
                 // space. Closed, it is compacted for up to [CLOSE_COMPACT_MS]: what a long run of writes left

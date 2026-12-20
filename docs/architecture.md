@@ -62,13 +62,29 @@ Before Spring opens the databases, the launcher checks the selected plugin JARs 
 API. It uses one worker per processor available to the JVM. It checks references to project classes,
 fields and methods in the bytecode and looks for missing implementations of required public methods.
 It does this without initializing the plugin classes. A failure names the JAR and the symbol to fix.
-Rebuild that plugin against the installed API before starting again. Reflected calls, native code and
-changes in behaviour still need integration tests.
+The user decides whether to proceed. Reflected calls, native code and changes in behaviour still need
+integration tests.
 
 The launcher records successful SHA-256 pairs in `data/plugin-checks.sha256`. Each pair identifies
 the runtime contract (API, shared project libraries, checker and Java feature version) and one plugin
 JAR. At startup the launcher hashes the files and checks only unseen pairs, even if a file was replaced
-under its old name. A missing history causes a full check. A failed check leaves the history untouched.
+under its old name. A missing history causes a full check. Only JARs that passed are recorded, even
+when the user allows a plugin to run despite an incompatibility.
+
+The launcher serves a temporary page on the usual HTTP port before checking plugins. It uses the
+loopback addresses and the networks and host names allowed in the personal configuration. The main
+thread waits for an explicit decision on each unresolved incompatibility before opening Spring or any
+database. The page accepts a same-origin POST with the current question's single-use token. During
+startup the ordinary API returns 503. Tomcat takes over the port as its connectors start, after the
+databases have opened. The browser then reloads its original address.
+
+`data/plugin-decisions.properties` keeps the user's rules by plugin folder name. Permission to load
+once lasts for this run only. Permission to load a plugin or all plugins persists until revoked in
+Settings. Explicit exclusions take precedence. A version exclusion applies to the current JAR hash,
+and exclusion until compatible clears on a successful check. Excluding a plugin removes its entire
+folder and rebuilds the loader so a library supplied by another plugin can take its place. If a
+permission prevents startup, rename the decisions file while the application is stopped to reset
+the choices. The successful checks need no changes.
 
 Each encoder supplies the expected file size of its ONNX graph, including external weights.
 `recommend4me.onnx.unlocked-model-size` defaults to `16MB` (16 MiB). Only larger graphs take the shared

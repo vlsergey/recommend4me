@@ -3,23 +3,33 @@
 package io.github.vlsergey.recommend4me.launcher
 
 import io.github.vlsergey.recommend4me.Application
+import io.github.vlsergey.recommend4me.access.AccessSettings
+import io.github.vlsergey.recommend4me.access.Addresses
+import io.github.vlsergey.recommend4me.access.Guard
+import io.github.vlsergey.recommend4me.access.Network
 import io.github.vlsergey.recommend4me.backup.StartupBackup
-import io.github.vlsergey.recommend4me.linkage.PluginValidation
+import io.github.vlsergey.recommend4me.linkage.PluginSelection
+import io.github.vlsergey.recommend4me.linkage.StartupWeb
 import io.github.vlsergey.recommend4me.matrix.CardHealth
 import io.github.vlsergey.recommend4me.optim.Lbfgs
 import io.github.vlsergey.recommend4me.source.Source
 import java.io.File
-import java.net.URLClassLoader
+import java.net.InetAddress
 import java.nio.file.Files
 import java.nio.file.Path
-import java.time.Duration
 import kotlin.io.path.extension
 import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import org.slf4j.LoggerFactory
 import org.springframework.boot.SpringApplication
+import org.springframework.boot.context.event.ApplicationEnvironmentPreparedEvent
+import org.springframework.boot.env.YamlPropertySourceLoader
+import org.springframework.context.ApplicationListener
+import org.springframework.core.env.SimpleCommandLinePropertySource
+import org.springframework.core.env.StandardEnvironment
 import org.springframework.core.io.DefaultResourceLoader
+import org.springframework.core.io.FileSystemResource
 
 private val log = LoggerFactory.getLogger("io.github.vlsergey.recommend4me.launcher.Launcher")
 
@@ -51,23 +61,65 @@ fun main(args: Array<String>) {
         installed("extension")?.let { System.setProperty("recommend4me.extension-dir", it.toString()) }
     }
 
+    val data = Path.of(dataDir)
+    val env = StandardEnvironment()
+    env.propertySources.addFirst(SimpleCommandLinePropertySource(*args))
+    val config = FileSystemResource(data.resolve("application.yaml"))
+    if (config.exists()) YamlPropertySourceLoader().load("personal", config).forEach(env.propertySources::addLast)
+    val settings = AccessSettings(env)
+    val addresses = Addresses(settings.networks.map(::Network))
+    val port = env.getProperty("server.port", "8095").toInt()
+    StartupWeb(addresses::allowed, Guard(settings)::ours).use { web ->
+        val listeners = listOf(InetAddress.getByName("127.0.0.1"), InetAddress.getByName("::1")) + addresses.own()
+        listeners.distinct().forEach { web.listen(it, port) }
+        log.info("Startup status on http://localhost:{}/", port)
+        startup = web
+        try {
+            launch(args, data, web)
+        } finally {
+            startup = null
+        }
+    }
+}
+
+@Volatile private var startup: StartupWeb? = null
+
+internal fun openingDatabase(name: String) {
+    startup?.stage("database", name)
+}
+
+internal fun handOverPort() {
+    startup?.close()
+    startup = null
+}
+
+private fun launch(args: Array<String>, data: Path, web: StartupWeb) {
     val parent = Thread.currentThread().contextClassLoader
-    val jars = pluginJars()
-    val loader = URLClassLoader("plugins", jars.map { it.toUri().toURL() }.toTypedArray(), parent)
     val api =
         listOf(Source::class.java, CardHealth::class.java, Lbfgs::class.java).map {
             Path.of(it.protectionDomain.codeSource.location.toURI())
         }
-    val started = System.nanoTime()
-    val checked = PluginValidation.check(Path.of(dataDir), api, jars, loader)
-    val elapsed = Duration.ofNanos(System.nanoTime() - started)
-    log.info("Plugin compatibility: {} JARs checked in {} ms", checked, elapsed.toMillis())
+    val provided = System.getProperty("java.class.path").split(File.pathSeparator).map { Path.of(it).name }.toSet()
+    val loader =
+        PluginSelection(data, api, parent, provided).select(pluginJars()) {
+            log.warn("Waiting for a decision on {} at the startup page. {}", it.plugin, it.details)
+            web.ask(it).join()
+        } ?: return
+    web.stage("context")
     Thread.currentThread().contextClassLoader = loader
     SpringApplication(Application::class.java)
         .apply {
             setResourceLoader(DefaultResourceLoader(loader))
             // Before the databases are opened
-            addListeners(StartupBackup())
+            addListeners(
+                object : ApplicationListener<ApplicationEnvironmentPreparedEvent> {
+                    override fun onApplicationEvent(event: ApplicationEnvironmentPreparedEvent) {
+                        web.stage("backup")
+                        StartupBackup().onApplicationEvent(event)
+                        web.stage("context")
+                    }
+                }
+            )
         }
         .run(*args)
 }
@@ -82,8 +134,6 @@ private fun pluginJars(): List<Path> {
             ?.split(File.pathSeparator)
             ?.filter { it.isNotBlank() }
             ?.map { Path.of(it) } ?: listOfNotNull(installedPlugins())
-    // The jars the application has already, by name
-    val taken = System.getProperty("java.class.path").split(File.pathSeparator).map { Path.of(it).name }.toMutableSet()
     val jars = ArrayList<Path>()
     dirs
         .filter { it.isDirectory() }
@@ -94,7 +144,7 @@ private fun pluginJars(): List<Path> {
                 .forEach { plugin ->
                     val own = plugin.listDirectoryEntries().filter { it.extension == "jar" }.sortedBy { it.name }
                     log.info("plugin {} from {}: {} jars", plugin.name, dir, own.size)
-                    own.forEach { if (taken.add(it.name)) jars.add(it) }
+                    jars.addAll(own)
                 }
         }
     return jars

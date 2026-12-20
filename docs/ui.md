@@ -5,6 +5,19 @@ How every screen of the web interface (`frontend/src`) and every view of the ext
 screen, list or button follows them, and a change of an old one brings it to them. How a form of
 marking is laid out is in `work-screen.md`; this file is about behaviour.
 
+## Startup before the application is ready
+
+A browser opening a screen during startup sees the launcher's page at that same address. It shows
+elapsed time and the current step, including the name of the database being opened. It keeps the
+original path, query and fragment when the application takes over. The page is independent of the
+web interface's build and uses its language preference. While startup is pending it checks once a second.
+
+A warning names the plugin and the SHA-256 prefix of its version. Details show the failed reference.
+No decision is selected in advance. The user can exit, load once, allow that plugin or all plugins until
+revoked, skip this version or skip the plugin until a check passes. Each answer applies only to the
+warning on screen. The next warning starts with no choice selected. Settings lists the saved decisions
+under Plugin startup. Revoking one takes effect on the next launch.
+
 ## 1. A list read again is shown calmly
 
 A list whose rows have buttons is never redrawn under the user's finger. It is shown through

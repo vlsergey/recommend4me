@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>recommend4me</title>
+<style>
+  :root { --bg:#f6f6f5; --card:#fff; --text:#202021; --muted:#686864; --line:#dededb; --accent:#985400; --tint:#fff6e6; }
+  @media(prefers-color-scheme:dark) {
+    :root { --bg:#131313; --card:#1d1d1d; --text:#f3f3f3; --muted:#b0afac; --line:#383838; --accent:#ffb33d; --tint:#342918; }
+  }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,sans-serif; min-height:100svh; display:grid; place-items:center }
+  main { margin:24px auto; width:min(640px,94vw); background:var(--card); padding:clamp(18px,4vw,36px); border:1px solid var(--line); border-radius:18px }
+  header { display:flex; gap:10px; align-items:center; font-size:19px; font-weight:650; letter-spacing:-.5px }
+  svg { color:var(--accent) }
+  time { margin-left:auto; font:14px ui-monospace,monospace; color:var(--muted) }
+  h1 { font-size:clamp(21px,4vw,26px); line-height:1.25; margin:26px 0 8px; overflow-wrap:anywhere }
+  p { margin:8px 0; color:var(--muted); overflow-wrap:anywhere }
+  progress { width:100%; accent-color:var(--accent); height:7px; margin:12px 0 }
+  #identity { color:var(--accent); font-size:17px; font-weight:600 }
+  details { margin:16px 0; font-size:14px }
+  summary { cursor:pointer; color:var(--muted) }
+  pre { white-space:pre-wrap; overflow-wrap:anywhere; font:13px/1.5 ui-monospace,monospace }
+  fieldset { margin:0; border:0; padding:0; min-width:0 }
+  label { display:flex; gap:10px; cursor:pointer; padding:10px 9px; border-top:1px solid var(--line); align-items:baseline }
+  label:has(:checked),label:hover { background:var(--tint) }
+  input { flex:none; accent-color:var(--accent); margin:0 }
+  button { border:0; border-radius:9px; padding:12px 22px; color:#231704; background:#ffb33d; font:inherit; font-weight:600; cursor:pointer; margin-top:14px }
+  button:disabled { cursor:default; opacity:.45 }
+  #notice { color:var(--accent); font-size:14px }
+  [hidden] { display:none }
+</style>
+<main>
+  <header>
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/>
+    </svg>
+    recommend4me <time id="time"></time>
+  </header>
+  <h1 id="title" aria-live="polite"></h1>
+  <p id="identity"></p>
+  <progress id="busy" aria-labelledby="title"></progress>
+  <p id="hint"></p>
+  <section id="warning" hidden>
+    <details id="diagnostic"><summary id="summary"></summary><pre id="reason"></pre></details>
+    <form id="form">
+      <fieldset id="options" aria-labelledby="title"></fieldset>
+      <button id="submit" disabled></button>
+    </form>
+  </section>
+  <p id="notice" role="status"></p>
+</main>
+<script>
+const words = {
+  ru: {
+    plugins:'Проверяем плагины', context:'Запускаем приложение', backup:'Создаём резервную копию',
+    database:'Открываем базы данных', warning:'Плагин несовместим', exit:'Запуск отменён',
+    auto:'Когда приложение будет готово, эта страница откроется автоматически.',
+    risk:'Если загрузить плагин, запуск приложения или отдельные операции могут завершиться ошибкой.',
+    details:'Что не совпало', apply:'Применить', wait:'Ожидаем ответа сервера…',
+    offline:'Сервер не отвечает. Проверьте журнал запуска. Если загрузку блокирует сохранённое решение, переименуйте data/plugin-decisions.properties при остановленном приложении и запустите его снова.',
+    retry:'Ответ не принят. Проверяем текущее состояние…', end:'Эту вкладку можно закрыть.',
+    ONCE:'Загрузить эту версию один раз', ALWAYS:'Загружать этот плагин при несовместимости до отмены',
+    ALL:'Разрешить загрузку всех несовместимых плагинов до отмены',
+    SKIP_VERSION:'Не загружать эту версию плагина', UNTIL_FIXED:'Не загружать плагин до исправления несовместимости',
+    EXIT:'Выйти из приложения', rules:'Сохранённые решения можно отменить в настройках приложения.'
+  },
+  en: {
+    plugins:'Checking plugins', context:'Starting the application', backup:'Backing up your data',
+    database:'Opening databases', warning:'Incompatible plugin', exit:'Startup cancelled',
+    auto:'This page will open automatically when the application is ready.',
+    risk:'Loading this plugin may prevent startup or cause errors during use.',
+    details:'Compatibility details', apply:'Apply', wait:'Waiting for the server…',
+    offline:'No response. Check the startup log. If a saved decision prevents startup, rename data/plugin-decisions.properties while the application is stopped and start it again.',
+    retry:'Decision not accepted. Checking the current status…', end:'You can close this tab.',
+    ONCE:'Load this version once', ALWAYS:'Allow this plugin despite incompatibilities until revoked',
+    ALL:'Allow all incompatible plugins until revoked', SKIP_VERSION:'Skip this version of the plugin',
+    UNTIL_FIXED:'Skip this plugin until compatible', EXIT:'Exit the application',
+    rules:'You can revoke saved decisions in application settings.'
+  },
+  sr: {
+    plugins:'Provera dodataka', context:'Pokretanje aplikacije', backup:'Pravljenje rezervne kopije',
+    database:'Otvaranje baza podataka', warning:'Dodatak nije kompatibilan', exit:'Pokretanje je otkazano',
+    auto:'Stranica će se automatski otvoriti kada aplikacija bude spremna.',
+    risk:'Učitavanje ovog dodatka može sprečiti pokretanje ili izazvati greške tokom rada.',
+    details:'Detalji o kompatibilnosti', apply:'Primeni', wait:'Čeka se odgovor servera…',
+    offline:'Server ne odgovara. Proverite dnevnik pokretanja. Ako sačuvana odluka sprečava pokretanje, preimenujte data/plugin-decisions.properties dok je aplikacija zaustavljena i ponovo je pokrenite.',
+    retry:'Odluka nije prihvaćena. Proveravamo trenutno stanje…', end:'Možete zatvoriti ovu karticu.',
+    ONCE:'Učitaj ovu verziju samo jednom', ALWAYS:'Dozvoli ovaj dodatak i kada nije kompatibilan, do opoziva',
+    ALL:'Dozvoli sve nekompatibilne dodatke do opoziva', SKIP_VERSION:'Preskoči ovu verziju dodatka',
+    UNTIL_FIXED:'Preskoči dodatak dok ne bude kompatibilan', EXIT:'Izađi iz aplikacije',
+    rules:'Sačuvane odluke možete opozvati u podešavanjima aplikacije.'
+  }
+};
+let preferred;
+try { preferred = localStorage.getItem('language'); } catch {}
+const lang = [preferred, ...navigator.languages].map(v => v?.split('-')[0]).find(v => Object.hasOwn(words, v)) || 'en';
+document.documentElement.lang = lang;
+const w = words[lang];
+const el = id => document.getElementById(id);
+const put = (id,value) => { if (el(id).textContent !== value) el(id).textContent = value; };
+const options = el('options');
+for (const key of ['ONCE','ALWAYS','ALL','SKIP_VERSION','UNTIL_FIXED','EXIT']) {
+  const label = document.createElement('label');
+  const input = document.createElement('input');
+  Object.assign(input, { type:'radio', name:'decision', value:key, required:true });
+  label.append(input, document.createTextNode(w[key]));
+  options.append(label);
+}
+const rule = document.createElement('p');
+rule.textContent = w.rules;
+options.after(rule);
+put('summary',w.details);
+put('submit',w.apply);
+let token, sending = false, done = false, revision = 0, missed = 0;
+function render(s) {
+  put('title',w[s.stage]);
+  put('identity',s.plugin ? s.plugin + ' · ' + s.version.slice(0,12) : (s.detail || ''));
+  put('time',Math.floor(s.elapsed/60) + '∶' + String(s.elapsed%60).padStart(2,'0'));
+  const warning = s.stage === 'warning';
+  done = s.stage === 'exit';
+  el('warning').hidden = !warning;
+  el('busy').hidden = warning || done;
+  put('hint',warning ? w.risk : done ? w.end : w.auto);
+  if (s.token !== token) {
+    token = s.token;
+    el('form').reset();
+    el('diagnostic').open = false;
+    el('submit').disabled = true;
+    put('reason',s.reason || '');
+  }
+}
+async function read() {
+  if (done || sending) return;
+  const current = revision;
+  try {
+    const response = await fetch('/_startup/status',{cache:'no-store',signal:AbortSignal.timeout(4500)});
+    if (current !== revision) return;
+    if (!response.headers.has('X-Recommend4me-Startup')) {
+      const ready = await fetch('/index.html',{cache:'no-store'});
+      if (ready.ok && !ready.headers.has('X-Recommend4me-Startup')) {
+        done = true;
+        location.reload();
+        return;
+      }
+      throw Error();
+    }
+    const status = await response.json();
+    if (current !== revision) return;
+    missed = 0;
+    put('notice','');
+    render(status);
+  } catch {
+    if (++missed > 2) put('notice',missed >= 10 ? w.offline : w.wait);
+  }
+}
+options.onchange = () => { el('submit').disabled = sending; };
+el('form').onsubmit = async event => {
+  event.preventDefault();
+  const action = new FormData(el('form')).get('decision');
+  if (!token || sending || !action) return;
+  revision++;
+  sending = options.disabled = el('submit').disabled = true;
+  try {
+    const res = await fetch('/_startup/decision?' + action,{
+      method:'POST', headers:{'X-Startup-Token':token},signal:AbortSignal.timeout(8000)
+    });
+    if (!res.ok) throw Error();
+    if (action === 'EXIT') render({stage:'exit',elapsed:0});
+    else { el('warning').hidden = true; put('title',w.plugins); put('hint',w.auto); }
+  } catch {
+    put('notice',w.retry);
+    el('submit').disabled = false;
+  } finally {
+    sending = options.disabled = false;
+    await read();
+  }
+};
+render({stage:'plugins',elapsed:0});
+async function poll() {
+  await read();
+  if (!done) setTimeout(poll,1000);
+}
+poll();
+</script>
+</html>
