@@ -33,7 +33,12 @@ class CardAsideTest {
         var held: GraphRun? = null
         fun run(during: () -> Unit = {}): List<Float> {
             var out = emptyList<Float>()
-            onnx.inBatches(GRAPH, listOf(0), { 1 }, Batching(1, 1, 1, RunMemory(0, 0, 0))) { _, graph ->
+            onnx.inBatches(
+                OnnxModel(GRAPH, Files.size(dir.resolve(GRAPH))),
+                listOf(0),
+                { 1 },
+                Batching(1, 1, 1, RunMemory(0, 0, 0)),
+            ) { _, graph ->
                 during()
                 held = graph
                 out = graph.floats(input(onnx)).single().toList()

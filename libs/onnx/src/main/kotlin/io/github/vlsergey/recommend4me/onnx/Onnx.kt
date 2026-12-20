@@ -51,12 +51,14 @@ class Onnx(
     private val profile: String? = null,
     /** Whether the card is set aside: the process's. */
     private val card: CardHealth = CardHealth.PROCESS,
+    unlockedModelBytes: Long = DEFAULT_UNLOCKED_BYTES,
 ) {
 
     val env: OrtEnvironment = OrtEnvironment.getEnvironment()
     private val made = HashMap<String, Pair<String, (ByteBuffer) -> ByteBuffer>>()
     private val libraries = CudaLibraries(cuda)
     private val sessions = KeptSessions(card, ::opened)
+    private val loads = ModelLoads(unlockedModelBytes)
 
     fun path(name: String): Path = dir.resolve(name)
 
@@ -73,9 +75,9 @@ class Onnx(
     }
 
     /**
-     * THE ROWS OF [order] RUN THROUGH THE GRAPH [name] IN BATCHES ([Batching]) — sorted by length, each of [lengthOf]
-     * pieces —, every batch handed to [run] with the run of the graph it goes through. On the card a batch is made as
-     * large as the memory the card has free as it begins lets ([FreeCardMemory.withRoom]) — a run of another graph, the
+     * THE ROWS OF [order] RUN THROUGH [model] IN BATCHES ([Batching]) — sorted by length, each of [lengthOf] pieces —,
+     * every batch handed to [run] with the run of the graph it goes through. On the card a batch is made as large as
+     * the memory the card has free as it begins lets ([FreeCardMemory.withRoom]) — a run of another graph, the
      * products, another process on the card leave it fewer rows —, and that memory is the runtime's for the run alone,
      * given back to the card as it ends; a row with no room on the card — or of a card lost to the process, a run on it
      * failing so ([io.github.vlsergey.recommend4me.matrix.CardHealth]) — runs on the processor (owner, 2026-11-27:
@@ -84,14 +86,15 @@ class Onnx(
      * the card set aside meanwhile, it is closed once the run ends.
      */
     fun inBatches(
-        name: String,
+        model: OnnxModel,
         order: List<Int>,
         lengthOf: (Int) -> Int,
         batching: Batching,
         threads: Int = 0,
         run: (List<Int>, GraphRun) -> Unit,
     ): Unit =
-        sessions.holding(name, threads) { opened ->
+        sessions.holding(model, threads) { opened ->
+            val name = model.name
             val session = opened.session
             // A session of the card held as the card is set aside runs on it to its end
             val free = if (opened.onCard) Cublas.open(cuda)?.free else null
@@ -121,7 +124,9 @@ class Onnx(
                                 n
                             }
                         } catch (e: NoCardRoom) {
-                            val twin = processor ?: open(name, threads, cuda = false).also { processor = it }
+                            val twin =
+                                processor
+                                    ?: loads.open(model) { open(name, threads, cuda = false) }.also { processor = it }
                             // The card lost is told once, by its health: not again of every batch after it
                             if (e !is CardLost)
                                 log.warn("{}: no room on the card ({}), a batch runs on the processor", name, e.message)
@@ -160,17 +165,20 @@ class Onnx(
      * The session of a graph opened to be kept ([KeptSessions]): on the card when it can be — not while it is set
      * aside. [threads] caps the threads of one run on the CPU (0 — the runtime's default, every core).
      */
-    private fun opened(name: String, threads: Int): KeptSessions.Opened {
-        val card = if (cudaLibraries() != null) openOnGpu(name) else null
-        val session = card ?: open(name, threads, cuda = false)
+    private fun opened(model: OnnxModel, threads: Int): KeptSessions.Opened {
+        val opened =
+            loads.open(model) {
+                val gpuSession = if (cudaLibraries() != null) openOnGpu(model.name) else null
+                KeptSessions.Opened(gpuSession ?: open(model.name, threads, cuda = false), gpuSession != null)
+            }
         log.info(
             "{} is up on {}: inputs {}, outputs {}",
-            name,
-            if (card != null) "CUDA" else "the CPU",
-            session.inputNames,
-            session.outputNames,
+            model.name,
+            if (opened.onCard) "CUDA" else "the CPU",
+            opened.session.inputNames,
+            opened.session.outputNames,
         )
-        return KeptSessions.Opened(session, card != null)
+        return opened
     }
 
     /** A session of the graph [name] — of its file, or of the bytes made of it ([madeOf]) — on the card or not. */

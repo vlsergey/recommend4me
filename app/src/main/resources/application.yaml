@@ -28,6 +28,9 @@ recommend4me:
     # what the benches of a suggester fit again by hand. Empty: none kept
     tasks-folder: ""
   onnx:
+    # Opening a file-backed model up to and including this size skips the shared loading lock.
+    # Count the graph and its external weights together. Already open sessions never take the lock.
+    unlocked-model-size: 16MB
     # The prefix of the files ONNX Runtime writes its profile of every session to, where a graph's time goes. Empty:
     # none written
     profile: ""

@@ -20,6 +20,11 @@ class E5RunMemoryTest {
         )
 
     @Test
+    fun `the size used to serialize model loading matches the files`() {
+        RunMemoryRecord.checkModelBytes(GRAPH, model, E5Encoder.GRAPH)
+    }
+
+    @Test
     fun `the memory told of a run bounds what was measured of this runtime and model`() =
         RunMemoryRecord.checkTold(GRAPH, E5Encoder.BATCHING, shapes, model)
 

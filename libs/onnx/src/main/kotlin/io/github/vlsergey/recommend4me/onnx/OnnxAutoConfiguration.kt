@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean
+import org.springframework.util.unit.DataSize
 
 /**
  * The one ONNX runtime of the process, for every encoder plugin that brings this library: the graphs in
@@ -22,7 +23,15 @@ class OnnxAutoConfiguration {
         @Value("\${recommend4me.gpu:false}") gpu: Boolean,
         @Value("\${recommend4me.cuda-dir:\${recommend4me.data-dir}/cuda}") cudaDir: String,
         @Value("\${recommend4me.onnx.profile:}") profile: String,
-    ): Onnx = Onnx(Path.of(modelsDir), gpu, Path.of(cudaDir), profile.ifBlank { null })
+        @Value("\${recommend4me.onnx.unlocked-model-size:$DEFAULT_UNLOCKED_BYTES}") unlocked: String,
+    ): Onnx =
+        Onnx(
+            Path.of(modelsDir),
+            gpu,
+            Path.of(cudaDir),
+            profile.ifBlank { null },
+            unlockedModelBytes = DataSize.parse(unlocked).toBytes(),
+        )
 
     /** The products' library on the card, of the runtime's own CUDA libraries: none on the CPU. */
     @Bean

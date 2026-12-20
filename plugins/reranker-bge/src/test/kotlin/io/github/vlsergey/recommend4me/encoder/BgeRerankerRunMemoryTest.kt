@@ -19,6 +19,11 @@ class BgeRerankerRunMemoryTest {
         )
 
     @Test
+    fun `the size used to serialize model loading matches the files`() {
+        RunMemoryRecord.checkModelBytes(GRAPH, model, BgeReranker.GRAPH)
+    }
+
+    @Test
     fun `the memory told of a run bounds what was measured of this runtime and model`() =
         RunMemoryRecord.checkTold(GRAPH, BgeReranker.BATCHING, shapes, model)
 

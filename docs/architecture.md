@@ -53,6 +53,12 @@ implement the interfaces of `plugin-api`, and the application finds them by type
 
 Plugin folders: `<install>/plugins`, plus any listed in `recommend4me.plugin-dirs`.
 
+Each encoder supplies the expected file size of its ONNX graph, including external weights.
+`recommend4me.onnx.unlocked-model-size` defaults to `16MB` (16 MiB). Only larger graphs take the shared
+lock while opening a session, including a temporary CPU session. A request for an open session can run
+while another graph loads. Concurrent requests for the same graph share its first load regardless of size.
+The plugins' tests compare sizes with local model files when available and recorded sizes on CI.
+
 ## Content types and sources
 
 A source belongs to a content type (`games`, `books`). Works of one type are graded on one scale

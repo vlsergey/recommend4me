@@ -4,6 +4,7 @@ import ai.djl.huggingface.tokenizers.HuggingFaceTokenizer
 import ai.onnxruntime.OnnxTensor
 import io.github.vlsergey.recommend4me.onnx.Batching
 import io.github.vlsergey.recommend4me.onnx.Onnx
+import io.github.vlsergey.recommend4me.onnx.OnnxModel
 import io.github.vlsergey.recommend4me.onnx.RunMemory
 import io.github.vlsergey.recommend4me.onnx.sequence
 import java.nio.LongBuffer
@@ -121,7 +122,7 @@ class E5Encoder(private val onnx: Onnx) : TextEncoder {
     fun embedIds(windows: List<LongArray>): List<FloatArray> {
         val out = arrayOfNulls<FloatArray>(windows.size)
         val order = windows.indices.sortedBy { windows[it].size }
-        onnx.inBatches(MODEL, order, { windows[it].size }, BATCHING) { batch, graph ->
+        onnx.inBatches(GRAPH, order, { windows[it].size }, BATCHING) { batch, graph ->
             val len = batch.maxOf { windows[it].size }
             val ids = LongArray(batch.size * len) { PAD }
             val mask = LongArray(batch.size * len)
@@ -169,6 +170,7 @@ class E5Encoder(private val onnx: Onnx) : TextEncoder {
         /** Stored with every vector: vectors of another encoder are of another space and are made again. */
         const val ENCODER = "multilingual-e5-small"
         const val MODEL = "e5-small.onnx"
+        internal val GRAPH = OnnxModel(MODEL, 470_268_510L)
         const val TOKENIZER = "e5-small-tokenizer.json"
         const val DIM = 384
         private const val TOKEN_TYPES = "token_type_ids"

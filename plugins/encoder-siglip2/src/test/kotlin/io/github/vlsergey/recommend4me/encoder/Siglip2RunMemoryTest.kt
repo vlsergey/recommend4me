@@ -23,6 +23,16 @@ class Siglip2RunMemoryTest {
         )
 
     @Test
+    fun `the size used to serialize model loading matches the files`() {
+        RunMemoryRecord.checkModelBytes(
+            GRAPH,
+            model,
+            Siglip2Encoder.GRAPH,
+            model.resolveSibling("${Siglip2Encoder.MODEL}.data") to 1_711_775_744L,
+        )
+    }
+
+    @Test
     fun `the memory told of a run bounds what was measured of this runtime and model`() =
         RunMemoryRecord.checkTold(GRAPH, Siglip2Encoder.BATCHING, shapes, model)
 

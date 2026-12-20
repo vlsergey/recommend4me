@@ -4,6 +4,7 @@ import ai.djl.huggingface.tokenizers.HuggingFaceTokenizer
 import ai.onnxruntime.OnnxTensor
 import io.github.vlsergey.recommend4me.onnx.Batching
 import io.github.vlsergey.recommend4me.onnx.Onnx
+import io.github.vlsergey.recommend4me.onnx.OnnxModel
 import io.github.vlsergey.recommend4me.onnx.RunMemory
 import io.github.vlsergey.recommend4me.onnx.floats
 import java.nio.LongBuffer
@@ -88,7 +89,7 @@ class BgeReranker(private val onnx: Onnx) : TextReranker {
         fun length(k: Int) = pairs[k].first.size + pairs[k].second.size + SPECIAL
         val out = FloatArray(pairs.size)
         val order = pairs.indices.sortedBy(::length)
-        onnx.inBatches(MODEL, order, ::length, BATCHING) { batch, graph ->
+        onnx.inBatches(GRAPH, order, ::length, BATCHING) { batch, graph ->
             val len = batch.maxOf(::length)
             val ids = LongArray(batch.size * len) { PAD }
             val mask = LongArray(batch.size * len)
@@ -125,6 +126,7 @@ class BgeReranker(private val onnx: Onnx) : TextReranker {
         /** Kept with every score: scores of another reranker are made again. */
         const val RERANKER = "bge-reranker-v2-m3"
         const val MODEL = "bge-reranker-v2-m3-fp16.onnx"
+        internal val GRAPH = OnnxModel(MODEL, 1_136_209_678L)
         const val TOKENIZER = "bge-reranker-v2-m3-tokenizer.json"
         private const val TOKEN_TYPES = "token_type_ids"
         private const val PAD = 1L

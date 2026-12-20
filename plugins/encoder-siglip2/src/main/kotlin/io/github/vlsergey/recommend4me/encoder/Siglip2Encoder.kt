@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.encoder
 import ai.onnxruntime.OnnxTensor
 import io.github.vlsergey.recommend4me.onnx.Batching
 import io.github.vlsergey.recommend4me.onnx.Onnx
+import io.github.vlsergey.recommend4me.onnx.OnnxModel
 import io.github.vlsergey.recommend4me.onnx.RunMemory
 import io.github.vlsergey.recommend4me.onnx.floats
 import java.awt.image.BufferedImage
@@ -101,7 +102,7 @@ class Siglip2Encoder(private val onnx: Onnx) : ImageEncoder {
         // A batch is padded to its longest picture: similar sizes go together
         val order = pictures.indices.sortedBy { pictures[it].count }
         val vectors = arrayOfNulls<FloatArray>(pictures.size)
-        onnx.inBatches(MODEL, order, { pictures[it].count }, BATCHING, THREADS) { batch, graph ->
+        onnx.inBatches(GRAPH, order, { pictures[it].count }, BATCHING, THREADS) { batch, graph ->
             val n = batch.maxOf { pictures[it].count }
             val b = batch.size
             val patches = FloatArray(b * n * PATCH_VALUES)
@@ -160,6 +161,8 @@ class Siglip2Encoder(private val onnx: Onnx) : ImageEncoder {
         /** Stored with every vector: vectors of another model are of another space. */
         const val ENCODER = "siglip2-so400m-patch16-naflex-256"
         const val MODEL = "siglip2_naflex.onnx"
+        // The ONNX graph and its external weights in siglip2_naflex.onnx.data.
+        internal val GRAPH = OnnxModel(MODEL, 2_124_303L + 1_711_775_744L)
         const val POSITIONS = "siglip2_naflex_positions.bin"
         const val DIM = 1152
         const val PATCH = 16

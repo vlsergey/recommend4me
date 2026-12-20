@@ -121,6 +121,17 @@ class RunMemoryRecord(
 
         private const val HASH_BYTES = 8
 
+        /** The graph's recorded file size and any separate weights, checked against the files where installed. */
+        fun checkModelBytes(graph: String, file: Path, model: OnnxModel, vararg weights: Pair<Path, Long>) {
+            val (name, size) = assertNotNull(read(graph)).model.split(' ')
+            assertEquals(name, file.name)
+            val files = listOf(file to size.toLong()) + weights
+            for ((path, bytes) in files) {
+                if (Files.exists(path)) assertEquals(bytes, Files.size(path), path.toString())
+            }
+            assertEquals(files.sumOf { it.second }, model.bytes, model.name)
+        }
+
         /**
          * THE MEMORY A PLUGIN TELLS OF A RUN OF ITS GRAPH STILL BOUNDS WHAT WAS MEASURED, of the runtime and the model
          * of now: the record of [graph] made of this runtime's version and — where the model is there, [model] — of

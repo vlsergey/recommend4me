@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.encoder
 import ai.djl.huggingface.tokenizers.HuggingFaceTokenizer
 import ai.onnxruntime.OnnxTensor
 import io.github.vlsergey.recommend4me.onnx.Onnx
+import io.github.vlsergey.recommend4me.onnx.OnnxModel
 import io.github.vlsergey.recommend4me.onnx.sequence
 import java.nio.LongBuffer
 import kotlin.math.sqrt
@@ -27,7 +28,8 @@ abstract class BgeM3Mechanics {
     /** The hidden state of every piece of the one text of [inputs], by the model's own graph. */
     private fun hiddenOf(inputs: Map<String, OnnxTensor>): Array<FloatArray> {
         var hidden: Array<FloatArray>? = null
-        onnx.inBatches(BgeM3Encoder.MODEL, listOf(0), { 1 }, BgeM3Encoder.BATCHING) { _, graph ->
+        val original = OnnxModel(BgeM3Encoder.MODEL, BgeM3Encoder.FIRST_PIECE.bytes)
+        onnx.inBatches(original, listOf(0), { 1 }, BgeM3Encoder.BATCHING) { _, graph ->
             hidden = graph.sequence(inputs)[0]
         }
         return hidden!!

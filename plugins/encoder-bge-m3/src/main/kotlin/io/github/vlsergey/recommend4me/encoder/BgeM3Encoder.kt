@@ -6,6 +6,7 @@ import ai.djl.huggingface.tokenizers.jni.CharSpan
 import ai.onnxruntime.OnnxTensor
 import io.github.vlsergey.recommend4me.onnx.Batching
 import io.github.vlsergey.recommend4me.onnx.Onnx
+import io.github.vlsergey.recommend4me.onnx.OnnxModel
 import io.github.vlsergey.recommend4me.onnx.OnnxSplice
 import io.github.vlsergey.recommend4me.onnx.RunMemory
 import io.github.vlsergey.recommend4me.onnx.rows
@@ -38,7 +39,7 @@ class BgeM3Encoder(private val onnx: Onnx) : TextEncoder {
     // The graph run: the model's, its output the first piece's hidden state alone, in the half precision it is computed
     // in — not every piece's, cast to floats, brought back of the card for the first one's sake
     init {
-        onnx.madeOf(FIRST_PIECE, MODEL) { OnnxSplice.firstPiece(it, HIDDEN_STATE, FIRST_PIECE_OUTPUT) }
+        onnx.madeOf(FIRST_PIECE.name, MODEL) { OnnxSplice.firstPiece(it, HIDDEN_STATE, FIRST_PIECE_OUTPUT) }
     }
 
     internal val tokenizer: HuggingFaceTokenizer by lazy {
@@ -186,7 +187,7 @@ class BgeM3Encoder(private val onnx: Onnx) : TextEncoder {
         /**
          * The graph run, made of the [MODEL]: its output [HIDDEN_STATE] cut to the first piece's, [FIRST_PIECE_OUTPUT].
          */
-        private const val FIRST_PIECE = "bge-m3-first-piece"
+        internal val FIRST_PIECE = OnnxModel("bge-m3-first-piece", 1_133_536_415L)
         internal const val HIDDEN_STATE = "last_hidden_state"
         internal const val FIRST_PIECE_OUTPUT = "first_piece"
         const val DIM = 1024

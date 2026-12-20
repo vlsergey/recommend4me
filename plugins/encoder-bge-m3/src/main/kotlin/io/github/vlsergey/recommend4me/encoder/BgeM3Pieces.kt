@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.encoder
 import ai.onnxruntime.OnnxTensor
 import io.github.vlsergey.recommend4me.onnx.Batching
 import io.github.vlsergey.recommend4me.onnx.Onnx
+import io.github.vlsergey.recommend4me.onnx.OnnxModel
 import io.github.vlsergey.recommend4me.onnx.OnnxSplice
 import io.github.vlsergey.recommend4me.onnx.PiecesOutput
 import io.github.vlsergey.recommend4me.onnx.rowsAndPieces
@@ -135,8 +136,8 @@ internal class BgeM3Pieces(private val onnx: Onnx, private val encoder: BgeM3Enc
     }
 
     /** The graph of the pieces, made of the model when it is first asked for: the head's output beside the model's. */
-    private val graph: String by lazy {
-        onnx.madeOf(GRAPH, BgeM3Encoder.MODEL) {
+    private val graph: OnnxModel by lazy {
+        onnx.madeOf(GRAPH.name, BgeM3Encoder.MODEL) {
             val (weight, bias) = head
             // The head [out, in] as the graph multiplies a piece's row by it, [in, out]
             val matrix = FloatArray(WIDTH * WIDTH)
@@ -163,7 +164,7 @@ internal class BgeM3Pieces(private val onnx: Onnx, private val encoder: BgeM3Enc
         const val HEAD = "bge-m3-colbert-linear.pt"
 
         /** The graph of the pieces. */
-        private const val GRAPH = "bge-m3-pieces-head"
+        internal val GRAPH = OnnxModel("bge-m3-pieces-head", BgeM3Encoder.FIRST_PIECE.bytes + 2_100_674L)
 
         /** The numbers of a piece's vector. */
         private const val WIDTH = BgeM3Encoder.DIM

@@ -14,17 +14,17 @@ private val log = LoggerFactory.getLogger(KeptSessions::class.java)
  * graphs' weights and the runtime's arenas let go of the card — and opened again as it is asked for, where the card
  * then lets it.
  */
-internal class KeptSessions(card: CardHealth, private val open: (name: String, threads: Int) -> Opened) {
+internal class KeptSessions(card: CardHealth, private val open: (model: OnnxModel, threads: Int) -> Opened) {
     /** A session opened, and whether it runs on the card. */
     class Opened(val session: OrtSession, val onCard: Boolean)
 
-    private val sessions = HashMap<String, Opened>()
+    /** Opening and running both hold the entry. Only callers of this graph wait on its first open. */
+    private class Entry {
+        var runs = 0
+        var opened: Opened? = null
+    }
 
-    /** How many runs hold a session kept now. */
-    private var runs = 0
-
-    /** Whether the sessions kept are of a place the card no longer is in: closed once no run holds one. */
-    private var stale = false
+    private val sessions = HashMap<String, Entry>()
 
     init {
         // Told by the card through a weak reference: a runtime of a test, dropped, is not held by the process's card
@@ -33,34 +33,30 @@ internal class KeptSessions(card: CardHealth, private val open: (name: String, t
     }
 
     /**
-     * [body] given the session of the graph [name], opened if none is kept — [threads] of a run on the processor —,
-     * held for its time: the card set aside meanwhile, it is closed once the last run holding one ends.
+     * [body] given the session of [model], opened if none is kept — [threads] of a run on the processor —, held for its
+     * time: the card set aside meanwhile, it is closed once the last run holding one ends.
      */
-    fun <T> holding(name: String, threads: Int, body: (Opened) -> T): T {
-        // Held once opened: a graph that does not open holds nothing
-        val opened = synchronized(this) { sessions.getOrPut(name) { open(name, threads) }.also { runs++ } }
+    fun <T> holding(model: OnnxModel, threads: Int, body: (Opened) -> T): T {
+        val name = model.name
+        val entry = synchronized(this) { sessions.getOrPut(name, ::Entry).also { it.runs++ } }
         try {
+            val opened = synchronized(entry) { entry.opened ?: open(model, threads).also { entry.opened = it } }
             return body(opened)
         } finally {
-            synchronized(this) {
-                runs--
-                if (stale && runs == 0) closeKept()
-            }
+            val retired =
+                synchronized(this) {
+                    entry.runs--
+                    entry.runs == 0 && sessions[name] !== entry
+                }
+            if (retired) entry.opened?.session?.close()
         }
     }
 
     /** The card set aside or given back: the sessions kept closed now, or once the last run holding one ends. */
-    @Synchronized
     private fun placeChanged() {
-        stale = true
-        if (runs == 0) closeKept()
-    }
-
-    /** Every session kept closed — what it held on the card let go —, opened again as it is asked for. */
-    private fun closeKept() {
-        if (sessions.isNotEmpty()) log.info("{} sessions closed: the card set aside or given back", sessions.size)
-        sessions.values.forEach { it.session.close() }
-        sessions.clear()
-        stale = false
+        // New callers must use the new device even if another graph is still opening or running on the old one.
+        val idle = synchronized(this) { sessions.values.filter { it.runs == 0 }.also { sessions.clear() } }
+        if (idle.isNotEmpty()) log.info("{} idle sessions released on device change", idle.size)
+        idle.forEach { it.opened?.session?.close() }
     }
 }
