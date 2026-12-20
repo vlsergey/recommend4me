@@ -37,8 +37,8 @@ class GradesController(
         }
 
     override fun unrateItem(source: String, item: Long, version: String?): ResponseEntity<ItemSummary> =
-        stores.answerOn(source, item) { store, head ->
-            store.ratings.unrate(item, version ?: head.version)
+        stores.answerOn(source, item) { store, _ ->
+            store.ratings.unrate(item, version)
             workEvents.gradesChanged(ItemKey(source, item))
             card(ItemKey(source, item))
         }

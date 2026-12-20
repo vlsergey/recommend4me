@@ -18,7 +18,7 @@ class NextWorksTest {
             linked = false,
             updatedAt = Instant.ofEpochMilli(1_700_000_000_000),
             firstSeenAt = Instant.ofEpochMilli(1_600_000_000_000),
-            values = RowValues(false, null, null, null),
+            values = RowValues(null, null, null, null),
             facets = emptyMap(),
             numbers = emptyMap(),
             title = "$id",

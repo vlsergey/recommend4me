@@ -17,7 +17,7 @@ class WorkLines(private val cards: ItemCards) {
     fun of(type: TypeStore, store: SourceStore, ids: List<Long>): Map<Long, RelatedWork> {
         if (ids.isEmpty()) return emptyMap()
         val heads = store.items.heads(ids)
-        val graded = cards.graded(store.ratings.ofItems(ids), heads.mapValues { it.value.version })
+        val graded = cards.graded(store.ratings.ofItems(ids))
         val predicted = cards.predictions(type, store.id, ids)
         return ids.mapNotNull { id ->
                 heads[id]?.let { head ->

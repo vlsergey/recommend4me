@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.interest.Interest
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.model.Predicted
 import io.github.vlsergey.recommend4me.source.TypeStore
+import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.Record3
 
@@ -86,7 +87,7 @@ object ListPredictions {
                 marked.entries.associate { (id, mark) ->
                     ItemKey(s.id, id) to
                         RowValues(
-                            graded = id in graded,
+                            ratedAt = graded[id],
                             prediction = null,
                             interest = Interest.of(mark.level, null, null),
                             expected = null,
@@ -98,11 +99,12 @@ object ListPredictions {
     }
 
     /** Of the items [ids] of the [source], those graded as the [db] holds them. */
-    private fun gradedOf(db: DSLContext, source: String, ids: Collection<Long>): Set<Long> =
+    private fun gradedOf(db: DSLContext, source: String, ids: Collection<Long>): Map<Long, Instant> =
         ListAmong.of(db, ids.map { ItemKey(source, it).toString() }) {
-            db.select(ITEM.ITEM_KEY).from(ITEM).where(ListIndex.AMONG, ITEM.GRADED.isTrue).fetchSet {
-                ItemKey.parse(it.value1()!!).id
-            }
+            db.select(ITEM.ITEM_KEY, ITEM.RATED_AT)
+                .from(ITEM)
+                .where(ListIndex.AMONG, ITEM.RATED_AT.isNotNull)
+                .fetchMap({ ItemKey.parse(it.value1()!!).id }, { it.value2()!! })
         }
 
     private fun put(out: MutableMap<Long, Predicted>, r: Record3<String?, Double?, Double?>) {

@@ -5,7 +5,7 @@
 -- (worklist.ListIndexing, from the first item of every source). Read by H2 too, as jOOQ's classes are made of it.
 
 -- Every item: the work it is of and its rank among the work's items, the shown one 0; whether the work is of several;
--- its dates; what changes of its work without it — graded, marked, the prediction, the chances of interest, their
+-- its dates; what changes of its work without it — graded, the standing grade's date, marked, the prediction, the chances of interest, their
 -- product, to three digits —; its title as the user corrected it; when every kind of data of its work last changed
 -- (worklist.WorkDatum, `<datum>_at`) and the sweep of every stage that last did it (worklist.WorkStage,
 -- `<stage>_done`; none of never)
@@ -18,6 +18,7 @@ CREATE TABLE item (
     updated TIMESTAMP WITH TIME ZONE NOT NULL,
     added TIMESTAMP WITH TIME ZONE NOT NULL,
     graded BOOLEAN NOT NULL,
+    rated_at TIMESTAMP WITH TIME ZONE,
     marked BOOLEAN NOT NULL,
     prediction DOUBLE PRECISION,
     interest DOUBLE PRECISION,
@@ -96,6 +97,7 @@ CREATE TABLE pending_date (
 CREATE TABLE pending_values (
     item_key VARCHAR(400) NOT NULL,
     graded BOOLEAN NOT NULL,
+    rated_at TIMESTAMP WITH TIME ZONE,
     marked BOOLEAN NOT NULL,
     prediction DOUBLE PRECISION,
     interest DOUBLE PRECISION,

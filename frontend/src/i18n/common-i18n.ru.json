@@ -37,6 +37,7 @@
   "App.settings": "Настройки",
   "App.view.ALL": "Все",
   "App.view.RATED": "Оценённые",
+  "App.view.UPDATED_AFTER_RATING": "Обновлены",
   "App.view.UNRATED": "Без оценки",
   "AsyncButton.failed": "Не вышло: {{error}}",
   "Dialog.close": "Закрыть",

@@ -37,6 +37,7 @@
   "App.settings": "Settings",
   "App.view.ALL": "All",
   "App.view.RATED": "Graded",
+  "App.view.UPDATED_AFTER_RATING": "Updated",
   "App.view.UNRATED": "Not graded",
   "AsyncButton.failed": "Failed: {{error}}",
   "Dialog.close": "Close",

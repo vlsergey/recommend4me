@@ -83,6 +83,11 @@ A grade and a mark of interest given on a card of a list are told by a toast off
 the list of the ungraded leaves it at once. On the screen of a work, and in the extension, they are taken back by
 pressing them again, no toast shown (owner, 2026-12-05).
 
+The Updated tab is a subset of Graded. A site's update later than the standing grade marks the work on its
+card and screen and in the extension. A version label alone, first seeing a copy with no date, and a change
+of interest leave it where it was. Grading the work again clears the mark. Withdrawing the grade moves
+the work to the ungraded list even when an older grade remains in its history.
+
 No polling is started by an answer. A `pending` mark is asked again only for work the user pressed
 for on that screen, or on a screen with nothing on it yet.
 

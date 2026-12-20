@@ -54,6 +54,7 @@ object ListDocuments {
     /** Of what changes of a work without its item, the columns of the [values] appended to [a], each to its digits. */
     fun appendValues(a: DuckDBAppender, values: RowValues) {
         a.append(values.graded)
+        appendDate(a, values.ratedAt)
         a.append(values.marked)
         a.add(kept(values.prediction))
         a.add(kept(values.interest))

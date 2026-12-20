@@ -75,7 +75,7 @@ export function useTakeBackGrade(shown: ItemRef) {
   return async (record: RatingRecord) => {
     unwrap(
       await api.DELETE("/api/items/{source}/{item}/rating", {
-        params: { path: { source: record.source, item: record.item }, query: { version: record.version || undefined } },
+        params: { path: { source: record.source, item: record.item }, query: { version: record.version } },
       }),
     );
     const details = await readWork(queryClient, shown);

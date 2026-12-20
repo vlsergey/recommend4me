@@ -46,6 +46,7 @@ var R4M_WORDS = {
     "fold.open": "Unfold",
 
     "grade.title": "Grade:",
+    "grade.updated": "Updated since grading",
     "grade.previous": "previous version ({{version}}): {{grade}}",
 
     "interest.title": "Interest:",
@@ -221,6 +222,7 @@ var R4M_WORDS = {
     "fold.open": "Развернуть",
 
     "grade.title": "Оценка:",
+    "grade.updated": "Обновлено после оценки",
     "grade.previous": "прошлая версия ({{version}}): {{grade}}",
 
     "interest.title": "Интерес:",
@@ -396,6 +398,7 @@ var R4M_WORDS = {
     "fold.open": "Raširi",
 
     "grade.title": "Ocena:",
+    "grade.updated": "Ažurirano posle ocene",
     "grade.previous": "prethodna verzija ({{version}}): {{grade}}",
 
     "interest.title": "Interesovanje:",

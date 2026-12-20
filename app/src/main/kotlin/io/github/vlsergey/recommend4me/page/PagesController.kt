@@ -242,6 +242,7 @@ class PagesController(
                         id,
                         s.title,
                         grade = s.grade,
+                        updatedAfterRating = s.updatedAfterRating,
                         previousGrade = s.previousGrade,
                         prediction = s.prediction?.score,
                         interest = s.interest,

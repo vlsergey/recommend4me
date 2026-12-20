@@ -36,7 +36,7 @@
 | `site_series` | a series of a site bound to the normalized series it is of |
 | `normalized_series_work` | the normalized series of every work of one |
 | `work_pair_journal` | every word the user said on two items being one work or not — one work, different, a translation, a part — and every word taken back (`answer` none), with the word the pair had before (`answer_before`), by the two items as pressed, the newest last: what a word is undone by; `restored`: written of what was kept before the journal was, the word before unknown; `of_series`: a word "different" the application took back, the two works being of one series — by the sites or by the user's words "one series" —, not undoable; `said_by`: the model that said the word, the user having it mark the pairs (none — the user, by hand) |
-| `work_rating` | the grade of a work, and the item and version it was given through: one current of a work, the rest grades of releases before |
+| `work_rating` | the grade of a work, and the item and version it was given through: one in effect across updates until replaced or withdrawn, earlier releases kept for the model |
 | `work_interest` | the user's word on whether a work is interesting at all: its level, 1 not interesting, 2 neutral, 3 interesting |
 | `work_facet_correction` | the user's word on a value of a facet of a work: added (true) or taken away (false), and who gave it (`said_by`: none of the owner, else an AI agent's name, [tagging](../tagging.md) section 2a); a tag, a universe, a character by its number (`value_key`), a pairing by the numbers of its two characters, the lesser first (`3\|4`) |
 | `work_character_mark` | one characteristic per kind for a work’s character, the code and who chose it |
@@ -481,6 +481,7 @@ erDiagram
         VARCHAR version PK
         INTEGER grade
         TIMESTAMPTZ rated_at
+        BOOLEAN in_effect
     }
     fandom ||--o{ fandom_distinct : "first_fandom"
     fandom ||--o{ fandom_distinct : "other_fandom"

@@ -14,7 +14,7 @@ class ListFacetValuesTest {
             linked = false,
             updatedAt = Instant.EPOCH,
             firstSeenAt = Instant.EPOCH,
-            values = RowValues(false, null, null, null),
+            values = RowValues(null, null, null, null),
             facets = facets,
             numbers = listOfNotNull(words?.let { "words" to it }).toMap(),
             title = "$id",

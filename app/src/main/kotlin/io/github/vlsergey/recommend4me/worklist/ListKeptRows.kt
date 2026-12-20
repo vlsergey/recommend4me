@@ -21,7 +21,7 @@ class KeptRow(
     val linked: Boolean,
     val updated: Instant,
     val added: Instant,
-    val graded: Long,
+    val ratedAt: Instant?,
     val marked: Long,
     val title: String,
     val facets: Map<String, List<String>>,
@@ -41,7 +41,7 @@ fun ListRow.sameAs(kept: KeptRow): Boolean =
         linked == kept.linked &&
         updatedAt == kept.updated &&
         firstSeenAt == kept.added &&
-        (if (values.graded) 1L else 0L) == kept.graded &&
+        values.ratedAt == kept.ratedAt &&
         (if (values.marked) 1L else 0L) == kept.marked &&
         title == kept.title &&
         valuesOf(facets) == valuesOf(kept.facets) &&
@@ -102,7 +102,7 @@ object ListKeptRows {
                         linked = r.get(ITEM.LINKED)!!,
                         updated = r.get(ITEM.UPDATED)!!,
                         added = r.get(ITEM.ADDED)!!,
-                        graded = if (r.get(ITEM.GRADED)!!) 1L else 0L,
+                        ratedAt = r.get(ITEM.RATED_AT),
                         marked = if (r.get(ITEM.MARKED)!!) 1L else 0L,
                         title = r.get(ITEM.TITLE)!!,
                         facets = facets[key].orEmpty(),
@@ -156,7 +156,7 @@ object ListKeptRows {
     /** The columns of an item's own row a written row is read by. */
     private val COLUMNS =
         listOf(ITEM.ITEM_KEY, ITEM.WORK, ITEM.WORK_RANK, ITEM.LINKED, ITEM.UPDATED, ITEM.ADDED) +
-            listOf(ITEM.GRADED, ITEM.MARKED, ITEM.TITLE) +
+            listOf(ITEM.RATED_AT, ITEM.MARKED, ITEM.TITLE) +
             WorkDatum.entries.map { it.column } +
             WorkStage.entries.map { it.column }
 }

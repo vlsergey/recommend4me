@@ -258,6 +258,7 @@ export function WorkScreen({
           />
           {grade && <span className="w-full text-xs text-muted-foreground sm:hidden">{gradeLabel(type.id, grade)}</span>}
           <PredictionNumber scale={scale} summary={graded} />
+          {graded.updatedAfterRating && <span className="text-xs text-primary">{t("RatingButtons.updated")}</span>}
           {earlier && <span className="text-xs text-muted-foreground">{t("RatingButtons.newVersion")}</span>}
         </div>
       </header>

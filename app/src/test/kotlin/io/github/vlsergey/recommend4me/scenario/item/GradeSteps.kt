@@ -13,6 +13,7 @@ import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.page
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.Stores
+import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
@@ -50,6 +51,27 @@ class GradeSteps(
         val title = items.getItem(source, idOf(source, work)).body!!.summary.title
         siteWorks.send(source, mapOf("work" to work, "title" to title, "annotation" to "A tale", "version" to version))
         background.run()
+    }
+
+    @When("the site {string} updates the work {string} without changing version {string}")
+    fun updated(source: String, work: String, version: String) {
+        siteWorks.send(source, mapOf("work" to work, "version" to version, "updated" to Instant.now().toString()))
+        background.run()
+    }
+
+    @Then("the work {string} of {string} has grade {int} and appears in the views {string}")
+    fun gradeViews(work: String, source: String, grade: Int, views: String) {
+        val id = idOf(source, work)
+        val summary = items.getItem(source, id).body!!.summary
+        val expected = views.split(", ").map(ItemView::valueOf).toSet()
+        assertEquals(grade.takeIf { it > 0 }, summary.grade)
+        assertEquals(ItemView.UPDATED_AFTER_RATING in expected, summary.updatedAfterRating)
+        val listed =
+            ItemView.entries.filter { view ->
+                val query = ItemQuery(view = view, sources = listOf(source), limit = LISTED)
+                items.page(stores.typeOf(source).id, query).items.any { it.source == source && it.item == id }
+            }
+        assertEquals(expected, listed.toSet())
     }
 
     @Then("the work {string} of {string} is graded {int}, of the version {string} {int}")

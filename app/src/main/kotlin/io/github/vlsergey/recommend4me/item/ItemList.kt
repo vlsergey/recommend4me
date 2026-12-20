@@ -25,6 +25,7 @@ import org.springframework.stereotype.Component
 enum class ItemView {
     UNRATED,
     RATED,
+    UPDATED_AFTER_RATING,
     ALL,
 }
 
@@ -199,8 +200,7 @@ class ItemList(
                 // The grades of the works of a score held out alone, by their keys
                 val scores = type.heldOut.scores(s.id)
                 val ratings = s.ratings.ofItems(scores.keys)
-                val versions = s.items.heads(ratings.map { it.itemId }).mapValues { it.value.version }
-                val grades = cards.graded(ratings, versions).mapNotNull { (id, g) -> g.grade?.let { id to it } }.toMap()
+                val grades = cards.graded(ratings).mapNotNull { (id, g) -> g.grade?.let { id to it } }.toMap()
                 scores.mapNotNull { (id, score) ->
                     val place = places[grades[id]] ?: return@mapNotNull null
                     ItemKey(s.id, id) to

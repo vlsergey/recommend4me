@@ -139,6 +139,7 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
         writing
             .update(ITEM)
             .set(ITEM.GRADED, p.GRADED)
+            .set(ITEM.RATED_AT, p.RATED_AT)
             .set(ITEM.MARKED, p.MARKED)
             .set(ITEM.PREDICTION, p.PREDICTION)
             .set(ITEM.INTEREST, p.INTEREST)
@@ -172,6 +173,7 @@ class ListIndex(private val store: DuckDatabase) : AutoCloseable {
             writing
                 .update(ITEM)
                 .set(ITEM.GRADED, values.graded)
+                .set(ITEM.RATED_AT, values.ratedAt)
                 .set(ITEM.MARKED, values.marked)
                 .set(ITEM.INTEREST, ListDocuments.kept(values.interest))
                 .set(ITEM.EXPECTED, ListDocuments.kept(values.expected))

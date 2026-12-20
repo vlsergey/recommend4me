@@ -61,8 +61,8 @@ function ofWork(card: ItemSummary, item: ItemSummary): boolean {
  */
 function graded(card: ItemSummary, updated: ItemSummary): ItemSummary {
   if (sameItem(card, updated)) return updated;
-  const { grade, previousGrade, previousGradeVersion } = updated;
-  return { ...card, grade, previousGrade, previousGradeVersion };
+  const { grade, updatedAfterRating, previousGrade, previousGradeVersion } = updated;
+  return { ...card, grade, updatedAfterRating, previousGrade, previousGradeVersion };
 }
 
 /**
@@ -74,7 +74,10 @@ export function applyGrade(queryClient: QueryClient, updated: ItemSummary) {
   const changed = new Set<string>();
   eachList(queryClient, (data, key) => {
     const [, type, , filters, , search] = key as ReturnType<typeof pageKey>;
-    const leaves = (filters.view === "UNRATED" && updated.grade) || (filters.view === "RATED" && !updated.grade);
+    const leaves =
+      (filters.view === "UNRATED" && updated.grade) ||
+      (filters.view === "RATED" && !updated.grade) ||
+      (filters.view === "UPDATED_AFTER_RATING" && !updated.updatedAfterRating);
     if (leaves && !search && data.pages.some((page) => page.items.some((s) => ofWork(s, updated)))) {
       const count = countKey(type, filters);
       const hash = hashKey(count);

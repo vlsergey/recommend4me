@@ -237,6 +237,7 @@ class SiteSource(
                     "fandoms",
                     "numbers",
                     "version",
+                    "updated",
                     "authors",
                 )
         val site = SitePage.workOf(html.url)
@@ -248,7 +249,7 @@ class SiteSource(
                         itemUrl(site),
                         page["title"],
                         version = page["version"],
-                        updatedAt = Instant.parse("2026-01-01T00:00:00Z"),
+                        updatedAt = Instant.parse(page["updated"].ifBlank { "2026-01-01T00:00:00Z" }),
                     ),
                     html.capturedAt,
                 )

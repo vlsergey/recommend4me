@@ -149,6 +149,8 @@ internal object ListQuery {
         val all = ArrayList<Condition>()
         when (asked.view) {
             ItemView.RATED -> all += ITEM.GRADED.isTrue
+            // Without a site date the first sighting stands in for it. Linking a new copy is not an update.
+            ItemView.UPDATED_AFTER_RATING -> all += ITEM.UPDATED.gt(ITEM.RATED_AT).and(ITEM.UPDATED.ne(ITEM.ADDED))
             ItemView.UNRATED -> all += ITEM.GRADED.isFalse
             ItemView.ALL -> Unit
         }

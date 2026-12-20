@@ -40,6 +40,7 @@
   "ItemDialog.reviews": "Recenzije",
   "RemoveItem.confirmTitleOfSite": "Ukloniti ovaj sajt iz dela i iz biblioteke?",
   "RemoveItem.confirmTextOfSite": "„{{title}}” na ovom sajtu: njegovi tekstovi, slike, recenzije, poglavlja i vaše oznake na njima. Delo ostaje sa drugim sajtovima, sa vašom ocenom, interesovanjem i odgovorima. Ovo se ne može poništiti. Ako je zapis još na sajtu, vratiće se kao zasebno delo kada ga tamo ponovo vidite.",
+  "RatingButtons.updated": "Ažurirano posle ocene",
   "RatingButtons.newVersion": "nova verzija",
   "WorkScreen.close": "Zatvori",
   "WorkScreen.evidence": "Odakle: {{name}}",

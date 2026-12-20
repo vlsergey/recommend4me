@@ -26,11 +26,12 @@ import io.github.vlsergey.recommend4me.worklist.ListFacetValues
 import io.github.vlsergey.recommend4me.worklist.ListGlances
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.ListPredictions
+import java.time.Instant
 import java.time.ZoneOffset
 import org.springframework.stereotype.Component
 
-/** The grade of the current version of a work, and the latest grade of an earlier one with its version. */
-data class Graded(val grade: Int?, val previousGrade: Int?, val previousVersion: String?)
+/** The standing grade of the work and its latest historical grade. */
+data class Graded(val grade: Int?, val ratedAt: Instant?, val previousGrade: Int?, val previousVersion: String?)
 
 /** The cards of works as the list shows them, read in batch: one query per table per source. */
 @Component
@@ -45,17 +46,15 @@ class ItemCards(
     fun predictions(type: TypeStore, source: String, ids: Collection<Long>): Map<Long, Predicted> =
         indexes.of(type.id).searching { ListPredictions.of(it, source, ids) }
 
-    /** The grades of the items [ids] of a source at their [versions]. */
-    fun graded(ratings: List<Rating>, versions: Map<Long, String>): Map<Long, Graded> =
+    /** The grades seen by each item of one source. */
+    fun graded(ratings: List<Rating>): Map<Long, Graded> =
         ratings
             .groupBy { it.itemId }
-            .mapNotNull { (id, list) ->
-                val version = versions[id] ?: return@mapNotNull null
-                val current = list.filter { it.version == version }.maxByOrNull { it.ratedAt }
-                val earlier = list.filter { it.version != version }.maxByOrNull { it.ratedAt }
-                id to Graded(current?.grade, earlier?.grade, earlier?.version)
+            .mapValues { (_, list) ->
+                val current = list.firstOrNull { it.current }
+                val earlier = list.filterNot { it.current }.maxByOrNull { it.ratedAt }
+                Graded(current?.grade, current?.ratedAt, earlier?.grade, earlier?.version)
             }
-            .toMap()
 
     /**
      * Of the items [members], their site's values and, of the facets the model works out, the values the list keeps
@@ -300,9 +299,7 @@ class ItemCards(
         // be shown by
         private val declared = store.schema.numbers.mapTo(HashSet()) { it.key }
         private val ratings = store.ratings.ofItems(ids)
-        private val versions =
-            ids.mapNotNull { id -> read.heads[ItemKey(source, id)]?.first?.let { id to it.version } }.toMap()
-        private val graded = graded(ratings, versions)
+        private val graded = graded(ratings)
         // As the index of the list keeps them, but those made now of the work opened
         private val predicted =
             predictions(type, source, ids) + read.predicted.filterKeys { it.source == source }.mapKeys { it.key.id }
@@ -344,6 +341,13 @@ class ItemCards(
                         read.heads[m]?.let { (h, t) -> LinkedItem(m.source, m.id, t, h.url) }
                     },
                 grade = g?.grade,
+                updatedAfterRating =
+                    g?.ratedAt?.let { at ->
+                        clusters.members(key).any { member ->
+                            read.heads[member]?.first?.let { it.updatedAt != it.firstSeenAt && it.updatedAt > at } ==
+                                true
+                        }
+                    } == true,
                 previousGrade = g?.previousGrade,
                 previousGradeVersion = g?.previousVersion,
                 prediction = predicted[id]?.let { Prediction(it.score) },

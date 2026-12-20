@@ -37,6 +37,7 @@
   "App.settings": "Podešavanja",
   "App.view.ALL": "Sva",
   "App.view.RATED": "Ocenjena",
+  "App.view.UPDATED_AFTER_RATING": "Ažurirana",
   "App.view.UNRATED": "Bez ocene",
   "AsyncButton.failed": "Nije uspelo: {{error}}",
   "Dialog.close": "Zatvori",

@@ -464,7 +464,7 @@ export const ItemBoard = memo(function ItemBoard({ type, view, sort, search, fac
           if (i !== null) select(i);
         }}
         onRate={onRateOnScreen}
-        ratedLeaves={view === "UNRATED"}
+        ratedLeaves={view === "UNRATED" || view === "UPDATED_AFTER_RATING"}
         onJudge={judge}
       />
     </>

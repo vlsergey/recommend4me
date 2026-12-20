@@ -1975,7 +1975,7 @@ paths:
     put:
       tags: [grades]
       operationId: rateItem
-      summary: Grades the item's current version
+      summary: Grades the work
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
@@ -1997,13 +1997,13 @@ paths:
     delete:
       tags: [grades]
       operationId: unrateItem
-      summary: Takes back the grade of the item's current version, or of the version named
+      summary: Takes back the standing grade of the work, or of the version named
       parameters:
         - $ref: '#/components/parameters/Source'
         - $ref: '#/components/parameters/Item'
         - name: version
           in: query
-          description: An earlier version whose grade is taken back; the current one when none
+          description: A specific version of this item. Omit to withdraw the standing grade of the work
           schema:
             type: string
       responses:
@@ -5395,8 +5395,8 @@ components:
 
     ItemView:
       type: string
-      description: UNRATED - works whose current version has no grade; RATED - graded; ALL - everything
-      enum: [UNRATED, RATED, ALL]
+      description: UNRATED - works without a grade; RATED - all graded works; UPDATED_AFTER_RATING - graded works updated since the grade; ALL - everything
+      enum: [UNRATED, RATED, UPDATED_AFTER_RATING, ALL]
       default: UNRATED
 
     ItemSort:
@@ -5887,10 +5887,13 @@ components:
           type: integer
         grade:
           description: |
-            The grade of this item's current version. Items the user linked as one work have one grade,
+            The standing grade of the work, retained across updates. Items the user linked as one work have one grade,
             written to each of them: given to one, it is given to the others; a link taken back leaves each its own
           allOf:
             - $ref: '#/components/schemas/Grade'
+        updatedAfterRating:
+          description: A site reports an update to the work later than the user's standing grade
+          type: boolean
         previousGrade:
           $ref: '#/components/schemas/Grade'
         previousGradeVersion:
@@ -6695,7 +6698,7 @@ components:
           description: The title as the site gives it
         grade:
           type: integer
-          description: The user's grade of its current version
+          description: The user's standing grade
         prediction:
           $ref: '#/components/schemas/Prediction'
 
@@ -6844,7 +6847,7 @@ components:
           description: The item of the work graded - this one or one linked to it
         current:
           type: boolean
-          description: The grade is of the item's current version
+          description: This grade is in effect for the work
         version:
           type: string
         grade:
@@ -8561,6 +8564,8 @@ components:
           type: string
         grade:
           $ref: '#/components/schemas/Grade'
+        updatedAfterRating:
+          type: boolean
         previousGrade:
           $ref: '#/components/schemas/Grade'
         prediction:

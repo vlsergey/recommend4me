@@ -95,8 +95,8 @@
     if (!score.title) score.title = t(waiting ? "card.pending" : "card.prediction");
     badge.appendChild(score);
     if (k.grade) {
-      const grade = el("r4m-grade-mark", null, `★${k.grade}`);
-      grade.title = t("card.grade");
+      const grade = el("r4m-grade-mark", null, `★${k.grade}${k.updatedAfterRating ? " ↻" : ""}`);
+      grade.title = k.updatedAfterRating ? t("grade.updated") : t("card.grade");
       badge.appendChild(grade);
     }
     for (const [level, face, word] of INTEREST_LEVELS) badge.appendChild(cardInterest(badge, k, level, face, word));

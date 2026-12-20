@@ -132,7 +132,7 @@
     if (item?.summary.prediction) {
       head.appendChild(scoreBadge(item.summary.prediction.score));
     }
-    if (item?.summary.grade) head.appendChild(el("r4m-grade-mark", null, `★${item.summary.grade}`));
+    if (item?.summary.grade) head.appendChild(el("r4m-grade-mark", null, `★${item.summary.grade}${item.summary.updatedAfterRating ? " ↻" : ""}`));
     head.appendChild(el("span", "r4m-spacer"));
     const pending = r4m.pending;
     if (pending) head.appendChild(el("r4m-saving-note", null, pending > 1 ? t("panel.savingCount", { count: pending }) : t("panel.saving")));
@@ -252,13 +252,16 @@
         `r4m-grade${current ? " r4m-current" : ""}`,
         (shown) => {
           shown.summary.grade = current ? null : grade;
+          shown.summary.updatedAfterRating = false;
         },
         `grade|${grade}`,
       );
       line.appendChild(b);
     });
-    if (s.grade) line.appendChild(el("span", "r4m-muted", ` ${gradeLabel(s.grade)}`));
-    else if (s.previousGrade) {
+    if (s.grade) {
+      line.appendChild(el("span", "r4m-muted", ` ${gradeLabel(s.grade)}`));
+      if (s.updatedAfterRating) line.appendChild(el("span", "r4m-muted", ` ↻ ${t("grade.updated")}`));
+    } else if (s.previousGrade) {
       line.appendChild(el("span", "r4m-muted", ` ${t("grade.previous", { version: s.previousGradeVersion, grade: s.previousGrade })}`));
     }
     return withFailures(line, GRADES.map((grade) => `grade|${grade}`));

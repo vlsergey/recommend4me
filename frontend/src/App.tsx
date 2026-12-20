@@ -56,7 +56,7 @@ function ScreenReading() {
   );
 }
 
-const VIEWS: ItemView[] = ["UNRATED", "RATED", "ALL"];
+const VIEWS: ItemView[] = ["UNRATED", "RATED", "UPDATED_AFTER_RATING", "ALL"];
 
 /** The hotkeys, every one by its keys' words and what it does. */
 const HOTKEYS = ["search", "choose", "open", "grade", "neighbours", "site", "close"] as const;
@@ -278,10 +278,10 @@ function TypeScreen({ type, types, screen }: { type: ContentTypeInfo; types: Con
           <span role="status" className="sr-only">
             {listed.pending ? t("App.listPending") : total !== undefined ? t("App.listTotal", { count: total }) : ""}
           </span>
-          <Tabs value={view} onValueChange={(v) => setView(v as ItemView)}>
-            <TabsList>
+          <Tabs value={view} onValueChange={(v) => setView(v as ItemView)} className="max-[27rem]:w-full">
+            <TabsList className="max-[27rem]:grid max-[27rem]:w-full max-[27rem]:grid-cols-2 max-[27rem]:group-data-horizontal/tabs:h-auto">
               {VIEWS.map((v) => (
-                <TabsTrigger key={v} value={v} className="px-3">
+                <TabsTrigger key={v} value={v} className="px-1.5 max-[27rem]:h-9 sm:px-3">
                   {t(`App.view.${v}`)}
                   {/* The number of the list shown is the old list's while a new one is asked for: a wait in its place */}
                   {view === v &&

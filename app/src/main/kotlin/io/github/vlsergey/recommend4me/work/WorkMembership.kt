@@ -239,14 +239,12 @@ class WorkMembership(
             .orderBy(SITE_WORK.SOURCE, SITE_WORK.ITEM)
             .fetch { ItemKey(it.value1()!!, it.value2()!!) }
 
-    /** The grades of the work at the version their item stands at now, the newest first. */
+    /** The standing grades of the work, the newest first. */
     private fun currentGrades(tx: DSLContext, work: Long): List<Given> {
         val r = WORK_RATING
         return tx.select(r.GRADE, r.RATED_AT)
             .from(r)
-            .join(SITE_WORK)
-            .on(SITE_WORK.SOURCE.eq(r.SOURCE), SITE_WORK.ITEM.eq(r.ITEM), SITE_WORK.VERSION.eq(r.VERSION))
-            .where(r.WORK.eq(work))
+            .where(r.WORK.eq(work), r.IN_EFFECT.isTrue)
             .orderBy(r.RATED_AT.desc())
             .fetch { Given(it.value1()!!, it.value2()!!) }
     }
@@ -271,6 +269,10 @@ class WorkMembership(
             .set(r.VERSION, version)
             .set(r.GRADE, given.grade)
             .set(r.RATED_AT, given.ratedAt)
+            .onDuplicateKeyUpdate()
+            .set(r.GRADE, given.grade)
+            .set(r.RATED_AT, given.ratedAt)
+            .set(r.IN_EFFECT, true)
             .execute()
     }
 
@@ -280,9 +282,7 @@ class WorkMembership(
         val current =
             tx.select(r.SOURCE, r.ITEM, r.VERSION)
                 .from(r)
-                .join(SITE_WORK)
-                .on(SITE_WORK.SOURCE.eq(r.SOURCE), SITE_WORK.ITEM.eq(r.ITEM), SITE_WORK.VERSION.eq(r.VERSION))
-                .where(r.WORK.eq(work))
+                .where(r.WORK.eq(work), r.IN_EFFECT.isTrue)
                 .orderBy(r.RATED_AT.desc())
                 .fetch()
         current.drop(1).forEach {

@@ -27,20 +27,22 @@ import java.time.Instant
  * ([modelInterest]): what stands when the user's mark is taken back.
  */
 class RowValues(
-    val graded: Boolean,
+    val ratedAt: Instant?,
     val prediction: Double?,
     val interest: Double?,
     val expected: Double?,
-    val marked: Boolean = graded,
+    val marked: Boolean = ratedAt != null,
     val modelInterest: Double? = null,
 ) {
+    val graded: Boolean
+        get() = ratedAt != null
+
     companion object {
         /**
-         * The values of an item of the [ratings] given at its [version], [predicted] so, [mark]ed of interest so — the
-         * neutral of interest the model of interest places at [neutral] —, [answered] on a value or not.
+         * The values of an item of the work's [ratings], [predicted] so, [mark]ed of interest so — the neutral of
+         * interest the model of interest places at [neutral] —, [answered] on a value or not.
          */
         fun of(
-            version: String,
             ratings: List<Rating>?,
             predicted: Predicted?,
             mark: InterestMark?,
@@ -49,7 +51,7 @@ class RowValues(
         ): RowValues {
             val interest = Interest.of(mark?.level, predicted?.interest, neutral)
             return RowValues(
-                graded = ratings.orEmpty().any { it.version == version },
+                ratedAt = ratings?.firstOrNull { it.current }?.ratedAt,
                 prediction = predicted?.score,
                 interest = interest,
                 expected = predicted?.let { Interest.expected(it.score, interest) },
@@ -161,7 +163,6 @@ internal object ListRows {
                 firstSeenAt = h.firstSeenAt,
                 values =
                     RowValues.of(
-                        h.version,
                         ratings[id],
                         predicted[id],
                         marks[id],
@@ -208,14 +209,10 @@ internal object ListRows {
         neutral: Double?,
         ids: Collection<Long> = predicted.keys,
     ): Map<Long, RowValues> {
-        // Of many — the predictions of a training — their versions by their keys a batch at a time, never every item
-        val versions =
-            if (ids.size > MANY) s.items.keysOf(ids).associate { it.id to it.version }
-            else s.items.heads(ids).mapValues { it.value.version }
         val ratings = s.ratings.ofItems(ids).groupBy { it.itemId }
         val answered = s.corrections.facetsOf(ids).filterValues { it.isNotEmpty() }.keys
-        return versions.mapValues { (id, version) ->
-            RowValues.of(version, ratings[id], predicted[id], marks[id], neutral, id in answered)
+        return ids.associateWith { id ->
+            RowValues.of(ratings[id], predicted[id], marks[id], neutral, id in answered)
         }
     }
 
@@ -316,7 +313,4 @@ internal object ListRows {
         }
         return out
     }
-
-    /** Of more items than so many, every item read and picked from. */
-    internal const val MANY = 10_000
 }

@@ -23,7 +23,7 @@ class ListKeptRowsTest {
             linked = linked,
             updatedAt = Instant.ofEpochMilli(1_700_000_000_123),
             firstSeenAt = Instant.ofEpochMilli(1_600_000_000_456),
-            values = RowValues(graded, 7.2345, 0.4567, 3.3),
+            values = RowValues(if (graded) Instant.EPOCH else null, 7.2345, 0.4567, 3.3),
             facets = facets,
             numbers = numbers,
             title = title,
@@ -58,7 +58,7 @@ class ListKeptRowsTest {
             index.commit()
             val graded = row(1L, graded = true)
             index.replace(listOf(row(2L)))
-            index.updateMarks { mapOf(first.key to RowValues(true, null, 1.0, null)) }
+            index.updateMarks { mapOf(first.key to RowValues(Instant.EPOCH, null, 1.0, null)) }
             fun visible() = index.searching { ListKeptRows.of(it, "site", listOf(1L, 2L)) }
             val before = visible()
             assertEquals(setOf(1L), before.keys)

@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
-import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_VERSION
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.StoredItem
@@ -82,8 +81,7 @@ private constructor(
 
     /**
      * Creates or updates the item the site names [item] by its id: its number — a new item is given one — and whether
-     * it is new or its version changed. The head and its version in one transaction: a stop between leaves no head
-     * without its versions.
+     * it is new or its version changed.
      */
     fun upsert(item: ItemHead, now: Instant): Upserted {
         val (changedVersion, retitled, id) =
@@ -123,17 +121,7 @@ private constructor(
                         .where(ITEM.INTERNAL_ID.eq(number))
                         .execute()
                 }
-                val newVersion = known?.value1() != item.version
-                if (newVersion) {
-                    tx.insertInto(ITEM_VERSION)
-                        .set(ITEM_VERSION.ITEM_ID, number)
-                        .set(ITEM_VERSION.VERSION, item.version)
-                        .set(ITEM_VERSION.UPDATED_AT, updatedAt)
-                        .set(ITEM_VERSION.SEEN_AT, now)
-                        .onDuplicateKeyIgnore()
-                        .execute()
-                }
-                Triple(newVersion, known == null || known.value2() != item.title, number)
+                Triple(known?.value1() != item.version, known == null || known.value2() != item.title, number)
             }
         // Told once it is kept: a reader of the change finds it. The title is a text of the item's: of a new item too
         if (retitled) textsChanged(listOf(id))
@@ -159,8 +147,8 @@ private constructor(
     fun exists(id: Long): Boolean = db.fetchExists(ITEM, ITEM.INTERNAL_ID.eq(id))
 
     /**
-     * The item removed from the library: everything the source database holds of it — its versions, values, texts,
-     * pictures, parts and every vector of them go with it; the pages kept of it went before it, with their HTML
+     * The item removed from the library: everything the source database holds of it — its values, texts, pictures,
+     * parts and every vector of them go with it; the pages kept of it went before it, with their HTML
      * ([io.github.vlsergey.recommend4me.capture.CapturedPageRepository.forget]). Nothing tells it was there: seen on
      * the site again, it is a work never seen.
      */

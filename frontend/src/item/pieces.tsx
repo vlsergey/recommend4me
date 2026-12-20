@@ -520,6 +520,7 @@ export function SearchMatchLine({ match, className }: { match: SearchMatch; clas
 /** The grade of an earlier version, when the current one is not graded yet or differs. */
 export function PreviousRating({ type, summary }: { type: ContentTypeInfo; summary: ItemSummary }) {
   const { t } = useTranslation("item");
+  if (summary.updatedAfterRating) return <Badge variant="outline" className="text-primary">{t("RatingButtons.updated")}</Badge>;
   const g = summary.previousGrade as Grade | undefined;
   if (!g) return null;
   return (

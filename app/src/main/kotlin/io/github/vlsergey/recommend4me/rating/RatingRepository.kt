@@ -10,7 +10,7 @@ import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
-data class Rating(val itemId: Long, val version: String, val grade: Int, val ratedAt: Instant)
+data class Rating(val itemId: Long, val version: String, val grade: Int, val ratedAt: Instant, val current: Boolean)
 
 /** A grade of a work as it was given: through which item, at which version, and whether it stands. */
 data class GivenRating(
@@ -23,8 +23,8 @@ data class GivenRating(
 
 /**
  * The user's grades, of the normalized works (in the dictionaries), as the items of one source see them. A grade is
- * given through an item at a version; every item of the work has it, at its own version while the grade stands — a work
- * has one such — and a new release of the item it was given through makes it a grade of before.
+ * given through an item at a version. A release leaves the grade in effect until the user replaces or withdraws it. The
+ * version stays with the grade for the history and the model.
  */
 class RatingRepository(private val db: DSLContext, private val source: String, private val works: WorkRepository) {
 
@@ -33,7 +33,15 @@ class RatingRepository(private val db: DSLContext, private val source: String, p
     /** The grades of the source's items by [condition], as [Rating]s of the item that sees them. */
     private fun seen(condition: Condition): List<Rating> {
         val r = WORK_RATING
-        return db.select(SITE_WORK.ITEM, SITE_WORK.VERSION, r.VERSION, through.VERSION, r.GRADE, r.RATED_AT)
+        return db.select(
+                SITE_WORK.ITEM,
+                SITE_WORK.VERSION,
+                r.VERSION,
+                through.VERSION,
+                r.GRADE,
+                r.RATED_AT,
+                r.IN_EFFECT,
+            )
             .from(SITE_WORK)
             .join(r)
             .on(r.WORK.eq(SITE_WORK.NORMALIZED))
@@ -47,6 +55,7 @@ class RatingRepository(private val db: DSLContext, private val source: String, p
                     if (it.value3() == it.value4()) it.value2()!! else it.value3()!!,
                     it.value5()!!,
                     it.value6()!!,
+                    it.value7()!!,
                 )
             }
     }
@@ -57,53 +66,49 @@ class RatingRepository(private val db: DSLContext, private val source: String, p
         val key = ItemKey(source, itemId)
         val work = works.of(key, now)
         works.setVersion(key, version)
-        dropCurrent(work)
         val r = WORK_RATING
-        db.insertInto(r)
-            .set(r.WORK, work)
-            .set(r.SOURCE, source)
-            .set(r.ITEM, itemId)
-            .set(r.VERSION, version)
-            .set(r.GRADE, grade)
-            .set(r.RATED_AT, now)
-            .onDuplicateKeyUpdate()
-            .set(r.GRADE, grade)
-            .set(r.RATED_AT, now)
-            .execute()
+        db.transaction { configuration ->
+            val tx = DSL.using(configuration)
+            // A grade at a previous release stays in the history. A correction at the same release replaces it.
+            tx.deleteFrom(r)
+                .where(
+                    r.WORK.eq(work),
+                    r.IN_EFFECT.isTrue,
+                    DSL.exists(
+                        DSL.selectOne()
+                            .from(through)
+                            .where(
+                                through.SOURCE.eq(r.SOURCE),
+                                through.ITEM.eq(r.ITEM),
+                                through.VERSION.eq(r.VERSION),
+                            )
+                    ),
+                )
+                .execute()
+            tx.update(r).set(r.IN_EFFECT, false).where(r.WORK.eq(work), r.IN_EFFECT.isTrue).execute()
+            tx.insertInto(r)
+                .set(r.WORK, work)
+                .set(r.SOURCE, source)
+                .set(r.ITEM, itemId)
+                .set(r.VERSION, version)
+                .set(r.GRADE, grade)
+                .set(r.RATED_AT, now)
+                .onDuplicateKeyUpdate()
+                .set(r.IN_EFFECT, true)
+                .set(r.GRADE, grade)
+                .set(r.RATED_AT, now)
+                .execute()
+        }
     }
 
-    /**
-     * The grade at the [version] taken back: the work's own of the version the item stands at, of a release before that
-     * alone.
-     */
-    fun unrate(itemId: Long, version: String) {
-        val key = ItemKey(source, itemId)
-        val work = works.of(key, Instant.now())
+    /** Withdraw the standing grade or an explicitly named release. No historical grade takes its place. */
+    fun unrate(itemId: Long, version: String?) {
+        val work = works.of(ItemKey(source, itemId), Instant.now())
         val r = WORK_RATING
-        if (version == versionOf(itemId)) dropCurrent(work)
-        else db.deleteFrom(r).where(r.WORK.eq(work), r.VERSION.eq(version)).execute()
-    }
-
-    private fun versionOf(itemId: Long): String? =
-        db.select(SITE_WORK.VERSION)
-            .from(SITE_WORK)
-            .where(SITE_WORK.SOURCE.eq(source), SITE_WORK.ITEM.eq(itemId))
-            .fetchOne()
-            ?.value1()
-
-    private fun dropCurrent(work: Long) {
-        val r = WORK_RATING
-        db.select(r.SOURCE, r.ITEM, r.VERSION)
-            .from(r)
-            .join(SITE_WORK)
-            .on(SITE_WORK.SOURCE.eq(r.SOURCE), SITE_WORK.ITEM.eq(r.ITEM), SITE_WORK.VERSION.eq(r.VERSION))
-            .where(r.WORK.eq(work))
-            .fetch()
-            .forEach {
-                db.deleteFrom(r)
-                    .where(r.WORK.eq(work), r.SOURCE.eq(it.value1()), r.ITEM.eq(it.value2()), r.VERSION.eq(it.value3()))
-                    .execute()
-            }
+        val which =
+            if (version == null) r.IN_EFFECT.isTrue
+            else r.SOURCE.eq(source).and(r.ITEM.eq(itemId)).and(r.VERSION.eq(version))
+        db.deleteFrom(r).where(r.WORK.eq(work), which).execute()
     }
 
     fun ofItem(itemId: Long): List<Rating> =
@@ -113,12 +118,10 @@ class RatingRepository(private val db: DSLContext, private val source: String, p
     fun given(itemId: Long): List<GivenRating> {
         val r = WORK_RATING
         val work = SITE_WORK.NORMALIZED
-        return db.select(r.SOURCE, r.ITEM, r.VERSION, r.GRADE, r.RATED_AT, through.VERSION)
+        return db.select(r.SOURCE, r.ITEM, r.VERSION, r.GRADE, r.RATED_AT, r.IN_EFFECT)
             .from(SITE_WORK)
             .join(r)
             .on(r.WORK.eq(work))
-            .join(through)
-            .on(through.SOURCE.eq(r.SOURCE), through.ITEM.eq(r.ITEM))
             .where(SITE_WORK.SOURCE.eq(source), SITE_WORK.ITEM.eq(itemId))
             .orderBy(r.RATED_AT.desc())
             .fetch {
@@ -127,7 +130,7 @@ class RatingRepository(private val db: DSLContext, private val source: String, p
                     it.value3()!!,
                     it.value4()!!,
                     it.value5()!!,
-                    it.value3() == it.value6(),
+                    it.value6()!!,
                 )
             }
     }
