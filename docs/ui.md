@@ -184,6 +184,9 @@ the search"), of the cards it does not show already: a card on the screen is tak
 what the page tells anew of it. A card's grade and interest buttons are disabled till the user's own are
 read (`ItemSummary.partial`), a grade never given over one unknown.
 
+Both list layouts omit rejected values. Cards exclude them before limiting the visible chips and
+computing the "+N" count and its tooltip. The work screen still shows them for review and undo.
+
 The offers of the authors' duplicates come so too (owner, 2026-11-30: "the card of a pair need not be made
 in the same answer: give the authors' ids and the other information of DuckDB to draw the answer quickly,
 and the UI loads what it needs of the cards of the pairs"): a page of them is its rows as the store of the

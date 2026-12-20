@@ -331,17 +331,14 @@ function facetValueTitle(t: TFunction<"item">, facet: ItemFacet, value: FacetVal
   );
 }
 
-/**
- * A value the work's chips show: not one only offered to answer on — not the work's — but the site's
- * own the model doubts, which stays: the site's word is never hidden.
- */
+/** Keep a site's suggestion even when the model doubts it, unless it was rejected. */
 export function shownOnCard(value: FacetValueInfo): boolean {
-  return !value.offered || value.fromSite === true;
+  return value.corrected !== "REMOVED" && (!value.offered || value.fromSite === true);
 }
 
 /**
- * The facets shown on a card, value by value ([shownOnCard]); a value the user took away is crossed
- * out, one the user confirmed or added is filled with a ✓, one the model more likely says no to is
+ * The facets shown on a card, value by value ([shownOnCard]). A confirmed or added value has a ✓,
+ * one the model more likely says no to is
  * amber-edged, and one of the site's the model doubts — not the work's until the user confirms it —
  * dashed and faded. [limit] cuts the list, the rest go into "+N" with their names in its title.
  */
@@ -359,7 +356,6 @@ export function FacetBadges({ facets, limit, className }: { facets: ItemFacet[];
           variant="secondary"
           className={cn(
             "font-normal",
-            value.corrected === "REMOVED" && "text-muted-foreground line-through",
             (value.corrected === "ADDED" || value.corrected === "CONFIRMED") && "border-yes/50 bg-yes/15",
             unlikely(value) && "border-maybe/60",
             value.offered && "border-dashed text-muted-foreground",
