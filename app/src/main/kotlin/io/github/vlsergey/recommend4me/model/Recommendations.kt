@@ -61,36 +61,29 @@ class Recommendations(
     init {
         tasks.resumption.resumes(WholeKind.FIT_GRADE_MODELS) { left, reason ->
             left.work.type?.let {
-                scheduleRetrain(
-                    it,
-                    reason,
-                    byUser = left.priority <= TaskPriority.USER,
-                    asked = left.priority == TaskPriority.ASKED,
-                )
+                scheduleRetrain(it, reason, asked = left.priority == TaskPriority.ASKED)
             }
         }
     }
 
     /**
-     * Retrains after a change. A change of the user's ([byUser]: a grade, a mark, a tag, an answer) is learnt shortly
-     * after the last of a quick series of them. A change the background work makes — the suggester's chances of every
-     * facet of every source, the reranker's likeness chunk after chunk, the pictures — comes in long streams: learnt
-     * after a minute of quiet, or twice the last training, never later than [MAX_WAIT_MS] after the first of the
-     * stream; a training of the user's change is never put off by it. The [reason] — a key the interface words — is
-     * told in the queue of the works ([Tasks.plan]) till the training begins.
+     * Retrains after a change. A change of the user's (a grade, a mark, a tag, an answer) is learnt shortly after the
+     * last of a quick series of them. A change the background work makes — the suggester's chances of every facet of
+     * every source, the reranker's likeness chunk after chunk, the pictures — comes in long streams: learnt after a
+     * minute of quiet, or twice the last training, never later than [MAX_WAIT_MS] after the first of the stream; a
+     * training of the user's change is never put off by it. The [reason] — a key the interface words — is told in the
+     * queue of the works ([Tasks.plan]) till the training begins.
      *
-     * [asked]: the user waits for this training — a grade, the mark of interest, the button (user, 2026-11-07) — and it
-     * goes ahead of the background's works. A change of the user's the user does not wait to see learnt — an answer, a
-     * tag, a mark on a picture — is learnt in its turn among the background's (user, 2026-11-15): the trainings after
-     * every answer, one after another while the user marks, kept the background waiting for 14 minutes.
+     * [asked] puts an explicit training request ahead of the background. Grades, interest and answers use a short quiet
+     * period and wait their turn with the other background tasks.
      */
     fun scheduleRetrain(
         type: String,
         reason: String,
-        byUser: Boolean = true,
         asked: Boolean = false,
         quietMs: Long = USER_QUIET_MS,
     ) {
+        val byUser = asked || reason !in MACHINE_CHANGES
         val now = System.currentTimeMillis()
         val work = trainingWork(type)
         pending.compute(type) { _, old ->
@@ -105,7 +98,7 @@ class Recommendations(
                             (waiting?.firstAt ?: now) + MAX_WAIT_MS,
                         )
                 }
-            tasks.plan(work, Instant.ofEpochMilli(due), reason, priority = priorityOf(asked, byUser)) {
+            tasks.plan(work, Instant.ofEpochMilli(due), reason, priority = TaskPriority.ASKED.takeIf { asked }) {
                 retrain(type, asked)
             }
             if (!byUser && waiting?.byUser == true) waiting else PendingTraining(waiting?.firstAt ?: now, due, byUser)
@@ -117,17 +110,6 @@ class Recommendations(
      * works before it; the request that asked does not wait for it ([Requests]).
      */
     fun trainSoon(type: String) = scheduleRetrain(type, "asked", asked = true, quietMs = 0)
-
-    /**
-     * The priority of a training the user waits for ([asked]), of a change of the user's not waited for ([byUser]),
-     * else of the background.
-     */
-    private fun priorityOf(asked: Boolean, byUser: Boolean): TaskPriority? =
-        when {
-            asked -> TaskPriority.ASKED
-            byUser -> TaskPriority.USER
-            else -> null
-        }
 
     /** A training scheduled: since the first change it waits on, when it is due, and whether it is of the user's. */
     private class PendingTraining(val firstAt: Long, val due: Long, val byUser: Boolean)
@@ -223,6 +205,9 @@ class Recommendations(
     }
 
     companion object {
+        /** The reason selects the quiet period even when restoring a training from the queue. */
+        private val MACHINE_CHANGES = setOf("chances", "noModel", "manner", "pictures", "setVectors")
+
         /** The quiet after the user's last change before the model learns it. */
         private const val USER_QUIET_MS = 3_000L
 

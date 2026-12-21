@@ -40,10 +40,10 @@ data class RatedWorkValueFillEvent(val type: String)
  * ([StagePortions]; owner, 2026-11-19: "the listener of the event of a change of the fields' models creates the task of
  * computing the fields"; docs/computations.md, 9 and 10): of the works whose data, answers, vectors, pictures, sets or
  * cast changed since it did them — the stages making them done of them first —, of every work of a source whose fields'
- * models were fitted anew ([fitted]); one task of a type after every other task, the marked and rated works not told
- * apart from the others (owner, 2026-12-15), a [PORTION] of them a turn ([turn]) — those it did longest ago first —:
- * the values the models give each made now ([WorkModelValues]), the documents of those other than kept made anew and
- * dated so, every one marked done. The last of the marked and rated done, the models of the grades are made of them
+ * models were fitted anew ([fitted]); one background task of a type, the marked and rated works not told apart from the
+ * others (owner, 2026-12-15), a [PORTION] of them a turn ([turn]) — those it did longest ago first —: the values the
+ * models give each made now ([WorkModelValues]), the documents of those other than kept made anew and dated so, every
+ * one marked done. The last of the marked and rated done, the models of the grades are made of them
  * ([RatedWorkValueFillEvent]).
  */
 @Component
@@ -92,7 +92,7 @@ class WorkFields(
             Task(KIND, type = typeId),
             null,
             reason,
-            priority = TaskPriority.WORKS,
+            priority = TaskPriority.BACKGROUND,
         ) {
             if (turn(typeId)) tasks.again("sweep")
         }

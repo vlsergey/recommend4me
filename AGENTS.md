@@ -213,18 +213,15 @@ works, reacting to these events, schedule themselves — at most with the anchor
 event of the entity it changed, and every work that reads that plans itself of it, by the event's listener;
 `EventFlowDocsTest` fails a work leading straight to another. An event is of one entity and one change — never a relay
 of many causes told as one (the works' data changed) that its listeners take apart by a flag. Planned again before it begins, a work is done
-once; planned while one alike waits its turn, it is that one. **A task has a priority** (`TaskPriority`,
-owner, 2026-11-19), the first first: `asked` — the user pressed for it (find the duplicates anew, train, the buttons of the page of the
-models, a field's model searched anew) or opened the page of a graded work (owner, 2026-11-19: no other);
-`user` — of a change of the user's the user does not wait to see learnt (an answer, a tag: named so by
-the task's owner — a request's thread is no sign, the pages a site's reading sends are requests too);
-`background`; `works` — the tasks over the works, one of a stage of a type over every work, the marked and rated
-told apart from no others (owner, 2026-12-15), going a thousand at a time, those their stage did
-longest ago first (`NextWorks`; owner, 2026-12-14: "a restart goes on from the works of the oldest date, not from
-those done lately"), planned again while some are left (`Tasks.again`), after every other task. A task planned by a running one, or by what it told, inherits its priority
-(`InheritedPriority`, a `ScopedValue`) unless it names one; planned again, a task goes after those of
-its priority planned before. The tasks wait by their priorities alone, however long a task of a
-lower one waits (owner, 2026-11-19: no two minutes). A task running is never stopped, but one that can go on from where it
+once; planned while one alike waits its turn, it is that one. **The queue has two priorities** (`TaskPriority`,
+owner, 2026-12-21). Urgent tasks (`asked`) run first when the user is waiting for a result, such as an explicit
+training or duplicate search, a comparison or the model for an opened graded work. All other tasks are
+`background`, including automatic updates after user edits and every batch over works and chapters.
+A task inherits the priority of the running task that triggered it, including through event listeners
+(`InheritedPriority`, a `ScopedValue`), unless it names its own. Within each priority the longest waiting task
+runs first. Each stage over the works of a type takes a thousand at a time, oldest stage date first
+(`NextWorks`), irrespective of marking or rating. Each further batch (`Tasks.again`) joins the back of the
+background queue. A task running is never stopped, but one that can go on from where it
 stopped — the encoding of the works' texts and chapters, from its cursor — asks between its steps whether
 a task the user asked for waits (`Tasks.outranked`), and gives way: planned again, "yielded" (owner,
 2026-11-20). **The user pauses the background works from their page and lets them go on** (owner, 2026-12-06,

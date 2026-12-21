@@ -42,8 +42,8 @@ data class SiteItemTextVectorChangeEvent(val source: String, val ids: List<Long>
  * corrected it, kept with its hash and the encoder that made them — a text is encoded again when it or the encoder
  * changed. An item is due by the dates of its own row ([SiteItemStage.TEXT_FIELD_ENCODING]): its texts dated after the
  * work did it — the one waiting longest first —, or done never or before the encoder of now ([madeBy]); a [PORTION] of
- * them a turn ([turn]), planned again while more are due, after every other work of the queue: the texts new or changed
- * encoded, those gone dropped, every item dated done as its texts were read, those whose vectors changed dated so
+ * them a turn ([turn]), planned again while more are due, in the background: the texts new or changed encoded, those
+ * gone dropped, every item dated done as its texts were read, those whose vectors changed dated so
  * ([WorkDatum.TEXT_FIELD_VECTORS]) — the index of the list brings it in, and the stages over the works reading it see
  * it.
  *
@@ -94,13 +94,13 @@ class TextVectors(
     /** What a site says of its items written: their texts encoded. */
     @EventListener fun itemsWritten(event: SiteItemWriteEvent) = plan(event.source, "items")
 
-    /** The texts of the items of the [source] planned, for the [reason]: after every other work of the queue. */
+    /** The texts of the items of the [source] planned, for the [reason] in the background. */
     private fun plan(source: String, reason: String) =
         tasks.plan(
             Task(KIND, source = source),
             null,
             reason,
-            priority = TaskPriority.WORKS,
+            priority = TaskPriority.BACKGROUND,
         ) {
             if (turn(source)) tasks.again(if (tasks.outranked) "yielded" else "sweep")
         }

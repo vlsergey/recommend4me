@@ -29,9 +29,9 @@ private val log = LoggerFactory.getLogger(PartVectors::class.java)
  * averaged away —, what the search by meaning finds a passage by, and the tags by the work's own text too. A part is
  * due when its text changed after its vectors were written ([PartVectorRepository.due]: the one waiting longest first),
  * or when they were written before the date the encoding of now is required after — another encoder ([madeBy]); a
- * [PORTION] of them a turn, planned again while more are due, after every other work of the queue. Written, a part is
- * dated encoded as its text was read. The sites' centres of the full-text vectors come with a version of the
- * application alone, the chapters' full-text vectors made anew by its migration.
+ * [PORTION] of them a turn, planned again while more are due, in the background. Written, a part is dated encoded as
+ * its text was read. The sites' centres of the full-text vectors come with a version of the application alone, the
+ * chapters' full-text vectors made anew by its migration.
  */
 @Service
 class PartVectors(
@@ -88,13 +88,13 @@ class PartVectors(
      */
     fun windowsSince(typeId: String, encoder: TextEncoder): Instant = windowsSince(lists.of(typeId), encoder.windowsId)
 
-    /** The chapters of the [source] planned, for the [reason]: after every other work of the queue. */
+    /** The chapters of the [source] planned, for the [reason] in the background. */
     private fun plan(source: String, reason: String) =
         tasks.plan(
             Task(KeyedKind.ENCODE_SITE_ITEM_CHAPTERS, source = source),
             null,
             reason,
-            priority = TaskPriority.WORKS,
+            priority = TaskPriority.BACKGROUND,
         ) {
             if (turn(source)) tasks.again(if (tasks.outranked) "yielded" else "sweep")
         }

@@ -46,10 +46,7 @@ class TaskSteps(
         }
     }
 
-    /**
-     * The page of the background works lists, a row a work as [shows] tells it: of the works over the works of a kind,
-     * the marked and rated apart from the rest, those a screen waiting on one work cannot ask by what they are.
-     */
+    /** Check the queue rows directly, including tasks with no individual status endpoint. */
     @Then("the page of the background works lists:")
     fun lists(rows: DataTable) {
         val listed = tasks.listTasks().body!!.rows
@@ -123,6 +120,7 @@ class TaskSteps(
                 isIn(it, state) &&
                 (row["of"] == null || it.type == row["of"]) &&
                 (row["site"] == null || it.source == row["site"]) &&
+                (row["priority"] == null || it.planned?.priority?.value == row["priority"]) &&
                 fits(it, row)
         }
     }

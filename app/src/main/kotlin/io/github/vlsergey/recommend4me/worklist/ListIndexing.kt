@@ -1,8 +1,6 @@
 package io.github.vlsergey.recommend4me.worklist
 
-import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.api.model.TaskResultKey
-import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.SiteItemRemoveEvent
 import io.github.vlsergey.recommend4me.model.KeptModels
@@ -72,21 +70,10 @@ class ListIndexing(
 
     /** The writing of what waits of the source [sourceId] planned, for the [reason]. */
     fun plan(sourceId: String, reason: String) {
-        val typeId = stores.typeOf(sourceId).id
-        // An index never made — an empty list — goes ahead of the background's works; else of the priority of what
-        // planned it, the user's of the user's word ([ListRelisting])
-        tasks.plan(
-            Task(WORK, source = sourceId),
-            Instant.now().plusSeconds(QUIET_SECONDS),
-            reason,
-            priority = TaskPriority.USER.takeIf { never(typeId) },
-        ) {
+        tasks.plan(Task(WORK, source = sourceId), Instant.now().plusSeconds(QUIET_SECONDS), reason) {
             if (write(sourceId)) tasks.again(MORE)
         }
     }
-
-    /** Whether the list of the content type [typeId] is empty: its index holds no row, never written or made anew. */
-    private fun never(typeId: String): Boolean = !indexes.of(typeId).searching { it.fetchExists(ITEM) }
 
     // What the last run of the application left undone of it: planned again by the queue at its start
     init {

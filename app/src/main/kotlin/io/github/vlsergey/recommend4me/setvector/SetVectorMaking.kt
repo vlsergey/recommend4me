@@ -28,8 +28,8 @@ private val log = LoggerFactory.getLogger(SetVectorMaking::class.java)
  * site's data, not to the index of the list): of the items whose reviews or pictures changed after it did them
  * ([SiteItemStage.SET_VECTOR_MAKING]; the one waiting longest first), that it never did, or did before the directions
  * were of another encoder than the one in use ([opened]); a [PORTION] of them a turn ([turn]), planned again while more
- * are due, after every other work of the queue: of every kind of set, each item's set made of its members now and kept,
- * every item dated done as its data were read, those whose set came out other dated so
+ * are due, in the background: of every kind of set, each item's set made of its members now and kept, every item dated
+ * done as its data were read, those whose set came out other dated so
  * ([io.github.vlsergey.recommend4me.worklist.WorkDatum.SET_VECTORS]) — the index of the list brings it in, and the
  * fields and the expectations read them.
  *
@@ -90,7 +90,7 @@ class SetVectorMaking(
 
     /** The sets of the items of the [source] planned, for the [reason]. */
     private fun plan(source: String, reason: String) =
-        tasks.plan(task(source), null, reason, priority = TaskPriority.WORKS) {
+        tasks.plan(task(source), null, reason, priority = TaskPriority.BACKGROUND) {
             if (turn(source)) tasks.again("sweep")
         }
 

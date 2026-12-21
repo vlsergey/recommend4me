@@ -127,15 +127,14 @@ gives an author's own key, the normalized author of the key of the same name is 
 its name to the normalized fandom of the same name anyway, its key of no works let go as a twin
 (`UnusedFandoms`).
 
-A MILLION WORKS ARE ENCODED A PORTION AT A TIME, THE LIKELIEST FIRST (user, 2026-11-17; owner, 2026-11-19):
-the texts of the items are a task over the items of a source (`TextVectors`: a thousand items a
-turn, by the dates of their own rows, `SiteItemStage`; owner, 2026-12-16), after every other task,
-each turn planning the next, so a grade or a training goes between them; the items whose texts
-changed longest ago first, then those never done or done before the encoder of now. The chapters are a task over the
-chapters of a source (`PartVectors`, owner, 2026-12-15): 200 chapters a turn, after every other
-task, those whose texts changed after their vectors were written — the one waiting longest first —
-and those encoded before the encoding of now was required, by the dates of the chapters themselves
-(`part.text_changed_at`, `part.encoded_at`). A work whose page the user waits on has its texts encoded ahead of everything.
+A MILLION WORKS ARE ENCODED A PORTION AT A TIME. The queue runs urgent requests first and background
+tasks in arrival order (owner, 2026-12-21). Automatic updates after edits and encoding share the same
+background priority. Each further batch joins the back of the queue. For each source, `TextVectors`
+takes a thousand items per turn by their dates (`SiteItemStage`, owner, 2026-12-16). Items whose texts
+changed longest ago come first, then those never done or done before the current encoder. `PartVectors`
+takes 200 chapters per turn, longest waiting first (owner, 2026-12-15). A chapter is due when its text
+changed after its vectors were written or the current encoding was required since then
+(`part.text_changed_at`, `part.encoded_at`).
 Archive of Our Own has browser tracking and single pages, one request at a time, five seconds
 apart, with "bot" in the user agent, as the site asks of anything automated.
 After a manual refresh, the application keeps the full AO3 page for offline parsing if the parser read

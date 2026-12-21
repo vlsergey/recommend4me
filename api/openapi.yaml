@@ -7506,15 +7506,13 @@ components:
     TaskPriority:
       type: string
       description: >
-        Where a task of the queue waits, the first first: asked - of the user's action, its result wanted on the screen at once; user - of a
-        change of the user's not waited for; background - of every other change; works - over every work, a portion
-        at a time, after every other task. A task planned by another, or by what it told, has its priority unless it
-        names one; the tasks wait by their priorities alone
+        Urgent tasks (asked) whose results the user is waiting for run before background tasks.
+        Background includes automatic updates after edits and each batch of works or chapters.
+        Within each priority the longest waiting task runs first. A task inherits the priority
+        of the task that triggered it unless it specifies its own.
       enum:
         - asked
-        - user
         - background
-        - works
 
     TaskStep:
       type: string

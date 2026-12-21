@@ -68,12 +68,12 @@ class WorkTexts(
     @EventListener fun chaptersWritten(event: SiteItemChapterChangeEvent) = chapters(event.source, "parts")
 
     private fun site(source: String, reason: String) =
-        tasks.plan(Task(SITE, source = source), null, reason, priority = TaskPriority.WORKS) {
+        tasks.plan(Task(SITE, source = source), null, reason, priority = TaskPriority.BACKGROUND) {
             if (turn(source, SearchSection.SITE)) tasks.again("sweep")
         }
 
     private fun chapters(source: String, reason: String) =
-        tasks.plan(Task(CHAPTERS, source = source), null, reason, priority = TaskPriority.WORKS) {
+        tasks.plan(Task(CHAPTERS, source = source), null, reason, priority = TaskPriority.BACKGROUND) {
             if (turn(source, SearchSection.CHAPTERS)) tasks.again("sweep")
         }
 

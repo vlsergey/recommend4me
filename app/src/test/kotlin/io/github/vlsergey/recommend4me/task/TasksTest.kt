@@ -386,7 +386,8 @@ class TasksTest {
     }
 
     @Test
-    fun `the tasks go by their priorities alone, however long one of a lower one waited`() {
+    fun `urgent work comes first and batches and automatic updates share one background order`() {
+        assertEquals(listOf("asked", "background"), TaskPriority.entries.map { it.value })
         val now = Instant.now()
         fun waiter(what: QueueKind, waited: Long, priority: TaskPriority) =
             Waiter(
@@ -396,13 +397,13 @@ class TasksTest {
                 true,
                 priority,
             )
-        val works = waiter(KeyedKind.PREDICT_WORKS, HOUR, TaskPriority.WORKS)
-        val background = waiter(KeyedKind.ENCODE_TAG_NAMES, HOUR, TaskPriority.BACKGROUND)
-        val user = waiter(KeyedKind.RELIST_CHANGED_WORKS, 2, TaskPriority.USER)
+        val works = waiter(KeyedKind.PREDICT_WORKS, HOUR, TaskPriority.BACKGROUND)
+        val background = waiter(KeyedKind.ENCODE_TAG_NAMES, 3, TaskPriority.BACKGROUND)
+        val edit = waiter(KeyedKind.RELIST_CHANGED_WORKS, 2, TaskPriority.BACKGROUND)
         val asked = waiter(WholeKind.FIT_GRADE_MODELS, 1, TaskPriority.ASKED)
         assertEquals(
-            listOf(asked, user, background, works),
-            listOf(works, background, user, asked).sortedWith(Turns.ORDER),
+            listOf(asked, works, background, edit),
+            listOf(edit, background, works, asked).sortedWith(Turns.ORDER),
         )
     }
 
@@ -410,17 +411,17 @@ class TasksTest {
     fun `a task planned by a running one is of its priority, unless it names one, any other of the background`() {
         val tasks = tasks()
         val later = Instant.now().plusSeconds(60)
-        tasks.plan(Task(WholeKind.MEASURE_WORK_SIZES, type = "t"), null, "start", priority = TaskPriority.USER) {
+        tasks.plan(Task(WholeKind.MEASURE_WORK_SIZES, type = "t"), null, "start", priority = TaskPriority.ASKED) {
             tasks.plan(Task(KeyedKind.MAKE_WORK_MANNERS, type = "t"), later, "items") {}
-            tasks.plan(Task(KeyedKind.ENCODE_TAG_NAMES), later, "tags", priority = TaskPriority.WORKS) {}
+            tasks.plan(Task(KeyedKind.ENCODE_TAG_NAMES), later, "tags", priority = TaskPriority.BACKGROUND) {}
         }
         // The first alone run: the ones it planned held, to be read as planned
         background.runFirst()
         tasks.plan(Task(WholeKind.NAME_TAGS), later, "tags") {}
         assertEquals(
             mapOf(
-                TaskKind.MAKE_WORK_MANNERS to TaskPriority.USER,
-                TaskKind.ENCODE_TAG_NAMES to TaskPriority.WORKS,
+                TaskKind.MAKE_WORK_MANNERS to TaskPriority.ASKED,
+                TaskKind.ENCODE_TAG_NAMES to TaskPriority.BACKGROUND,
                 TaskKind.NAME_TAGS to TaskPriority.BACKGROUND,
             ),
             tasks.planned.associate { it.work.what to it.priority },
@@ -432,12 +433,12 @@ class TasksTest {
         val tasks = tasks()
         val scores = Task(KeyedKind.PREDICT_WORKS, type = "books")
         val seen = java.util.Collections.synchronizedList(ArrayList<TaskPriority>())
-        tasks.plan(scores, null, "sweep", priority = TaskPriority.WORKS) {
+        tasks.plan(scores, null, "sweep", priority = TaskPriority.BACKGROUND) {
             seen += tasks.running!!.priority
             if (seen.size == 1) tasks.again("sweep")
         }
         background.run()
-        assertEquals(listOf(TaskPriority.WORKS, TaskPriority.WORKS), seen)
+        assertEquals(listOf(TaskPriority.BACKGROUND, TaskPriority.BACKGROUND), seen)
     }
 
     @Test

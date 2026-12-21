@@ -52,11 +52,11 @@ data class WorkMannerFillEvent(val type: String)
  * THE MANNERS OF THE TEXTS — THE STAGE [WorkStage.WORK_MANNER_MAKING] OF THE TASKS OVER THE WORKS ([StagePortions]): of
  * the works whose chapters, data, items or language changed since it did them, the top of the words of every item's
  * text made where its text or language changed ([WorkManners]), the counts of its language with it, and the tops of
- * their authors and series made anew of their works' ([MannerGroups]) —; one task of a type over every work after every
- * other task, a [PORTION] of them a turn, those it did longest ago first; every work marked done, those whose tops
- * changed dated so, of every item of their works: the expectations read them. The tops of the languages made of their
- * counts by a task of their own after a quiet ([planLanguages]). No word fitted on every text of the type: every work's
- * top is its own (owner, 2026-12-01).
+ * their authors and series made anew of their works' ([MannerGroups]) —; one background task of a type over every work,
+ * a [PORTION] of them a turn, those it did longest ago first; every work marked done, those whose tops changed dated
+ * so, of every item of their works: the expectations read them. The tops of the languages made of their counts by a
+ * task of their own after a quiet ([planLanguages]). No word fitted on every text of the type: every work's top is its
+ * own (owner, 2026-12-01).
  */
 @Component
 class Manners(
@@ -107,7 +107,7 @@ class Manners(
             Task(MAKING, type = typeId),
             null,
             reason,
-            priority = TaskPriority.WORKS,
+            priority = TaskPriority.BACKGROUND,
         ) {
             if (turn(typeId)) tasks.again("sweep")
         }

@@ -1,6 +1,5 @@
 package io.github.vlsergey.recommend4me.worklist
 
-import io.github.vlsergey.recommend4me.api.model.TaskPriority
 import io.github.vlsergey.recommend4me.api.model.TaskResultKey
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.Stores
@@ -47,17 +46,9 @@ class ListRelisting(
         planWorks(type.id, reason)
     }
 
-    /**
-     * The asking of the items of the works of the content type [typeId] the user's word changed planned, for the
-     * [reason]: of the user's own action, ahead of the background's works.
-     */
+    /** Request a list update for the changed works of [typeId] after a short quiet period. */
     fun planWorks(typeId: String, reason: String) =
-        tasks.plan(
-            Task(WORKS, type = typeId),
-            Instant.now().plusSeconds(QUIET_SECONDS),
-            reason,
-            priority = TaskPriority.USER.takeIf { reason in USERS },
-        ) {
+        tasks.plan(Task(WORKS, type = typeId), Instant.now().plusSeconds(QUIET_SECONDS), reason) {
             if (relistWorks(typeId)) tasks.again(MORE)
         }
 
@@ -135,8 +126,5 @@ class ListRelisting(
 
         /** The reason a turn with more left after its portion plans the next. */
         private const val MORE = "sweep"
-
-        /** The reasons that are the user's own actions: their asking goes ahead of the background's works. */
-        private val USERS = setOf("answer", "grade", "interest")
     }
 }

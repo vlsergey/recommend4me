@@ -106,12 +106,11 @@ class FinishedTask(
 )
 
 /**
- * EVERY COMPUTATION OF THE BACKGROUND, ONE AT A TIME, IN THE ORDER ASKED, EACH WHOLE — THE USER'S FIRST: a work the
- * user's action in the interface asked for — the search of the duplicates, the model of the pairs after an answer, a
- * training after a grade, what a model that had not seen a work says of it, a comparison pressed — waits ahead of every
- * work of the background, those among themselves in the order asked (user, 2026-11-07); a work running is never stopped
- * for it. The training of the grades and of interest, a model that had not seen a graded work, the suggesters of the
- * facets and the chances after the user's answers, the comparisons of methods, the counting and the vectors of the
+ * ONE COMPUTATION AT A TIME. Urgent work the user awaits, such as an explicit training request or the held-out model of
+ * a graded work, goes ahead of all background work. Automatic updates after edits and batches over works or chapters
+ * share the background priority. Each priority runs in arrival order. A task already running can yield between batches
+ * ([outranked]). The training of the grades and of interest, a model that had not seen a graded work, the suggesters of
+ * the facets and the chances after the user's answers, the comparisons of methods, the counting and the vectors of the
  * tags, the reranker reading pairs, the vectors of texts, chapters, pictures and sets, the index of the search. The
  * heavy ones read 27 718 games with their vectors, a gigabyte and more; eight at once — a training in the background,
  * the held-out models of the pages opened meanwhile — ran the heap out (2026-10-15); and the user wants no computation

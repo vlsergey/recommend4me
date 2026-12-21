@@ -41,6 +41,6 @@ class WorkFeatureCounts(private val recommendations: Recommendations, private va
         if (changes == 0) return
         val due = stores.contentType(type).autoChanges.count(ModelAutoChanges.GRADES, changes)
         log.info("{}: {} items have new {}: {}", type, changes, reason, if (due) "retraining" else "counted")
-        if (due) recommendations.scheduleRetrain(type, reason, byUser = false)
+        if (due) recommendations.scheduleRetrain(type, reason)
     }
 }

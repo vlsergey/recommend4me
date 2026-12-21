@@ -63,8 +63,7 @@ class TrainingTriggers(
      * made (the second stage of four, docs/computations.md): the models of the grades made of them next, the third.
      */
     @EventListener
-    fun ratedValuesFilled(event: RatedWorkValueFillEvent) =
-        recommendations.scheduleRetrain(event.type, "chances", byUser = false)
+    fun ratedValuesFilled(event: RatedWorkValueFillEvent) = recommendations.scheduleRetrain(event.type, "chances")
 
     /**
      * A site's item removed: of a graded work, the training's work changed — an item fewer, or the work gone with its
@@ -81,7 +80,7 @@ class TrainingTriggers(
     fun trainIfMissing(event: TypeStoreOpenEvent) {
         val t = stores.type(event.type) ?: return
         if (kept.load(t) == null && t.sources.any { it.ratings.gradeCounts().isNotEmpty() }) {
-            recommendations.scheduleRetrain(t.id, "noModel", byUser = false)
+            recommendations.scheduleRetrain(t.id, "noModel")
         }
     }
 }

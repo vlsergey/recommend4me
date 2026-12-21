@@ -6,7 +6,7 @@ import io.github.vlsergey.recommend4me.api.model.TaskPriority
  * THE PRIORITY A TASK PLANNED INHERITS (owner, 2026-11-19: "the tasks created may inherit this priority, through
  * ScopedValues, unless told otherwise"): a task planned or run by a task running — or by a listener of what it told
  * once its turn was given back — is of that task's priority; any other of the background, a request's too — the pages a
- * site's reading sends are requests as the user's answers are: a task of the user's change names its priority.
+ * site's reading sends are requests as the user's answers are. An urgent action names its priority.
  */
 internal object InheritedPriority {
     private val running: ScopedValue<TaskPriority> = ScopedValue.newInstance()

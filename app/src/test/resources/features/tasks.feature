@@ -9,8 +9,8 @@ Feature: The queue of the background works
       | work |
       | tq1  |
     Then the page of the background works shows:
-      | work           | of     | site    | state   | for   |
-      | writeListIndex | penned | penneda | planned | items |
+      | work           | of     | site    | state   | for   | priority   |
+      | writeListIndex | penned | penneda | planned | items | background |
     When the background has run
     Then the page of the background works shows:
       | work           | of     | site    | state |
@@ -20,8 +20,8 @@ Feature: The queue of the background works
   Scenario: The search learnt anew at the user's asking is planned at once, then done
     When the user has the search of "penned" learn anew
     Then the page of the background works shows:
-      | work             | of     | state   | for   |
-      | fitSearchWeights | penned | planned | asked |
+      | work             | of     | state   | for   | priority |
+      | fitSearchWeights | penned | planned | asked | asked    |
     When the background has run
     Then the page of the background works shows:
       | work             | of     | state |
@@ -51,14 +51,14 @@ Feature: The queue of the background works
       | tq3  |
     When the user pauses the background works as the chapters of the work "tq3" of "penneda" are encoded
     Then the page of the background works lists:
-      | work                   | of     | state   |
-      | encodeSiteItemChapters | penned | planned |
+      | work                   | of     | state   | priority   |
+      | encodeSiteItemChapters | penned | planned | background |
     When the background has run
     And the application starts again
     Then the page of the background works tells them "paused", the card "set aside"
     And the page of the background works lists:
-      | work                   | of     | state   |
-      | encodeSiteItemChapters | penned | planned |
+      | work                   | of     | state   | priority   |
+      | encodeSiteItemChapters | penned | planned | background |
     When the user lets the background works go on
     And the background has run
     Then the page of the background works lists no work "encodeSiteItemChapters" of "penned" to be done
@@ -83,7 +83,11 @@ Feature: The queue of the background works
       | work |
       | tq5  |
     When the user grades the work "tq5" of "penneda" 5
-    And the background has run
+    Then the page of the background works lists:
+      | work               | of     | state   | for   | priority   |
+      | relistChangedWorks | penned | planned | grade | background |
+      | fitGradeModels     | penned | planned | grade | background |
+    When the background has run
     Then the page of the background works lists:
       | work         | of     | state | to      |
       | predictWorks | penned | done  | the end |

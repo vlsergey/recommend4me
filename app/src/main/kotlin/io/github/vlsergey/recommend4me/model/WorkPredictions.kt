@@ -28,10 +28,10 @@ private val log = LoggerFactory.getLogger(WorkPredictions::class.java)
  * 2026-11-19: "its work (writing the computed fields) leads to planning the task 'set the grade and the interest'";
  * docs/computations.md, 9 and 10): of the works whose data, answers, grades, items, fields, vectors, pictures or sets
  * changed since it did them — the fields done of them first —, of every work by a new model of the grades ([begin]);
- * one task of a type over every work after every other task, a [PORTION] of them a turn ([turn]) — those it did longest
- * ago first —: each scored by the models kept of the fields the index of the list keeps ([EveryWork.ofKeys]), their
- * predictions written where they changed ([Scoring.score]), every one marked done. Of no model of the grades, none
- * scored. Planned by what the expectations read ([PredictionTriggers]).
+ * one background task of a type over every work, a [PORTION] of them a turn ([turn]) — those it did longest ago first
+ * —: each scored by the models kept of the fields the index of the list keeps ([EveryWork.ofKeys]), their predictions
+ * written where they changed ([Scoring.score]), every one marked done. Of no model of the grades, none scored. Planned
+ * by what the expectations read ([PredictionTriggers]).
  *
  * THE AVERAGE WORK of a new model counted along its pass ([AverageCount]) — every work's features and vectors as they
  * are scored — kept at the end of the pass, for the next training ([AverageWorkRepository]); where it stands kept in
@@ -85,7 +85,7 @@ class WorkPredictions(
             Task(KIND, type = typeId),
             null,
             reason,
-            priority = TaskPriority.WORKS,
+            priority = TaskPriority.BACKGROUND,
         ) {
             if (turn(typeId)) tasks.again("sweep")
         }

@@ -31,10 +31,9 @@ data class SiteItemCastEncodeEvent(val source: String, val ids: List<Long>)
  * it did them ([SiteItemStage.CAST_NAME_ENCODING]; the one waiting longest first), or that it never did, the texts
  * every way of reading the casts asks for ([CastReader.encoded]) — the names, the pairings written so — encoded and
  * kept as the short texts are ([PhraseVectors]), a text once; a [PORTION] of them a turn ([turn]), planned again while
- * more are due, after every other work of the queue: every item dated done as its data were read, those of texts
- * encoded anew dated so ([io.github.vlsergey.recommend4me.worklist.WorkDatum.CAST_NAME_VECTORS]) — the index of the
- * list brings it in, and the fields read them ([CastReading]). In the queue of the computations ([Tasks]), never on the
- * thread of a request.
+ * more are due, in the background: every item dated done as its data were read, those of texts encoded anew dated so
+ * ([io.github.vlsergey.recommend4me.worklist.WorkDatum.CAST_NAME_VECTORS]) — the index of the list brings it in, and
+ * the fields read them ([CastReading]). In the queue of the computations ([Tasks]), never on the thread of a request.
  */
 @Component
 class CastNames(
@@ -66,7 +65,7 @@ class CastNames(
             Task(KIND, source = source),
             null,
             reason,
-            priority = TaskPriority.WORKS,
+            priority = TaskPriority.BACKGROUND,
         ) {
             if (turn(source)) tasks.again("sweep")
         }
