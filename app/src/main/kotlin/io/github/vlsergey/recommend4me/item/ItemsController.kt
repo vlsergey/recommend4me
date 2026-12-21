@@ -11,6 +11,7 @@ import io.github.vlsergey.recommend4me.picture.PictureService
 import io.github.vlsergey.recommend4me.picture.Served
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.PageDownload
+import io.github.vlsergey.recommend4me.source.SiteRateLimited
 import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.StoredItem
@@ -142,6 +143,8 @@ class ItemsController(
     private fun download(store: SourceStore, pages: PageDownload, item: Long): Boolean =
         try {
             pages.refresh(item, contexts.of(store.id))
+        } catch (_: SiteRateLimited) {
+            throw Refusal.SITE_RATE_LIMITED.refuse(HttpStatus.TOO_MANY_REQUESTS, "${store.id} limited downloads")
         } catch (e: Exception) {
             // A boundary: the plugin of a source reads a site, and whatever breaks there — the network, the site's
             // page, the plugin itself — is the site's silence to the user, never the request's failure

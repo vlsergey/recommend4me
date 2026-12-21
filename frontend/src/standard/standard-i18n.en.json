@@ -29,6 +29,7 @@
   "error.notInDictionary": "“{{value}}” is not in the dictionary: choose one of the list",
   "error.notUndoable": "This word is no longer what the pair has: a newer word was said on it",
   "error.refreshFailed": "The source could not download the work's page",
+  "error.siteRateLimited": "The site has temporarily limited downloads. Try again later.",
   "error.siteField": "The field “{{field}}” is the site's word, it is not corrected",
   "error.tagField": "A tag is answered on by its number, not as a value of a field",
   "error.universeField": "A universe is answered on by its number, not as a value of a field",

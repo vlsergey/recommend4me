@@ -26,6 +26,12 @@ class SiteSteps(private val sites: FakeSites, private val settings: SettingsCont
         sites.answers(address, bytes, type)
     }
 
+    @Given("the site answers {string} with the HTTP response saved as {string}")
+    fun recorded(address: String, saved: String) {
+        val response = javaClass.getResource("/$saved")?.readText() ?: error("No response saved as $saved")
+        sites.recorded(address, response.replace("\r\n", "\n"))
+    }
+
     /**
      * The site answers a query sent to the [address] in a request's body — of a query service, every query to one
      * address — holding [holding] with the answer its plugin keeps saved as [saved].

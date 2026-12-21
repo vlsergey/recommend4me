@@ -24,7 +24,7 @@ import org.springframework.mock.http.client.MockClientHttpResponse
  * answers it. What was asked is kept, in order ([asked]), the queries too ([queried]).
  */
 class FakeSites : ClientHttpRequestFactory {
-    private val pages = ConcurrentHashMap<String, Pair<ByteArray, MediaType>>()
+    private val pages = ConcurrentHashMap<String, () -> ClientHttpResponse>()
     private val onward = ConcurrentHashMap<String, String>()
 
     /** The answers of the queries sent in a body: the address, what the query holds, the answer and its type. */
@@ -45,7 +45,21 @@ class FakeSites : ClientHttpRequestFactory {
 
     /** The site answers the [address] with the [body] of the [type]. */
     fun answers(address: String, body: ByteArray, type: MediaType) {
-        pages[address] = body to type
+        pages[address] = { MockClientHttpResponse(body, HttpStatus.OK).apply { headers.contentType = type } }
+    }
+
+    /** Replay a captured text response, including repeated headers. Each request reads a fresh body stream. */
+    fun recorded(address: String, response: String) {
+        val lines = response.substringBefore("\n\n").lines()
+        val status = HttpStatus.valueOf(lines.first().split(' ')[1].toInt())
+        val body = response.substringAfter("\n\n").toByteArray()
+        pages[address] = {
+            MockClientHttpResponse(body, status).apply {
+                lines.drop(1).forEach { line ->
+                    headers.add(line.substringBefore(':'), line.substringAfter(':').trim())
+                }
+            }
+        }
     }
 
     /** How many requests of an address are left the site does not answer — the connection refused —, by address. */
@@ -128,7 +142,7 @@ class FakeSites : ClientHttpRequestFactory {
         return when {
             to != null -> MockClientHttpResponse(ByteArray(0), HttpStatus.FOUND).apply { headers.location = URI(to) }
             page == null -> MockClientHttpResponse(ByteArray(0), HttpStatus.NOT_FOUND)
-            else -> MockClientHttpResponse(page.first, HttpStatus.OK).apply { headers.contentType = page.second }
+            else -> page()
         }
     }
 

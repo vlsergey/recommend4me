@@ -15,6 +15,9 @@ import org.springframework.web.client.RestClient
  * [asked] does, and tells where it came to.
  */
 
+/** A site refused an automatic download with HTTP 429. It may give no indication of when to retry. */
+class SiteRateLimited : RuntimeException()
+
 /**
  * What a site answered a request with: its [status] and its [body], read as the answer's charset says or as UTF-8, at
  * the address [url] the site's redirects led to; or, of a request that got no answer — a connection refused, lost,

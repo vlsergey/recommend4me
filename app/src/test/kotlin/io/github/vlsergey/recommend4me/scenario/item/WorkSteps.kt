@@ -7,11 +7,15 @@ import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.refusal.RefusalAnswers
+import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** What the application shows of a work: its screen, as the user reads it, and the work read anew of its site. */
@@ -42,6 +46,15 @@ class WorkSteps(
     @When("the user asks for the work {string} of {string} anew")
     fun readAnew(siteId: String, source: String) =
         assertEquals(200, items.refreshItem(source, idOf(source, siteId)).statusCode.value())
+
+    @Then("refreshing the work {string} of {string} reports a download limit without a retry time")
+    fun rateLimited(siteId: String, source: String) {
+        val refused = assertFailsWith<Refused> { items.refreshItem(source, idOf(source, siteId)) }
+        val response = RefusalAnswers().refused(refused)
+        assertEquals(429, response.statusCode.value())
+        assertEquals("standard:error.siteRateLimited", response.body!!.properties!!["code"])
+        assertNull(response.headers.getFirst("Retry-After"))
+    }
 
     /**
      * Whether the work's chapters have their texts, a row a chapter by its id on the site and "yes" or "no": a text

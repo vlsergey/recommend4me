@@ -99,6 +99,7 @@ enum class Refusal(val code: String, private val params: List<String> = emptyLis
     NO_DOWNLOADS("noDownloads"),
     SITE_SILENT("siteSilent", listOf("error")),
     REFRESH_FAILED("refreshFailed"),
+    SITE_RATE_LIMITED("siteRateLimited"),
     BAD_GRADE("badGrade", listOf("min", "max")),
     BAD_MARK("badMark"),
     BAD_ANSWER("badAnswer"),
