@@ -10,12 +10,16 @@ import java.time.Instant
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.h2.tools.RunScript
 import org.jooq.DSLContext
 import org.jooq.SQLDialect
 import org.jooq.impl.DSL
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpStatus
+import org.springframework.http.client.ClientHttpResponse
 import org.springframework.web.client.RestClient
 
 /**
@@ -62,6 +66,42 @@ class F95GamesTest {
     /** The game of the thread 317174, written: its number. */
     private fun game() =
         memory.items.upsert(ItemHead("317174", "https://f95zone.to/threads/317174/", "Sit Amet", "v1.0"), now).id
+
+    @Test
+    fun `a browser challenge stops automatic retries at this version without marking the game missing`() {
+        // https://f95zone.to/threads/32422/ on 2026-12-21: HTTP 403, Cf-Mitigated: challenge.
+        // The thread was already recorded as refused at v0.10.3.
+        val url = "https://f95zone.to/threads/32422/"
+        val item = ItemHead("32422", url, "Wife Adventures - The Control App", "v0.10.3")
+        val id = memory.items.upsert(item, now).id
+        dsl.execute("INSERT INTO item(internal_id, site_id, version) VALUES (?, ?, ?)", id, item.siteId, item.version)
+        val http =
+            RestClient.builder()
+                .requestInterceptor { request, _, _ ->
+                    assertEquals(url, request.uri.toString())
+                    object : ClientHttpResponse {
+                        override fun getStatusCode() = HttpStatus.FORBIDDEN
+
+                        override fun getStatusText() = "Forbidden"
+
+                        override fun getHeaders() = HttpHeaders().apply { set("Cf-Mitigated", "challenge") }
+
+                        // Only the title of the captured page, without Cloudflare's scripts and tokens.
+                        override fun getBody() = "<title>Just a moment...</title>".byteInputStream()
+
+                        override fun close() = Unit
+                    }
+                }
+                .build()
+        val source = F95Zone(http)
+        assertEquals(listOf(id), threads.needingDetails(includeGuestPages = true))
+        repeat(2) {
+            val error = assertFailsWith<F95Exception> { source.pageDownload.refresh(id, context) }
+            assertEquals(HttpStatus.FORBIDDEN.value(), error.status)
+            assertTrue(threads.needingDetails(includeGuestPages = true).isEmpty())
+            assertNull(memory.items.find(id)!!.unavailable)
+        }
+    }
 
     @Test
     fun `automatic thread and review selection skip missing pages until a successful visit`() {

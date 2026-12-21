@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.contenttype.AgeRating
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.MemorySourceContext
+import io.github.vlsergey.recommend4me.source.StoredItem
 import io.github.vlsergey.recommend4me.source.Unavailable
 import java.time.Instant
 import kotlin.test.Test
@@ -36,7 +37,8 @@ class FicbookPagesTest {
         val url = "https://ficbook.net/readfic/8468796"
         val old = CapturedPage(url, page("8468796.html"), now)
         val id = source.capture(old, context).single()
-        val item = context.items.find(id)!!
+        val item = StoredItem(id, "8468796", url, "Весеннее обострение", "", now, now)
+        assertEquals(item, context.items.find(id))
         val text = context.parts.getValue("8468796").getValue("text")
         source.capture(CapturedPage(url, page("missing.html"), now.plusSeconds(1)), context)
         source.capture(old, context)
