@@ -39,6 +39,12 @@ class Ao3Pages(private val context: SourceContext) {
     private val fields = Ao3Fields(items)
     private val series = Ao3Series(items)
 
+    /** A manual download must give the work itself. A card or a comment alone can also touch its id in [read]. */
+    fun downloaded(site: String, url: String, html: String): Long? {
+        val doc = Jsoup.parse(html, url)
+        return work(doc, site, Instant.now())?.also { comments(doc, it) }
+    }
+
     /** The works the page wrote, by their numbers. */
     fun read(page: CapturedPage): List<Long> {
         val doc = Jsoup.parse(page.html, page.url)

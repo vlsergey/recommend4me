@@ -138,6 +138,8 @@ and those encoded before the encoding of now was required, by the dates of the c
 (`part.text_changed_at`, `part.encoded_at`). A work whose page the user waits on has its texts encoded ahead of everything.
 Archive of Our Own has browser tracking and single pages, one request at a time, five seconds
 apart, with "bot" in the user agent, as the site asks of anything automated.
+After a manual refresh, the application keeps the full AO3 page for offline parsing if the parser read
+the requested work. Pages saved by plugins go through the same script and token removal as browser captures.
 
 fanfics.me asks no visitor to prove itself and publishes no dump of its data; its search of every
 work is its catalogue: twenty cards a page, each with everything a work's header says but its text

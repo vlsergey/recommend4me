@@ -33,7 +33,6 @@ import io.github.vlsergey.recommend4me.universe.PairingDraft
 import io.github.vlsergey.recommend4me.universe.UniverseDraft
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import java.time.Duration
-import java.time.Instant
 import org.springframework.web.client.RestClient
 
 /**
@@ -210,15 +209,19 @@ class Ao3(http: RestClient) : Source {
         SaidCast.of(romantic + other.flatMap { it.split(" & ") }, '/')
     }
 
-    /** The work's whole page — every chapter, the adult works' warning passed — read as if the browser had sent it. */
+    /** Keep only the requested work, so a redirect or an error page cannot replace its last readable copy. */
     private fun refresh(itemId: Long, context: SourceContext): Boolean {
-        val url = context.items.find(itemId)?.siteId?.let { "$BASE/works/$it?view_adult=true&view_full_work=true" }
-        val page = url?.let { fullPage(it, context) }
-        return url != null && page != null && itemId in capture(CapturedPage(url, page, Instant.now()), context)
+        val site = context.items.find(itemId)?.siteId ?: return false
+        val url = "${itemUrl(site)}?view_adult=true&view_full_work=true"
+        val answer = pacedSite.page(url, context.settings)
+        val html = answer.found()
+        return if (
+            html != null && siteIdOf(answer.url) == site && Ao3Pages(context).downloaded(site, url, html) == itemId
+        ) {
+            context.keepPage(url, html, itemId)
+            true
+        } else false
     }
-
-    /** The page [url] of a work whole; null of a work the site has not. */
-    private fun fullPage(url: String, context: SourceContext): String? = pacedSite.page(url, context.settings).found()
 
     companion object {
         /** An author's own page: their key. */

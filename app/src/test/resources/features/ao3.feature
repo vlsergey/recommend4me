@@ -16,6 +16,17 @@ Feature: An AO3 work read anew
     And the work "93948516" of "ao3" shows:
       | title | We're Not Saints |
 
+  @ci
+  Scenario: AO3 can reread a downloaded work offline after a parser fix
+    Given the extension sends the page "https://archiveofourown.org/works/93948516/chapters/250718281" saved as "source-ao3/pages/work.html"
+    When the user asks for the work "93948516" of "ao3" anew
+    Then recent captures show "https://archiveofourown.org/works/93948516?view_adult=true&view_full_work=true" as read for "We're Not Saints"
+    When the statement "UPDATE captured_page SET read_at = NULL WHERE url = 'https://archiveofourown.org/works/93948516?view_adult=true&view_full_work=true'" is run on "ao3/source"
+    Then recent captures show "https://archiveofourown.org/works/93948516?view_adult=true&view_full_work=true" as unread for "We're Not Saints"
+    When the application starts again
+    Then recent captures show "https://archiveofourown.org/works/93948516?view_adult=true&view_full_work=true" as read for "We're Not Saints"
+    And the site was asked for "https://archiveofourown.org/works/93948516?view_adult=true&view_full_work=true" 1 times
+
   Scenario: A work's page showing none of its other tags - the user may hide them on the site - keeps those read before
     Given the extension sends the page "https://archiveofourown.org/works/93948516/chapters/250718281" saved as "source-ao3/pages/work.html"
     When the extension sends the page "https://archiveofourown.org/works/93948516/chapters/250718281" saved as "source-ao3/pages/work-no-other-tags.html"

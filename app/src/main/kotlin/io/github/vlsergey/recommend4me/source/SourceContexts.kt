@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.author.AuthorBinding
 import io.github.vlsergey.recommend4me.author.AuthorPlaces
 import io.github.vlsergey.recommend4me.author.SiteAuthorRef
 import io.github.vlsergey.recommend4me.background.Background
+import io.github.vlsergey.recommend4me.capture.PageSecrets
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemRemoval
 import io.github.vlsergey.recommend4me.picture.SiteItemPictureListEvent
@@ -58,11 +59,12 @@ class SourceContexts(
                     store.writing.withLock { store.signals.set(itemId, signal, value) }
             }
 
-        override fun keepPage(url: String, html: String, itemId: Long?) =
+        override fun keepPage(url: String, html: String, itemId: Long?) {
+            val clean = PageSecrets.stripped(html)
             store.writing.withLock {
-                // Kept by the source as it read it
-                Instant.now().let { now -> store.pages.keep(url, html, itemId, now, now) }
+                Instant.now().let { now -> store.pages.keep(url, clean, itemId, now, now) }
             }
+        }
 
         override fun authorPlaces(author: String, urls: List<String>) =
             authorPlaces.getObject().said(store.id, author, urls)
