@@ -20,7 +20,6 @@ import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.STATUS
 import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -298,7 +297,7 @@ class Ao3Pages(private val context: SourceContext) {
                         ?: byline?.ownText()?.trim()?.ifEmpty { null },
                     null,
                     text,
-                    byline?.selectFirst("span.posted.datetime")?.let(::commentDate),
+                    byline?.selectFirst("span.posted.datetime")?.let(Ao3TimeZones::read),
                 )
             },
         )
@@ -326,7 +325,6 @@ class Ao3Pages(private val context: SourceContext) {
         private const val MEMBERS_COMMENT = "this work doesn't allow non-Archive users to comment"
 
         private val CARD_DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
-        private val COMMENT_TIME = DateTimeFormatter.ofPattern("d MMM yyyy h:mma", Locale.ENGLISH)
 
         /** "2026-10-13" — the site's days are of no zone given: taken as UTC. */
         private fun isoDate(text: String): Instant? = runCatching {
@@ -339,17 +337,6 @@ class Ao3Pages(private val context: SourceContext) {
             LocalDate.parse(text.trim(), CARD_DATE).atStartOfDay(ZoneOffset.UTC).toInstant()
         }
             .getOrNull()
-
-        /** "Mon 03 Aug 2026 10:41PM UTC", from its parts: the day, the month, the year and the time. */
-        private fun commentDate(posted: Element): Instant? {
-            val parts =
-                listOf("span.date", "abbr.month", "span.year", "span.time").map { posted.selectFirst(it)?.text() }
-            if (parts.any { it == null }) return null
-            return runCatching {
-                LocalDateTime.parse(parts.joinToString(" "), COMMENT_TIME).toInstant(ZoneOffset.UTC)
-            }
-                .getOrNull()
-        }
 
         /** "Chapter 1: Argument" → "Argument"; "Chapter 2" stays. */
         private fun chapterTitle(heading: String): String =
