@@ -119,6 +119,10 @@ class SourceContexts(
 
         override fun find(itemId: Long): StoredItem? = store.items.find(itemId)
 
+        override fun availability(itemId: Long, reason: Unavailable?, checkedAt: Instant) = write {
+            store.items.availability(itemId, reason, checkedAt)
+        }
+
         override fun remove(itemId: Long) = removal(itemId)
 
         override fun count(): Int = store.items.count()

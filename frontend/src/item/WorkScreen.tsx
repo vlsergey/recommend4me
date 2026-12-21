@@ -332,7 +332,7 @@ function Loading() {
 }
 
 /** The sites of the work, the one that says the most first: a press chooses what the left page reads, the arrow opens its page. */
-function SiteMarks({ sites, shown, onShow }: { sites: { source: string; item: number; url: string; title: string }[]; shown: ItemRef; onShow: (site: ItemRef) => void }) {
+function SiteMarks({ sites, shown, onShow }: { sites: ItemDetails["sites"]; shown: ItemRef; onShow: (site: ItemRef) => void }) {
   const { t } = useTranslation("item");
   return (
     <div className="flex flex-wrap items-center gap-1">
@@ -346,7 +346,7 @@ function SiteMarks({ sites, shown, onShow }: { sites: { source: string; item: nu
             title={`${sourceTitle(s.source)}: ${s.title}`}
             onClick={() => onShow({ source: s.source, item: s.item })}
           >
-            {sourceShort(s.source)}
+            {sourceShort(s.source)}{s.unavailable && ` · ${t(`Unavailable.${s.unavailable}`)}`}
           </Button>
           <a href={s.url} target="_blank" rel="noreferrer" className="p-1 text-muted-foreground hover:text-foreground" title={sourceTitle(s.source)}>
             <ExternalLinkIcon className="size-3" />

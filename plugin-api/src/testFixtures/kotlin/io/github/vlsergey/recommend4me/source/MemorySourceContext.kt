@@ -56,6 +56,15 @@ class MemorySourceContext : SourceContext {
 
     override val items: ItemStore =
         object : ItemStore {
+            private val checked = mutableMapOf<Long, Instant>()
+
+            override fun availability(itemId: Long, reason: Unavailable?, checkedAt: Instant) {
+                val site = sites[itemId] ?: return
+                if (checkedAt > (checked[itemId] ?: Instant.MIN)) {
+                    checked[itemId] = checkedAt
+                    heads[site] = heads.getValue(site).copy(unavailable = reason)
+                }
+            }
 
             override fun upsert(item: ItemHead, now: Instant): Upserted {
                 val id = ids.getOrPut(item.siteId) { ids.size + 1L }
@@ -70,6 +79,7 @@ class MemorySourceContext : SourceContext {
                         item.version,
                         item.updatedAt ?: known?.updatedAt ?: now,
                         known?.firstSeenAt ?: now,
+                        known?.unavailable,
                     )
                 return Upserted(id, known?.version != item.version)
             }

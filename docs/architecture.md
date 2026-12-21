@@ -1000,6 +1000,17 @@ The extension gets the URL patterns from `GET /api/capture/patterns`. For each m
 opens, it sends the rendered DOM without its own additions to `POST /api/capture`. The application
 passes the page to the matching source and keeps the HTML in the source's part store (`CapturedHtml`).
 
+A source reports the state of a known work's own page through `ItemStore.availability`. A missing
+page (`NOT_FOUND`), a confirmed removal (`GONE`) and a hidden work (`HIDDEN`) describe that site alone.
+The last observation and its time live in `item_availability`. A newer successful visit clears the reason.
+Cards in a feed, missing chapters, failed requests and older stored copies cannot do so. A notice of
+unavailability leaves the last readable HTML in place. Automatic requests for the page and reviews skip
+unavailable items. Explicit visits and downloads remain possible. Local processing, grading, training,
+search and the membership of the work stay unchanged.
+
+Ficbook reports the site's 404 block at the work's own address. F95zone reports HTTP 404 and 410 on
+the thread. A 403 there may be a browser challenge and keeps its existing retry rule for that version.
+
 The two dates in `captured_page` serve different purposes.
 
 - `captured_at` records when the page was captured. The plugin receives this original date on every

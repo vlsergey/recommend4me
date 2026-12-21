@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceContexts
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.source.Unavailable
 import io.github.vlsergey.recommend4me.source.WantedPage
 import java.time.Instant
 import kotlin.concurrent.withLock
@@ -67,11 +68,17 @@ class Captures(
         val started = System.currentTimeMillis()
         // The parts whose text the page gave, as the source saves them: the user sees a chapter's text went
         val texts = ArrayList<CapturedPart>()
+        var unavailable = false
         val own = contexts.of(store.id)
         val context =
             object : SourceContext by own {
                 override val items: ItemStore =
                     object : ItemStore by own.items {
+                        override fun availability(itemId: Long, reason: Unavailable?, checkedAt: Instant) {
+                            if (reason != null) unavailable = true
+                            own.items.availability(itemId, reason, checkedAt)
+                        }
+
                         override fun saveParts(itemId: Long, parts: List<PartData>, whole: Boolean) {
                             own.items.saveParts(itemId, parts, whole)
                             parts.forEach { p ->
@@ -91,7 +98,8 @@ class Captures(
                 emptyList()
             }
         store.writing.withLock {
-            store.pages.keep(url, html, items.firstOrNull(), now, readAt)
+            // A notice of unavailability must never replace the last readable copy of the page.
+            if (!unavailable) store.pages.keep(url, html, items.firstOrNull(), now, readAt)
             // The answer of a request the source wanted: not asked again, whatever it said
             store.wanted.fetched(url, now)
         }

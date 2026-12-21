@@ -94,6 +94,7 @@
     const waiting = !scored && !k.grade;
     if (!score.title) score.title = t(waiting ? "card.pending" : "card.prediction");
     badge.appendChild(score);
+    if (k.unavailable) badge.appendChild(el("span", "r4m-muted", t(`unavailable.${k.unavailable}`)));
     if (k.grade) {
       const grade = el("r4m-grade-mark", null, `★${k.grade}${k.updatedAfterRating ? " ↻" : ""}`);
       grade.title = k.updatedAfterRating ? t("grade.updated") : t("card.grade");

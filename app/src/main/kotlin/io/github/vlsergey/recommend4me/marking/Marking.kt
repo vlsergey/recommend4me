@@ -13,6 +13,7 @@ import io.github.vlsergey.recommend4me.correction.Answering
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemOrder
 import io.github.vlsergey.recommend4me.item.filterId
+import io.github.vlsergey.recommend4me.item.pageStatus
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
@@ -242,7 +243,7 @@ class Marking(
                 val said = line?.let { texts[id].orEmpty()[it] }?.takeIf { it.isNotBlank() }
                 out[ItemKey(source, id)] =
                     Linked(
-                        LinkedItem(source, id, head.title, head.url),
+                        LinkedItem(source, id, head.title, head.url, unavailable = head.pageStatus),
                         said?.let { SiteLine(source, id, it) },
                     )
             }

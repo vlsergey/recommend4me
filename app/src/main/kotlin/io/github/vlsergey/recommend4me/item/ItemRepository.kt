@@ -2,9 +2,11 @@ package io.github.vlsergey.recommend4me.item
 
 import io.github.vlsergey.recommend4me.database.oneOf
 import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM
+import io.github.vlsergey.recommend4me.database.source.tables.references.ITEM_AVAILABILITY as AVAILABILITY
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.StoredItem
+import io.github.vlsergey.recommend4me.source.Unavailable
 import io.github.vlsergey.recommend4me.source.Upserted
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import java.time.Instant
@@ -128,14 +130,30 @@ private constructor(
         return Upserted(id, changedVersion)
     }
 
+    /** The site's last answer about this page. No content changed and no index or model needs refreshing. */
+    fun availability(itemId: Long, reason: Unavailable?, checkedAt: Instant) {
+        db.insertInto(AVAILABILITY)
+            .set(AVAILABILITY.ITEM_ID, itemId)
+            .set(AVAILABILITY.REASON, reason?.name)
+            .set(AVAILABILITY.CHECKED_AT, checkedAt)
+            .onDuplicateKeyUpdate()
+            .set(AVAILABILITY.REASON, reason?.name)
+            .set(AVAILABILITY.CHECKED_AT, checkedAt)
+            .where(AVAILABILITY.CHECKED_AT.lt(checkedAt))
+            .execute()
+    }
+
+    private fun headsQuery() =
+        db.select(HEAD).from(ITEM).leftJoin(AVAILABILITY).on(AVAILABILITY.ITEM_ID.eq(ITEM.INTERNAL_ID))
+
     /** The item numbered [id] by the application, as the site says it. */
-    fun find(id: Long): StoredItem? = db.select(HEAD).from(ITEM).where(ITEM.INTERNAL_ID.eq(id)).fetchOne(::head)
+    fun find(id: Long): StoredItem? = headsQuery().where(ITEM.INTERNAL_ID.eq(id)).fetchOne(::head)
 
     /** The items [ids], by the application's numbers of them, in one query per thousand. */
     fun heads(ids: Collection<Long>): Map<Long, StoredItem> {
         val out = HashMap<Long, StoredItem>()
         ids.distinct().chunked(ITEM_BATCH).forEach { chunk ->
-            db.select(HEAD).from(ITEM).where(ITEM.INTERNAL_ID.oneOf(chunk)).fetch {
+            headsQuery().where(ITEM.INTERNAL_ID.oneOf(chunk)).fetch {
                 out[it.get(ITEM.INTERNAL_ID)!!] = head(it)
             }
         }
@@ -152,7 +170,11 @@ private constructor(
      * ([io.github.vlsergey.recommend4me.capture.CapturedPageRepository.forget]). Nothing tells it was there: seen on
      * the site again, it is a work never seen.
      */
-    fun remove(itemId: Long) = db.deleteFrom(ITEM).where(ITEM.INTERNAL_ID.eq(itemId)).execute()
+    fun remove(itemId: Long) = db.transaction { c ->
+        val tx = DSL.using(c)
+        tx.deleteFrom(AVAILABILITY).where(AVAILABILITY.ITEM_ID.eq(itemId)).execute()
+        tx.deleteFrom(ITEM).where(ITEM.INTERNAL_ID.eq(itemId)).execute()
+    }
 
     fun latestUpdate(): Instant? = db.select(DSL.max(ITEM.UPDATED_AT)).from(ITEM).fetchOne()?.value1()
 
@@ -169,6 +191,7 @@ private constructor(
                 ITEM.VERSION,
                 ITEM.UPDATED_AT,
                 ITEM.FIRST_SEEN_AT,
+                AVAILABILITY.REASON,
             )
 
         /** The head of the item of the row [r] as the site says it. */
@@ -181,6 +204,7 @@ private constructor(
                 version = r.get(ITEM.VERSION)!!,
                 updatedAt = r.get(ITEM.UPDATED_AT)!!,
                 firstSeenAt = r.get(ITEM.FIRST_SEEN_AT)!!,
+                unavailable = r.get(AVAILABILITY.REASON)?.let(Unavailable::valueOf),
             )
 
         /**

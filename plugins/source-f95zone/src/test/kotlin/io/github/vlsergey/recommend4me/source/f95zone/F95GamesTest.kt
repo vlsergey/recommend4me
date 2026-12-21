@@ -27,7 +27,15 @@ class F95GamesTest {
     private val connection: Connection =
         DriverManager.getConnection("jdbc:h2:mem:f95-${System.nanoTime()};DB_CLOSE_DELAY=-1").also { c ->
             // The plugin's own tables as its migrations leave them; of the application's, the head of an item alone
-            c.createStatement().use { it.execute("CREATE TABLE item(internal_id BIGINT PRIMARY KEY, site_id VARCHAR)") }
+            c.createStatement().use {
+                it.execute(
+                    "CREATE TABLE item(internal_id BIGINT PRIMARY KEY, site_id VARCHAR, " +
+                        "version VARCHAR, updated_at TIMESTAMP)"
+                )
+                it.execute(
+                    "CREATE TABLE item_availability(item_id BIGINT PRIMARY KEY, reason VARCHAR, checked_at TIMESTAMP)"
+                )
+            }
             listOf("V1__init.sql", "V4__threads_by_the_numbers_of_the_games.sql").forEach { name ->
                 javaClass.getResourceAsStream("/db/f95zone/$name")!!.reader().use { RunScript.execute(c, it) }
             }
@@ -54,6 +62,24 @@ class F95GamesTest {
     /** The game of the thread 317174, written: its number. */
     private fun game() =
         memory.items.upsert(ItemHead("317174", "https://f95zone.to/threads/317174/", "Sit Amet", "v1.0"), now).id
+
+    @Test
+    fun `automatic thread and review selection skip missing pages until a successful visit`() {
+        // Exercise the queries on the availability recorded for Ficbook 8468796. No HTTP response
+        // from F95zone is assumed or simulated here.
+        dsl.execute("INSERT INTO item(internal_id, site_id) VALUES (2, '8468796')")
+        dsl.execute("INSERT INTO f95_thread(item_id, review_count) VALUES (2, 1)")
+        dsl.execute("INSERT INTO item_availability VALUES (2, 'NOT_FOUND', CURRENT_TIMESTAMP)")
+        val reviews = ReviewQueue(dsl)
+        assertTrue(threads.needingDetails(includeGuestPages = true).isEmpty())
+        assertTrue(reviews.pending(now).isEmpty())
+        assertEquals(0, reviews.countPending())
+
+        dsl.execute("UPDATE item_availability SET reason = NULL WHERE item_id = 2")
+        assertEquals(listOf(2L), threads.needingDetails(includeGuestPages = false))
+        assertEquals(2L, reviews.pending(now).single().itemId)
+        assertEquals(1, reviews.countPending())
+    }
 
     @Test
     fun `a page without the first post says nothing of the game`() {

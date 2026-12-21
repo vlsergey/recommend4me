@@ -22,6 +22,12 @@ class FicbookDecorTest {
     private fun page(name: String) = javaClass.getResource("/source-ficbook/pages/$name")!!.readText()
 
     @Test
+    fun `a missing page still has a place for the known work and its answers`() {
+        val doc = Jsoup.parse(page("missing.html"), "https://ficbook.net/readfic/8468796")
+        assertEquals(1, doc.select(decor.panelAfter!!).size)
+    }
+
+    @Test
     fun `the addresses of a work's pages name the work`() {
         assertEquals(work, source.siteIdOf("https://ficbook.net/readfic/$work"))
         assertEquals(work, source.siteIdOf("https://ficbook.net/readfic/$work/12345#part_content"))

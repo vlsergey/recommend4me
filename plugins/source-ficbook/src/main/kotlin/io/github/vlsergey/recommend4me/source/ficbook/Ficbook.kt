@@ -149,7 +149,7 @@ class Ficbook : Source {
 
     override val pageDecor =
         PageDecor(
-            panelAfter = "section.fanfic-hat",
+            panelAfter = "section.fanfic-hat, .cat-img:has(img[alt='404']) + .error-message .error-txt",
             facets =
                 listOf(
                     // The site's tags are its word, never answered on: the work's tags after them

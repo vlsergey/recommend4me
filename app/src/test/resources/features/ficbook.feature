@@ -108,3 +108,30 @@ Feature: Ficbook read of the pages the extension sends
     Then the site of the work "019fc2ac-ce89-7afa-aab8-b51d74fc50f7" of "ficbook" says:
       | commentsClosed | yes |
       | comments       | 7 |
+
+  @ci
+  Scenario: A missing Ficbook page leaves the work readable and graded
+    Given the extension sends the page "https://ficbook.net/readfic/8468796" saved as "source-ficbook/pages/8468796.html"
+    When the user grades the work "8468796" of "ficbook" 4
+    And the extension sends the page "https://ficbook.net/readfic/8468796" saved as "source-ficbook/pages/missing.html"
+    And the background has run
+    Then the work "8468796" of "ficbook" shows:
+      | title            | Весеннее обострение |
+      | unavailable      | NOT_FOUND           |
+      | site unavailable | NOT_FOUND           |
+      | chapters         | 1                   |
+    And the work "8468796" of "ficbook" has the texts of its chapters:
+      | text | yes |
+    And the work "8468796" of "ficbook" has grade 4 and appears in the views "RATED, ALL"
+    When the statement "UPDATE captured_page SET read_at = NULL WHERE url = 'https://ficbook.net/readfic/8468796'" is run on "ficbook/source"
+    And the application starts again
+    Then recent captures show "https://ficbook.net/readfic/8468796" as read for "Весеннее обострение"
+    And the work "8468796" of "ficbook" shows:
+      | unavailable | NOT_FOUND |
+      | grade       | 4         |
+    # Replay the October response as a fresh visit to exercise recovery.
+    When the extension sends the page "https://ficbook.net/readfic/8468796" saved as "source-ficbook/pages/8468796.html"
+    Then the work "8468796" of "ficbook" shows:
+      | unavailable      | none |
+      | site unavailable | none |
+      | grade            | 4    |

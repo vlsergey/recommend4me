@@ -44,11 +44,13 @@ var R4M_WORDS = {
     "panel.why": "Why:",
     "fold.close": "Fold: keep only the head on this site",
     "fold.open": "Unfold",
+    "unavailable.NOT_FOUND": "Page not found",
+    "unavailable.GONE": "Removed from the site",
+    "unavailable.HIDDEN": "Access restricted",
 
     "grade.title": "Grade:",
     "grade.updated": "Updated since grading",
     "grade.previous": "previous version ({{version}}): {{grade}}",
-
     "interest.title": "Interest:",
     "interest.interesting": "interesting",
     "interest.neutral": "neutral",
@@ -222,11 +224,13 @@ var R4M_WORDS = {
     "panel.why": "Почему:",
     "fold.close": "Свернуть: на этом сайте останется только заголовок",
     "fold.open": "Развернуть",
+    "unavailable.NOT_FOUND": "Страница не найдена",
+    "unavailable.GONE": "Удалено с сайта",
+    "unavailable.HIDDEN": "Доступ ограничен",
 
     "grade.title": "Оценка:",
     "grade.updated": "Обновлено после оценки",
     "grade.previous": "прошлая версия ({{version}}): {{grade}}",
-
     "interest.title": "Интерес:",
     "interest.interesting": "интересно",
     "interest.neutral": "нейтрально",
@@ -400,11 +404,13 @@ var R4M_WORDS = {
     "panel.why": "Zašto:",
     "fold.close": "Skupi: na ovom sajtu ostaje samo naslov",
     "fold.open": "Raširi",
+    "unavailable.NOT_FOUND": "Stranica nije pronađena",
+    "unavailable.GONE": "Uklonjeno sa sajta",
+    "unavailable.HIDDEN": "Pristup ograničen",
 
     "grade.title": "Ocena:",
     "grade.updated": "Ažurirano posle ocene",
     "grade.previous": "prethodna verzija ({{version}}): {{grade}}",
-
     "interest.title": "Interesovanje:",
     "interest.interesting": "zanimljivo",
     "interest.neutral": "neutralno",

@@ -6,6 +6,7 @@ import io.github.vlsergey.recommend4me.source.ItemStore
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.ReviewData
 import io.github.vlsergey.recommend4me.source.SeriesData
+import io.github.vlsergey.recommend4me.source.Unavailable
 import io.github.vlsergey.recommend4me.source.Upserted
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
@@ -28,6 +29,10 @@ internal class KeptOutItems(
 
     override fun upsert(item: ItemHead, now: Instant): Upserted =
         outOfSite[item.siteId]?.let { Upserted(it, false) } ?: items.upsert(item, now)
+
+    override fun availability(itemId: Long, reason: Unavailable?, checkedAt: Instant) {
+        if (itemId !in out) items.availability(itemId, reason, checkedAt)
+    }
 
     override fun setFacet(itemId: Long, facet: String, values: List<FacetValue>) {
         if (itemId in out) return

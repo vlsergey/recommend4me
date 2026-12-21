@@ -5,6 +5,10 @@ import java.time.ZoneOffset
 import org.jooq.DSLContext
 import org.jooq.Record
 
+/** Only automatic requests skip unavailable pages. A browser visit or an explicit download can restore them. */
+internal const val AVAILABLE =
+    "NOT EXISTS (SELECT 1 FROM ITEM_AVAILABILITY A WHERE A.ITEM_ID = I.INTERNAL_ID AND A.REASON IS NOT NULL)"
+
 /** What is known of a game's thread page: see the f95_thread table. */
 data class ThreadState(
     val detailsVersion: String?,
@@ -91,7 +95,8 @@ class F95Threads(private val db: DSLContext) {
     fun needingDetails(includeGuestPages: Boolean, since: Instant? = null): List<Long> =
         db.fetch(
                 "SELECT I.INTERNAL_ID FROM ITEM I LEFT JOIN F95_THREAD T ON T.ITEM_ID = I.INTERNAL_ID " +
-                    "WHERE (T.DETAILS_VERSION IS NULL OR T.DETAILS_VERSION <> I.VERSION OR T.DETAILS_OUTDATED" +
+                    "WHERE $AVAILABLE AND " +
+                    "(T.DETAILS_VERSION IS NULL OR T.DETAILS_VERSION <> I.VERSION OR T.DETAILS_OUTDATED" +
                     (if (includeGuestPages) " OR T.LOGGED_IN = FALSE" else "") +
                     ") " +
                     "AND (T.REFUSED_VERSION IS NULL OR T.REFUSED_VERSION <> I.VERSION) " +

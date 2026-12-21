@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.source.Job
 import io.github.vlsergey.recommend4me.source.ScrapeProgress
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceMode
+import io.github.vlsergey.recommend4me.source.Unavailable
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
@@ -161,19 +162,24 @@ class F95Sync(
     fun fetchThread(id: Long): Boolean? {
         val item = context.items.find(id) ?: return null
         val thread = item.siteId.toLong()
+        val requested = Instant.now()
         val fetched =
             try {
                 client.fetchThread(thread)
             } catch (e: F95Exception) {
-                // Closed to this account or gone: not asked for again until the game has a new version
-                if (e.status in REFUSED) threads.markRefused(id, item.version, e.status!!)
+                // A 403 can be a browser challenge. Keep the temporary, version-specific refusal separate.
+                when (e.status) {
+                    FORBIDDEN -> threads.markRefused(id, item.version, FORBIDDEN)
+                    NOT_FOUND -> context.items.availability(id, Unavailable.NOT_FOUND, requested)
+                    GONE -> context.items.availability(id, Unavailable.GONE, requested)
+                }
                 throw e
             }
         val page = ThreadPageParser.parse(fetched.html)
         // Not the game's page — an error or a login page answered with 200: nothing written, the kept copy kept, asked
         // again later
         if (!page.hasFirstPost) throw F95Exception("thread $thread came without its first post")
-        games.fromThread(id, page, fetched.loggedIn, Instant.now(), fresh = true)
+        games.fromThread(id, page, fetched.loggedIn, requested, fresh = true)
         context.keepPage(F95Client.threadUrl(thread), page.compactHtml, id)
         return fetched.loggedIn
     }
@@ -253,7 +259,8 @@ class F95Sync(
         private const val DETAILS_DONE = "detailsDone"
         private const val COMPLETE = "complete"
 
-        /** The answers that do not pass by themselves, unlike a 5xx or a timeout. */
-        private val REFUSED = setOf(403, 404, 410)
+        private const val FORBIDDEN = 403
+        private const val NOT_FOUND = 404
+        private const val GONE = 410
     }
 }

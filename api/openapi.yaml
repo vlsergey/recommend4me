@@ -5835,10 +5835,17 @@ components:
           type: integer
           format: int64
 
+    Unavailable:
+      type: string
+      description: Last confirmed problem with this site's own page. Other copies, local data and manual refresh are unaffected.
+      enum: [NOT_FOUND, GONE, HIDDEN]
+
     LinkedItem:
       type: object
       required: [source, item, title, url]
       properties:
+        unavailable:
+          $ref: '#/components/schemas/Unavailable'
         source:
           type: string
         item:
@@ -5857,6 +5864,8 @@ components:
         version, url, cover, pictureCount, linked, grade, interest, signals, heldOut of SITES; facets of
         SITES and FACETS
       properties:
+        unavailable:
+          $ref: '#/components/schemas/Unavailable'
         partial:
           $ref: '#/components/schemas/CardPart'
         work:
@@ -6609,6 +6618,8 @@ components:
       type: object
       required: [source, item, title, url, authors, facets, texts, numbers, reviewCount, pictureCount, partCount, canRefresh]
       properties:
+        unavailable:
+          $ref: '#/components/schemas/Unavailable'
         canRefresh:
           type: boolean
           description: The source can download the item's page again
@@ -8581,6 +8592,8 @@ components:
       type: object
       required: [link, source, item, title]
       properties:
+        unavailable:
+          $ref: '#/components/schemas/Unavailable'
         link:
           type: string
           description: The link as it was sent

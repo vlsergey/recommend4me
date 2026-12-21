@@ -198,6 +198,7 @@ class ItemDetailsReader(
                 // The chapters the site has now: those taken off it are not counted
                 partCount = s.parts.ofItem(m.id).count { it.takenOffAt == null },
                 canRefresh = s.source.downloadsPages,
+                unavailable = head.pageStatus,
                 series = siteSeries,
                 seriesPosition =
                     siteSeries?.let { own ->

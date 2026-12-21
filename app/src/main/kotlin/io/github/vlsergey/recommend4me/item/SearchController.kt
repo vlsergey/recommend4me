@@ -187,7 +187,7 @@ class SearchController(
             val site = runCatching { s.source.siteIdOf(address) }.getOrNull() ?: return@mapNotNull null
             val id = s.items.idOf(site) ?: return@mapNotNull null
             val head = s.items.find(id) ?: return@mapNotNull null
-            LinkedItem(s.id, id, head.title, head.url)
+            LinkedItem(s.id, id, head.title, head.url, unavailable = head.pageStatus)
         }
 
     private companion object {

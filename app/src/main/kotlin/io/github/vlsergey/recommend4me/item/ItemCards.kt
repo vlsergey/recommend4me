@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.api.model.Prediction
 import io.github.vlsergey.recommend4me.api.model.SearchFit as ApiSearchFit
 import io.github.vlsergey.recommend4me.api.model.SearchMatch
 import io.github.vlsergey.recommend4me.api.model.TextRange
+import io.github.vlsergey.recommend4me.api.model.Unavailable
 import io.github.vlsergey.recommend4me.model.FeatureNames
 import io.github.vlsergey.recommend4me.model.Predicted
 import io.github.vlsergey.recommend4me.rating.Rating
@@ -29,6 +30,10 @@ import io.github.vlsergey.recommend4me.worklist.ListPredictions
 import java.time.Instant
 import java.time.ZoneOffset
 import org.springframework.stereotype.Component
+
+/** The status belongs to this copy only, even when several sites share one card. */
+internal val StoredItem.pageStatus: Unavailable?
+    get() = unavailable?.let { Unavailable.valueOf(it.name) }
 
 /** The standing grade of the work and its latest historical grade. */
 data class Graded(val grade: Int?, val ratedAt: Instant?, val previousGrade: Int?, val previousVersion: String?)
@@ -327,6 +332,7 @@ class ItemCards(
                 work = clusters.representative(key).toString(),
                 title = title,
                 version = head.version,
+                unavailable = head.pageStatus,
                 url = head.url,
                 updatedAt = head.updatedAt.atOffset(ZoneOffset.UTC),
                 numbers = numbers[id].orEmpty().filterKeys { it in declared },
@@ -338,7 +344,9 @@ class ItemCards(
                 pictureCount = read.pictures[key]?.first ?: 0,
                 linked =
                     clusters.members(key).drop(1).mapNotNull { m ->
-                        read.heads[m]?.let { (h, t) -> LinkedItem(m.source, m.id, t, h.url) }
+                        read.heads[m]?.let { (h, t) ->
+                            LinkedItem(m.source, m.id, t, h.url, unavailable = h.pageStatus)
+                        }
                     },
                 grade = g?.grade,
                 updatedAfterRating =

@@ -58,11 +58,15 @@ class WorkScreenSteps(private val stores: Stores, private val items: ItemsContro
     }
 
     private fun facts(work: String, source: String): Map<String, String> {
-        val screen = items.getItem(source, idOf(source, work)).body!!
+        val id = idOf(source, work)
+        val screen = items.getItem(source, id).body!!
         val summary = screen.summary
         val parts = screen.parts.sortedWith(Comparator.comparingInt { it.position })
         return mapOf(
             "title" to summary.title,
+            "unavailable" to (summary.unavailable?.name ?: NONE),
+            "site unavailable" to
+                (screen.sites.find { it.source == source && it.item == id }?.unavailable?.name ?: NONE),
             "link" to (summary.url ?: NONE),
             "grade" to (summary.grade?.toString() ?: NONE),
             "interest" to InterestWords.wordOf(summary.interest, NONE),

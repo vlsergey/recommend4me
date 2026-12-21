@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.PageText
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.SourceContext
+import io.github.vlsergey.recommend4me.source.Unavailable
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.ANNOTATION
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.AUTHOR
 import io.github.vlsergey.recommend4me.source.ficbook.Ficbook.Companion.BASE
@@ -63,6 +64,10 @@ class FicbookPages(private val context: SourceContext) {
         return touched.toList()
     }
 
+    private fun missing(doc: Document): Boolean =
+        doc.selectFirst(".error-message .error-txt h1")?.text() == "404 — Страница не найдена" &&
+            doc.selectFirst(".cat-img img[alt=404]") != null
+
     /**
      * A work's own page [m] — the work's, a part's, its comments — written: the work's number; none of a page that told
      * nothing.
@@ -70,9 +75,13 @@ class FicbookPages(private val context: SourceContext) {
     private fun workPage(doc: Document, m: MatchResult, now: Instant): List<Long> {
         val site = m.groupValues[1]
         val rest = m.groupValues[2]
+        // A missing chapter or comments page says nothing about the work.
+        if (rest.isEmpty() && missing(doc)) {
+            return listOfNotNull(items.idOf(site)?.also { items.availability(it, Unavailable.NOT_FOUND, now) })
+        }
         val read =
             when {
-                rest.isEmpty() -> work(doc, site, now)
+                rest.isEmpty() -> work(doc, site, now)?.also { items.availability(it, null, now) }
                 rest.all { it.isDigit() } -> part(doc, site, rest, now)
                 else -> null
             }

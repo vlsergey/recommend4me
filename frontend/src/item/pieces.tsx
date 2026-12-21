@@ -417,7 +417,7 @@ export function SignalBadges({ source, signals, className }: { source?: SourceIn
  */
 export function SiteBadges({ type, summary, className, badgeClassName }: { type: ContentTypeInfo; summary: ItemSummary; className?: string; badgeClassName?: string }) {
   // The sites' addresses not read yet ([CardPart] SITES): none to link to
-  if (type.sources.length < 2 || summary.url === undefined) return null;
+  if (summary.url === undefined || (type.sources.length < 2 && !summary.unavailable)) return null;
   return <SiteLinks sites={[{ ...summary, url: summary.url }, ...(summary.linked ?? [])]} className={className} badgeClassName={badgeClassName} />;
 }
 
@@ -427,10 +427,11 @@ export function SiteLinks({
   className,
   badgeClassName,
 }: {
-  sites: { source: string; item: number; title: string; url: string }[];
+  sites: { source: string; item: number; title: string; url: string; unavailable?: ItemSummary["unavailable"] }[];
   className?: string;
   badgeClassName?: string;
 }) {
+  const { t } = useTranslation("item");
   return (
     <span className={cn("flex flex-wrap gap-1", className)}>
       {sites.map((site, i) => (
@@ -441,7 +442,7 @@ export function SiteLinks({
           title={`${sourceTitle(site.source)}: ${site.title}`}
           className={cn("font-normal", badgeClassName, i > 0 && "opacity-70 hover:opacity-100")}
         >
-          {sourceShort(site.source)}
+          {sourceShort(site.source)}{site.unavailable && ` · ${t(`Unavailable.${site.unavailable}`)}`}
         </Badge>
       ))}
     </span>

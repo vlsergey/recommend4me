@@ -132,6 +132,7 @@
     if (item?.summary.prediction) {
       head.appendChild(scoreBadge(item.summary.prediction.score));
     }
+    if (item?.summary.unavailable) head.appendChild(el("span", "r4m-muted", t(`unavailable.${item.summary.unavailable}`)));
     if (item?.summary.grade) head.appendChild(el("r4m-grade-mark", null, `★${item.summary.grade}${item.summary.updatedAfterRating ? " ↻" : ""}`));
     head.appendChild(el("span", "r4m-spacer"));
     const pending = r4m.pending;

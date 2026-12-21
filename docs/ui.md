@@ -210,6 +210,10 @@ interface reads the cards of the rows it shows itself, a page of them a request 
 chance, made of these works alone. A row's answers are disabled till its card is read; a card is kept by its work in
 the cache of the queries; a row whose card comes of none leaves as a row answered on does.
 
+The website and browser extension show a missing, removed or hidden page next to the site it belongs to.
+The link and the usual controls remain active. Each copy of a work has its own status. Only a new
+visit that reads the work itself clears that site's notice.
+
 ## 12. A removal taking the user's data is confirmed, told first how much
 
 What takes the user's data with it — an entry of a catalogue taken off its last universe, leaving the dictionary with

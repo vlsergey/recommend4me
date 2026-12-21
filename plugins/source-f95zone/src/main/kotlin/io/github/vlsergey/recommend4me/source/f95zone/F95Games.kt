@@ -91,8 +91,10 @@ class F95Games(
                 .toMap(),
         )
         val version = items.find(id)?.version ?: return
-        if (fresh) threads.saveDetails(id, version, loggedIn, now, page.headerOutdated, page.tags, page.reviewCount)
-        else threads.saveParsed(id, page.headerOutdated, page.tags, page.reviewCount)
+        if (fresh) {
+            threads.saveDetails(id, version, loggedIn, now, page.headerOutdated, page.tags, page.reviewCount)
+            items.availability(id, null, now)
+        } else threads.saveParsed(id, page.headerOutdated, page.tags, page.reviewCount)
         threadWritten()
     }
 

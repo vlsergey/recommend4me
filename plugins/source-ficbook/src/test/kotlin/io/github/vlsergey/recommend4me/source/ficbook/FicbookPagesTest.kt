@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.contenttype.AgeRating
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.MemorySourceContext
+import io.github.vlsergey.recommend4me.source.Unavailable
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,6 +24,26 @@ class FicbookPagesTest {
     private fun capture(context: MemorySourceContext, url: String, name: String): List<String> {
         assertTrue(source.capturePatterns.any { it.matches(url) }, "$url is wanted")
         return context.sitesOf(source.capture(CapturedPage(url, page(name), now), context))
+    }
+
+    @Test
+    fun `a missing page creates no work and an older copy cannot restore a known work`() {
+        val context = MemorySourceContext()
+        listOf("5852471", "11619102").forEach { id ->
+            assertTrue(capture(context, "https://ficbook.net/readfic/$id", "missing.html").isEmpty())
+            assertNull(context.items.idOf(id))
+        }
+        val url = "https://ficbook.net/readfic/8468796"
+        val old = CapturedPage(url, page("8468796.html"), now)
+        val id = source.capture(old, context).single()
+        val item = context.items.find(id)!!
+        val text = context.parts.getValue("8468796").getValue("text")
+        source.capture(CapturedPage(url, page("missing.html"), now.plusSeconds(1)), context)
+        source.capture(old, context)
+        assertEquals(item.copy(unavailable = Unavailable.NOT_FOUND), context.items.find(id))
+        assertEquals(text, context.parts.getValue("8468796").getValue("text"))
+        source.capture(CapturedPage(url, old.html, now.plusSeconds(2)), context)
+        assertEquals(item, context.items.find(id))
     }
 
     @Test

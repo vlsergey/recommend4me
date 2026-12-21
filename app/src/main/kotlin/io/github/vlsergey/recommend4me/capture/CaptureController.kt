@@ -9,6 +9,7 @@ import io.github.vlsergey.recommend4me.api.model.CapturedPart as ApiCapturedPart
 import io.github.vlsergey.recommend4me.api.model.ExtensionInfo
 import io.github.vlsergey.recommend4me.api.model.LinkedItem
 import io.github.vlsergey.recommend4me.api.model.WantedPageInfo
+import io.github.vlsergey.recommend4me.item.pageStatus
 import io.github.vlsergey.recommend4me.source.Stores
 import java.nio.file.Files
 import java.nio.file.Path
@@ -46,7 +47,9 @@ class CaptureController(
         val captured = captures.capture(captureRequest.url, captureRequest.html)
         val items =
             captured.items.mapNotNull { key ->
-                stores.source(key.source)?.items?.find(key.id)?.let { LinkedItem(key.source, key.id, it.title, it.url) }
+                stores.source(key.source)?.items?.find(key.id)?.let {
+                    LinkedItem(key.source, key.id, it.title, it.url, unavailable = it.pageStatus)
+                }
             }
         val parts =
             captured.parts.map { p ->

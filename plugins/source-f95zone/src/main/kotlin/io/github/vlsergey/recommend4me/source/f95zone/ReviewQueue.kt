@@ -16,12 +16,14 @@ data class PendingReviews(val itemId: Long, val thread: Long, val counted: Int, 
  */
 class ReviewQueue(private val db: DSLContext) {
 
+    private val unread =
+        "FROM F95_THREAD T JOIN ITEM I ON I.INTERNAL_ID = T.ITEM_ID " +
+            "WHERE $AVAILABLE AND T.REVIEW_COUNT > COALESCE(T.REVIEWS_FETCHED_COUNT, 0)"
+
     /** Games whose header counts more reviews than were read, not tried in the last while. */
     fun pending(retryAfter: Instant): List<PendingReviews> =
         db.fetch(
-                "SELECT T.ITEM_ID, I.SITE_ID, T.REVIEW_COUNT, T.REVIEWS_FETCHED_COUNT FROM F95_THREAD T " +
-                    "JOIN ITEM I ON I.INTERNAL_ID = T.ITEM_ID " +
-                    "WHERE T.REVIEW_COUNT > COALESCE(T.REVIEWS_FETCHED_COUNT, 0) " +
+                "SELECT T.ITEM_ID, I.SITE_ID, T.REVIEW_COUNT, T.REVIEWS_FETCHED_COUNT $unread " +
                     "AND (T.REVIEWS_FETCHED_AT IS NULL OR T.REVIEWS_FETCHED_AT < ?)",
                 retryAfter.atOffset(ZoneOffset.UTC),
             )
@@ -45,7 +47,7 @@ class ReviewQueue(private val db: DSLContext) {
     }
 
     fun countPending(): Int =
-        db.fetchOne("SELECT COUNT(*) FROM F95_THREAD WHERE REVIEW_COUNT > COALESCE(REVIEWS_FETCHED_COUNT, 0)")!!.get(
+        db.fetchOne("SELECT COUNT(*) $unread")!!.get(
             0,
             Int::class.java,
         )

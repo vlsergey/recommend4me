@@ -100,6 +100,12 @@ interface ItemStore : ItemNumbers, ItemFacetStore, ItemReviewStore, ItemPartStor
     /** Creates or updates an item: its number, and whether it is new or its version changed. */
     fun upsert(item: ItemHead, now: Instant): Upserted
 
+    /**
+     * The site's own page at [checkedAt]. A null [reason] means the work was read there again. A card, a chapter, a
+     * login challenge or a failed request says nothing about availability.
+     */
+    fun availability(itemId: Long, reason: Unavailable?, checkedAt: Instant)
+
     fun find(itemId: Long): StoredItem?
 
     /**
@@ -290,8 +296,17 @@ data class ItemHead(
 /** What [ItemStore.upsert] did: the item's [id] — its number — and whether it is new or its version [changed]. */
 data class Upserted(val id: Long, val changed: Boolean)
 
+/** Why a site no longer shows a known work. A missing page alone is no evidence of deletion. */
+enum class Unavailable {
+    NOT_FOUND,
+    GONE,
+    HIDDEN,
+}
+
 /** An item kept: its number [id] and the site's id of it [siteId]. */
-data class StoredItem(
+data class StoredItem
+@JvmOverloads
+constructor(
     private val id: Long,
     val siteId: String,
     val url: String,
@@ -299,6 +314,7 @@ data class StoredItem(
     val version: String,
     val updatedAt: Instant,
     val firstSeenAt: Instant,
+    val unavailable: Unavailable? = null,
 )
 
 /** A value of a facet: its stable key, and its name when the page shows one. */

@@ -243,6 +243,7 @@ class PagesController(
                         s.title,
                         grade = s.grade,
                         updatedAfterRating = s.updatedAfterRating,
+                        unavailable = s.unavailable,
                         previousGrade = s.previousGrade,
                         prediction = s.prediction?.score,
                         interest = s.interest,
