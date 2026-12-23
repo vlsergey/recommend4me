@@ -4,38 +4,45 @@ import io.github.vlsergey.recommend4me.database.model.tables.references.FACET_SU
 import io.github.vlsergey.recommend4me.database.oneOf
 import java.time.Instant
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 
 /**
  * THE DATES A FACET'S MODEL IS JUDGED CURRENT BY (#22; owner, 2026-11-27: "every task that has inputs remembers the
  * date of the inputs it was run for"), kept in the model's own row: up to when the model holds every input it reads
- * ([held]), and when the user's word on the facet last changed ([answered]). A pass over the facets of a source fits a
- * facet again only when it is not current ([FacetInputs.current]); what is dated of no facet alone — a dictionary
- * changed, the site's data of a hundredth of the works the models learn of — makes every facet to be fitted again
- * ([forget]).
+ * ([held]), when the user's word on the facet last changed ([answered]) and which pass last changed its output for the
+ * rest of the chain. Only a completed walk advances the input date. No event erases it.
  */
 class FacetInputDates(private val db: DSLContext, private val source: String) {
-    /** The dates of the [facet]'s model; none of a facet of no model kept. */
-    fun of(facet: String): FacetInputs? {
+    /** Read the source's chain together, without the fitted weights. */
+    fun of(facets: Collection<String>): Map<String, FacetInputs> {
+        if (facets.isEmpty()) return emptyMap()
         val s = FACET_SUGGESTER
-        return db.select(s.SUGGESTER, s.INPUTS_AT, s.ANSWERED_AT)
+        return db.select(s.FACET, s.SUGGESTER, s.INPUTS_AT, s.ANSWERED_AT, s.OUTPUT_AT, s.ANEW_FITTED_AT)
             .from(s)
-            .where(s.SOURCE.eq(source), s.FACET.eq(facet))
-            .fetchOne { FacetInputs(it.value1()!!, it.value2(), it.value3()) }
+            .where(s.SOURCE.eq(source), s.FACET.oneOf(facets))
+            .fetchMap(
+                { it.value1()!! },
+                { FacetInputs(it.value2()!!, it.value3(), it.value4(), it.value5(), it.value6()) },
+            )
     }
 
     /** The user's word on the [facet] changed [at]: an answer said or taken back. */
     fun answered(facet: String, at: Instant) {
+        val date = DSL.inline(at)
+        val answered = FACET_SUGGESTER.ANSWERED_AT
         db.update(FACET_SUGGESTER)
-            .set(FACET_SUGGESTER.ANSWERED_AT, at)
+            .set(answered, DSL.greatest(DSL.coalesce(answered, date), date))
             .where(FACET_SUGGESTER.SOURCE.eq(source), FACET_SUGGESTER.FACET.eq(facet))
             .execute()
     }
 
-    /** The [facet]'s model holds every input it reads as they were [at]: a pass over it done. */
-    fun held(facet: String, at: Instant) {
-        db.update(FACET_SUGGESTER)
-            .set(FACET_SUGGESTER.INPUTS_AT, at)
-            .where(FACET_SUGGESTER.SOURCE.eq(source), FACET_SUGGESTER.FACET.eq(facet))
+    /** The [facet] read its inputs as of [at]. Date its output by the same snapshot only if it [changed]. */
+    fun held(facet: String, at: Instant, changed: Boolean) {
+        val s = FACET_SUGGESTER
+        db.update(s)
+            .set(s.INPUTS_AT, at)
+            .set(s.OUTPUT_AT, if (changed) DSL.inline(at) else s.OUTPUT_AT)
+            .where(s.SOURCE.eq(source), s.FACET.eq(facet))
             .execute()
     }
 
@@ -74,26 +81,27 @@ class FacetInputDates(private val db: DSLContext, private val source: String) {
             .where(FACET_SUGGESTER.SOURCE.eq(source), FACET_SUGGESTER.FACET.eq(facet))
             .execute()
     }
-
-    /** The models of the [facets] fitted again at the next pass, whatever their dates: their inputs held of none. */
-    fun forget(facets: Collection<String>) {
-        if (facets.isEmpty()) return
-        db.update(FACET_SUGGESTER)
-            .setNull(FACET_SUGGESTER.INPUTS_AT)
-            .where(FACET_SUGGESTER.SOURCE.eq(source), FACET_SUGGESTER.FACET.oneOf(facets))
-            .execute()
-    }
 }
 
 /**
  * The dates of a facet's model ([FacetInputDates]): of the [suggester], holding every input it reads as they were
- * [inputsAt] — none of a model to be fitted again —, the user's word on the facet changed last [answeredAt].
+ * [inputsAt], the user's word on the facet changed last [answeredAt], its model or cutoff changed last [outputAt].
  */
-class FacetInputs(private val suggester: String, private val inputsAt: Instant?, private val answeredAt: Instant?) {
-    /**
-     * Whether the model is current: of the [suggester] chosen now, holding its inputs, the user's word on the facet
-     * changed before they were read — an answer of the same moment taken for a later one.
-     */
-    fun current(suggester: String): Boolean =
-        this.suggester == suggester && inputsAt != null && (answeredAt == null || answeredAt.isBefore(inputsAt))
+class FacetInputs(
+    private val suggester: String,
+    private val inputsAt: Instant?,
+    private val answeredAt: Instant?,
+    val outputAt: Instant?,
+    private val anewAt: Instant? = null,
+) {
+    /** A stopped pass may have saved the model before notifying the list. Manual fits notify it immediately. */
+    fun unreportedSince(completed: Instant?): Boolean =
+        outputAt != null && outputAt != anewAt && (completed == null || outputAt > completed)
+
+    /** A preceding model from the same pass was already read. An answer concurrent with the read is still due. */
+    fun current(suggester: String, works: Instant?, dictionary: Instant?, preceding: Instant?): Boolean {
+        if (this.suggester != suggester || inputsAt == null) return false
+        return listOfNotNull(answeredAt, works, dictionary).all { it < inputsAt } &&
+            (preceding == null || preceding <= inputsAt)
+    }
 }

@@ -11,47 +11,32 @@ import org.springframework.stereotype.Component
 
 /**
  * WHAT THE MODELS OF THE FACETS LEARN FROM CHANGED: the user's answers — dating the facet answered on of every source
- * of the work ([FacetInputDates.answered]): its model and those after it fitted, the others current — and the
- * dictionaries the user changed — every facet of the sources reading them ([FacetRefits.everyFacetChanged]) —, each
- * planning the refit of its source's facets after the quiet ([FacetRefits.changed]), its reason a key the interface
- * words. What the works' items changed is told apart ([FacetRefitItemEvents]).
+ * of the work ([FacetInputDates.answered]) — and each dictionary dated once in its own store. The queue receives one
+ * request per content type. What the works' items changed is told apart ([FacetRefitItemEvents]).
  */
 @Component
 internal class FacetRefitEvents(private val refits: FacetRefits, private val stores: Stores) {
     /** Models of the source's facets searched anew: the facets after them in the chain fitted again of their values. */
     @EventListener fun searched(event: FieldModelSearchEvent) = refits.changed(event.source, "chances")
 
-    /**
-     * The dictionary of the universes changed — what the models of the characters and the universes choose from —:
-     * every source of a type with universes refitted.
-     */
     @EventListener(UniverseChangeEvent::class)
-    fun universesChanged() =
-        stores.types
-            .filter { it.type.universes }
-            .flatMap { it.sources }
-            .forEach { refits.everyFacetChanged(it.id, "universes") }
+    fun universesChanged() {
+        stores.dictionaryDates.universesChanged(Instant.now())
+        stores.types.filter { it.type.universes }.forEach { refits.schedule(it.type.id, "universes") }
+    }
 
-    /**
-     * A character merged into another or parted from it ([CharacterRelationChangeEvent]): the answers on it learnt as
-     * another's, the characters the models choose from other — every source of a type with universes refitted, whether
-     * a work of it was answered on or not.
-     */
     @EventListener(CharacterRelationChangeEvent::class)
-    fun charactersRelated() =
-        stores.types
-            .filter { it.type.universes }
-            .flatMap { it.sources }
-            .forEach { refits.everyFacetChanged(it.id, "characters") }
+    fun charactersRelated() {
+        stores.dictionaryDates.charactersChanged(Instant.now())
+        stores.types.filter { it.type.universes }.forEach { refits.schedule(it.type.id, "characters") }
+    }
 
-    /**
-     * The tags of the type changed — their hierarchy, a binding, one ignored —: what a pass of the facets reads of them
-     * (the links of a facet of tags, the tags above a model's own in its context) is other, whether a work of them was
-     * answered on or not (#50): every source of the type refitted after the quiet.
-     */
+    /** The vocabulary can change even when no work was answered on (#50). */
     @EventListener
-    fun tagsChanged(event: TagChangeEvent) =
-        stores.type(event.type)?.sources?.forEach { refits.everyFacetChanged(it.id, "tags") }
+    fun tagsChanged(event: TagChangeEvent) {
+        stores.dictionaryDates.tagsChanged(event.type, Instant.now())
+        refits.schedule(event.type, "tags")
+    }
 
     /**
      * The user's answer on a work's value: what the models of the facet learn from, of every source with an item of the

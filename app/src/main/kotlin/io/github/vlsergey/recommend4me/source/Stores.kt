@@ -19,6 +19,7 @@ import io.github.vlsergey.recommend4me.database.Databases
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
+import io.github.vlsergey.recommend4me.draft.DictionaryDates
 import io.github.vlsergey.recommend4me.draft.DraftDictionary
 import io.github.vlsergey.recommend4me.duplicate.DuplicateRepository
 import io.github.vlsergey.recommend4me.folder.DataFolder
@@ -491,6 +492,8 @@ class Stores(
 
     /** The journal of the changes of the dictionaries the works are drafted by, of every type. */
     val dictionaryChanges = DictionaryChanges(databases.dictionaries.dsl)
+
+    val dictionaryDates = DictionaryDates(databases.dictionaries.dsl)
 
     /** When the lists of the normalized authors' works changed and their manners were made, of every type. */
     val authorWorks = AuthorWorkDates(databases.dictionaries.dsl)
