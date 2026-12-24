@@ -10,7 +10,6 @@ import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.tag.TagChangeEvent
 import io.github.vlsergey.recommend4me.task.Tasks
-import io.github.vlsergey.recommend4me.worklist.FieldBatch
 import io.github.vlsergey.recommend4me.worklist.InterestMarkedWorkFieldFillEvent
 import io.github.vlsergey.recommend4me.worklist.RatedWorkFieldFillEvent
 import io.github.vlsergey.recommend4me.worklist.fieldType
@@ -70,12 +69,9 @@ class TrainingTriggers(
     }
 
     /** Only a change to a training example matters. A facet answer alone supplies neither training label. */
-    @EventListener fun ratedFieldFilled(event: RatedWorkFieldFillEvent) = trainingField(event.batch)
-
-    @EventListener fun interestFieldFilled(event: InterestMarkedWorkFieldFillEvent) = trainingField(event.batch)
-
-    private fun trainingField(batch: FieldBatch) {
-        recommendations.scheduleRetrain(tasks.fieldType(), "chances", fieldsAt = batch.asOf)
+    @EventListener(RatedWorkFieldFillEvent::class, InterestMarkedWorkFieldFillEvent::class)
+    fun trainingField() {
+        recommendations.scheduleRetrain(tasks.fieldType(), "chances")
     }
 
     /**

@@ -94,9 +94,9 @@ class WorkFields(
     private fun sourcesOf(type: TypeStore) = type.sources.filter { s -> s.schema.facets.any { it.infer } }.map { it.id }
 
     /** An answered field alone has no bearing on training a grade or interest model. */
-    @EventListener
-    fun answeredFieldFilled(event: AnsweredWorkFieldFillEvent) {
-        log.trace("Model fields of works with answers written for {}", event.batch)
+    @EventListener(AnsweredWorkFieldFillEvent::class)
+    fun answeredFieldFilled() {
+        log.trace("Model fields of works with answers written")
     }
 
     /** The fields of the works of the [typeId] planned, for the [reason]. */

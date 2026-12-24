@@ -17,7 +17,7 @@ class WorkFieldFillsTest {
     private val first = Instant.ofEpochSecond(11)
     private val last = Instant.ofEpochSecond(22)
     private val takenAt = Instant.ofEpochSecond(33, 123456789)
-    private val batch = FieldBatch(first, last, Instant.ofEpochSecond(33, 123456000))
+    private val storedAt = Instant.ofEpochSecond(33, 123456000)
     private val keys = listOf(ItemKey("site", 1), ItemKey("site", 2))
 
     private fun portion(more: Boolean, start: Instant? = first) =
@@ -50,20 +50,16 @@ class WorkFieldFillsTest {
             stage.done(index, keys, takenAt)
             val listener = ApplicationEventPublisher { event ->
                 val dates = index.searching { it.select(stage.column).from(ITEM).fetch(stage.column) }
-                assertEquals(listOf(batch.asOf, batch.asOf), dates)
+                assertEquals(listOf(storedAt, storedAt), dates)
                 events.add(event)
             }
             fills.commit(index, listener, portion(false), 0)
-            val published = events.filterIsInstance<WorkFieldFillEvent>().single().batch
-            assertEquals(first, published.first)
-            assertEquals(last, published.last)
-            assertEquals(batch.asOf, published.asOf)
             assertEquals(
                 listOf(
-                    AnsweredWorkFieldFillEvent(batch),
-                    InterestMarkedWorkFieldFillEvent(batch),
-                    RatedWorkFieldFillEvent(batch),
-                    WorkFieldFillEvent(batch, true),
+                    AnsweredWorkFieldFillEvent,
+                    InterestMarkedWorkFieldFillEvent,
+                    RatedWorkFieldFillEvent,
+                    WorkFieldFillEvent(queueEmpty = true),
                 ),
                 events,
             )
@@ -87,12 +83,12 @@ class WorkFieldFillsTest {
                 fills.commit(index, { events.add(it) }, portion(true), 0)
                 return events
             }
-            val general = WorkFieldFillEvent(batch, false)
+            val general = WorkFieldFillEvent(queueEmpty = false)
             assertEquals(listOf<Any>(general), emitted(values()))
-            assertEquals(listOf(AnsweredWorkFieldFillEvent(batch), general), emitted(values(answered = true)))
-            assertEquals(listOf(RatedWorkFieldFillEvent(batch), general), emitted(values(grade = true)))
+            assertEquals(listOf(AnsweredWorkFieldFillEvent, general), emitted(values(answered = true)))
+            assertEquals(listOf(RatedWorkFieldFillEvent, general), emitted(values(grade = true)))
             Interest.LEVELS.forEach { level ->
-                assertEquals(listOf(InterestMarkedWorkFieldFillEvent(batch), general), emitted(values(level = level)))
+                assertEquals(listOf(InterestMarkedWorkFieldFillEvent, general), emitted(values(level = level)))
             }
         }
     }
@@ -106,9 +102,9 @@ class WorkFieldFillsTest {
             WorkFieldFills().commit(index, listener, taken, 2)
             assertTrue(events.isEmpty())
             WorkFieldFills().commit(index, listener, taken, 1)
-            assertEquals(WorkFieldFillEvent(FieldBatch(null, last, batch.asOf), false), events.single())
+            assertEquals(WorkFieldFillEvent(queueEmpty = false), events.single())
             WorkFieldFills().commit(index, listener, taken, 0)
-            assertEquals(WorkFieldFillEvent(FieldBatch(null, last, batch.asOf), true), events.last())
+            assertEquals(WorkFieldFillEvent(queueEmpty = true), events.last())
         }
     }
 }

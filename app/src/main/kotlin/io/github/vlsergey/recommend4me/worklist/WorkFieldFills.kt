@@ -2,27 +2,19 @@ package io.github.vlsergey.recommend4me.worklist
 
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Tasks
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 import org.springframework.context.ApplicationEventPublisher
 
-/**
- * The first and last previous work_field_filling_done in the ordered portion (null if never done), and the new value
- * written to that column, to DuckDB's microsecond.
- */
-data class FieldBatch(val first: Instant?, val last: Instant?, val asOf: Instant)
-
 /** A committed portion. Only this event says whether the stage has run out of work. */
-data class WorkFieldFillEvent(val batch: FieldBatch, val queueEmpty: Boolean)
+data class WorkFieldFillEvent(val queueEmpty: Boolean)
 
 /** Model fields written for a work with at least one answered field. */
-data class AnsweredWorkFieldFillEvent(val batch: FieldBatch)
+object AnsweredWorkFieldFillEvent
 
 /** Model fields written for a work with an explicit interest mark of any level. */
-data class InterestMarkedWorkFieldFillEvent(val batch: FieldBatch)
+object InterestMarkedWorkFieldFillEvent
 
 /** Model fields written for a work with a current grade. */
-data class RatedWorkFieldFillEvent(val batch: FieldBatch)
+object RatedWorkFieldFillEvent
 
 /** These listeners run synchronously in the field task. The task already supplies the content type. */
 internal fun Tasks.fieldType(): String {
@@ -47,11 +39,9 @@ internal class WorkFieldFills {
     fun commit(index: ListIndex, events: ApplicationEventPublisher, taken: TakenPortion, waiting: Int) {
         index.commit()
         if (waiting == taken.works.size) return
-        val batch =
-            FieldBatch(taken.works.first().done, taken.works.last().done, taken.at.truncatedTo(ChronoUnit.MICROS))
-        if (answered) events.publishEvent(AnsweredWorkFieldFillEvent(batch))
-        if (interest) events.publishEvent(InterestMarkedWorkFieldFillEvent(batch))
-        if (rated) events.publishEvent(RatedWorkFieldFillEvent(batch))
-        events.publishEvent(WorkFieldFillEvent(batch, queueEmpty = !taken.more && waiting == 0))
+        if (answered) events.publishEvent(AnsweredWorkFieldFillEvent)
+        if (interest) events.publishEvent(InterestMarkedWorkFieldFillEvent)
+        if (rated) events.publishEvent(RatedWorkFieldFillEvent)
+        events.publishEvent(WorkFieldFillEvent(queueEmpty = !taken.more && waiting == 0))
     }
 }

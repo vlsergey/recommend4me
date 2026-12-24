@@ -489,17 +489,15 @@ kept in its document (`WorkStages`); a stage is done again of the documents done
 depends on changed. A document made anew of a changed work keeps its fields of before, every stage
 of it to be done again, the vectors first (`WorkDocumentWriteEvent`).
 
-After each commit that dates at least one work, `WorkFieldFillEvent` carries the first and last **old**
-`item.work_field_filling_done` of the ordered batch (null for a first computation) and the **new** timestamp
-written to completed rows. Only this event carries `queueEmpty`. Both manners and predictions wait for it to
-be true. A deferred document keeps the stage open. The dates describe the batch, including ties, and contain
-no identifiers. Synchronous listeners get the content type from the running task.
+After each commit that dates at least one work, `WorkFieldFillEvent` carries only `queueEmpty`. Both manners
+and predictions wait for it to be true. A deferred document keeps the stage open. The dates stay in DuckDB.
+None of the four events carries dates or identifiers. Synchronous listeners get the content type from the running task.
 
-Rewritten documents can also produce one event per applicable category with the same three dates.
+Rewritten documents can also produce one empty event per applicable category.
 `AnsweredWorkFieldFillEvent` covers works with field answers (`item.fields_set`). Any answer on a value or
 a field marked complete counts, including automatic language detection and answers by AI agents. An explicit interest mark
 of any level produces `InterestMarkedWorkFieldFillEvent` and a current grade produces `RatedWorkFieldFillEvent`.
-Only the latter two request the joint grade and interest training, once per batch. A prediction alone gives no
+Only the latter two request the joint grade and interest training, once per field task run. A prediction alone gives no
 training label. Training reads the values already stored in the list (`CatalogueReader.gradedWorks`).
 The vectors of the site's text fields — of the texts the models read (`TextDef.block`), and those searched by meaning,
 not the title (V65) — are kept a byte a number (`ByteVectors`: the vector's scale in half precision, then every number a signed

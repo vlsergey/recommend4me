@@ -7,6 +7,7 @@ import io.github.vlsergey.recommend4me.rating.Grades
 import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
+import io.github.vlsergey.recommend4me.task.RunningTask
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
@@ -82,15 +83,15 @@ class Recommendations(
         reason: String,
         asked: Boolean = false,
         quietMs: Long = USER_QUIET_MS,
-        fieldsAt: Instant? = null,
     ) {
         val byUser = asked || reason !in MACHINE_CHANGES
         val now = System.currentTimeMillis()
         val work = trainingWork(type)
+        // A field task commits one portion. Both synchronous notifications belong to the same run.
+        val fieldRun = if (reason == "chances") tasks.running else null
         pending.compute(type) { _, old ->
             val waiting = old?.takeIf { tasks.due(work) }
-            // One committed portion can supply many fields, including works with both a grade and interest.
-            if (fieldsAt != null && waiting?.fieldsAt == fieldsAt) return@compute waiting
+            if (fieldRun != null && waiting?.fieldRun === fieldRun) return@compute waiting
             val due =
                 when {
                     !byUser && waiting?.byUser == true -> waiting.due
@@ -104,7 +105,7 @@ class Recommendations(
             tasks.plan(work, Instant.ofEpochMilli(due), reason, priority = TaskPriority.ASKED.takeIf { asked }) {
                 retrain(type, asked)
             }
-            PendingTraining(waiting?.firstAt ?: now, due, byUser || waiting?.byUser == true, fieldsAt)
+            PendingTraining(waiting?.firstAt ?: now, due, byUser || waiting?.byUser == true, fieldRun)
         }
     }
 
@@ -115,7 +116,7 @@ class Recommendations(
     fun trainSoon(type: String) = scheduleRetrain(type, "asked", asked = true, quietMs = 0)
 
     /** A training scheduled: since the first change it waits on, when it is due, and whether it is of the user's. */
-    private class PendingTraining(val firstAt: Long, val due: Long, val byUser: Boolean, val fieldsAt: Instant?)
+    private class PendingTraining(val firstAt: Long, val due: Long, val byUser: Boolean, val fieldRun: RunningTask?)
 
     /**
      * The models of the type trained now, in the queue — [asked]: ahead of the background — of the graded works alone
