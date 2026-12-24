@@ -12,11 +12,9 @@ import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.StagePortions
 import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.TakenPortion
-import io.github.vlsergey.recommend4me.worklist.WorkDatum
-import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
-import io.github.vlsergey.recommend4me.worklist.WorkFieldFillEvent
+import io.github.vlsergey.recommend4me.worklist.WorkChapterTextChangeEvent
+import io.github.vlsergey.recommend4me.worklist.WorkLanguageChangeEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
-import io.github.vlsergey.recommend4me.worklist.fieldType
 import io.github.vlsergey.recommend4me.worklist.trainingAmong
 import java.time.Instant
 import org.slf4j.LoggerFactory
@@ -31,33 +29,22 @@ private val log = LoggerFactory.getLogger(Manners::class.java)
  */
 data class WorkMannerChangeEvent(val type: String, val items: Int)
 
-/**
- * The tops of the texts of this many items of the content type [type] were made or taken away: what the tops of its
- * languages are counted of changed.
- */
-data class SiteItemMannerChangeEvent(val type: String, private val items: Int)
+/** A committed change to the word counts or language of these normalized works. */
+data class WorkWordStatisticsChangeEvent(val type: String, val works: Set<Long>, val at: Instant)
 
 /**
- * The tops of this many normalized authors of the content type [type] were made again or taken away: what is read of
- * them — what their texts are made of ([TextCounts]) — changed with them.
+ * The tops of normalized authors of the content type [type] were made again or taken away: what is read of them — what
+ * their texts are made of ([TextCounts]) — changed with them.
  */
-data class AuthorMannerChangeEvent(val type: String, private val authors: Int)
+data class AuthorMannerChangeEvent(val type: String)
 
-/**
- * Every change of the manners of the works of the [type] made ([WorkStage.WORK_MANNER_MAKING]): the stages reading
- * them, or waiting for them, look again.
- */
+/** A portion of text statistics is ready for predictions. */
 data class WorkMannerFillEvent(val type: String)
 
 /**
- * THE MANNERS OF THE TEXTS — THE STAGE [WorkStage.WORK_MANNER_MAKING] OF THE TASKS OVER THE WORKS ([StagePortions]): of
- * the works whose chapters, data, items or language changed since it did them, the top of the words of every item's
- * text made where its text or language changed ([WorkManners]), the counts of its language with it, and the tops of
- * their authors and series made anew of their works' ([MannerGroups]) —; one background task of a type over every work,
- * a [PORTION] of them a turn, those it did longest ago first; every work marked done, those whose tops changed dated
- * so, of every item of their works: the expectations read them. The tops of the languages made of their counts by a
- * task of their own after a quiet ([planLanguages]). No word fitted on every text of the type: every work's top is its
- * own (owner, 2026-12-01).
+ * Word statistics of the works themselves. Only changed chapters need to be read. A language change transfers the
+ * counts already kept for the work to its new language. The statistics of authors and series are made independently by
+ * [GroupMannerChanges].
  */
 @Component
 class Manners(
@@ -90,14 +77,10 @@ class Manners(
         if (type.mannerTops.languages.unmade()) planLanguages(type.id, "start")
     }
 
-    /** Each committed portion can make a work's language available for its text statistics. */
-    @EventListener(WorkFieldFillEvent::class) fun fieldsFilled() = plan(tasks.fieldType(), "fields")
+    /** Wait for the list to commit the date of the chapters or the effective language. */
+    @EventListener fun chaptersChanged(event: WorkChapterTextChangeEvent) = plan(event.type, "parts")
 
-    /** The documents of works written anew, of what their manners are made of changed: their manners made. */
-    @EventListener
-    fun documentsWritten(event: WorkDocumentWriteEvent) {
-        if (STAGE in event.stages) plan(event.type, "items")
-    }
+    @EventListener fun languageChanged(event: WorkLanguageChangeEvent) = plan(event.type, "language")
 
     /** The manners of the works of the [typeId] planned, for the [reason]. */
     override fun plan(typeId: String, reason: String) =
@@ -111,7 +94,7 @@ class Manners(
         }
 
     /** The tops of the items' texts made: the tops of the languages made anew of them, after a quiet. */
-    @EventListener fun itemMannersChanged(event: SiteItemMannerChangeEvent) = planLanguages(event.type, "manner")
+    @EventListener fun itemMannersChanged(event: WorkWordStatisticsChangeEvent) = planLanguages(event.type, "manner")
 
     /** The tops of the languages of the [typeId] made anew of their counts, after a quiet, for the [reason]. */
     private fun planLanguages(typeId: String, reason: String) =
@@ -137,39 +120,29 @@ class Manners(
     internal fun turn(typeId: String, portion: Int = PORTION): Boolean {
         val type = stores.type(typeId) ?: return false
         val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, portion)
-        if (taken.works.isNotEmpty()) {
-            made(type, taken)
-            portions.done(STAGE, typeId, taken, taken.keys)
-            lists.of(typeId).commit()
-            if (!taken.more) events.publishEvent(WorkMannerFillEvent(typeId))
-        }
+        if (taken.works.isNotEmpty()) made(type, taken)
         return taken.more
     }
 
-    /**
-     * The tops of the works of the items [taken] made, and those changed dated with their authors' and series' works.
-     */
     private fun made(type: TypeStore, taken: TakenPortion) {
         val started = System.currentTimeMillis()
         val index = lists.of(type.id)
         val items = WorkManners.made(type, index, taken.works)
         portions.made(STAGE, type.id, items, taken.at)
-        if (items.isEmpty()) return
-        // The authors and the series of the works whose tops changed: theirs made anew, their works dated so
-        val groups = MannerGroups.refresh(type, MannerGroups.ofItems(type, items))
-        val dated = groups.dated - items
-        if (dated.isNotEmpty()) type.works.changed(dated, WorkDatum.WORK_AUTHORS_AND_SERIES, Instant.now())
-        if (groups.authors > 0) events.publishEvent(AuthorMannerChangeEvent(type.id, groups.authors))
-        // Of the works the models of the grades learn of alone: the manners of the others train them nothing
-        val learnt = trainingAmong(type, items + dated)
-        if (learnt.isNotEmpty()) events.publishEvent(WorkMannerChangeEvent(type.id, learnt.size))
-        events.publishEvent(SiteItemMannerChangeEvent(type.id, items.size))
+        portions.done(STAGE, type.id, taken, taken.keys)
+        index.commit()
+        if (items.isNotEmpty()) {
+            val works = type.works.worksOf(items).values.toSet()
+            if (works.isNotEmpty()) events.publishEvent(WorkWordStatisticsChangeEvent(type.id, works, Instant.now()))
+            val learnt = trainingAmong(type, items)
+            if (learnt.isNotEmpty()) events.publishEvent(WorkMannerChangeEvent(type.id, learnt.size))
+        }
+        events.publishEvent(WorkMannerFillEvent(type.id))
         log.info(
-            "{}: of {} works the tops of {} items and of {} authors and series made or taken away, in {} ms",
+            "{}: word statistics of {} works checked, {} items affected, in {} ms",
             type.id,
             taken.works.size,
             items.size,
-            groups.groups,
             System.currentTimeMillis() - started,
         )
     }

@@ -1,8 +1,6 @@
 package io.github.vlsergey.recommend4me.manner
 
-import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.item.filterId
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.work.WorkClusters
@@ -10,6 +8,7 @@ import io.github.vlsergey.recommend4me.worklist.ListFacetValues
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.TakenWork
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
+import io.github.vlsergey.recommend4me.worklist.languageFilter
 
 /**
  * THE TOPS OF THE TEXTS OF THE ITEMS A TURN OF THE STAGE TAKES ([Manners]), by their keys (owner, 2026-12-07: "the tops
@@ -74,8 +73,8 @@ internal object WorkManners {
         return items
             .mapNotNull { key ->
                 val s = type.source(key.source) ?: return@mapNotNull null
-                val facet = s.schema.facet(StandardLanguages.KEY) ?: return@mapNotNull null
-                values[key]?.get(filterId(s, facet))?.firstOrNull()?.let { key to it }
+                val filter = s.languageFilter() ?: return@mapNotNull null
+                values[key]?.get(filter)?.firstOrNull()?.let { key to it }
             }
             .toMap()
     }

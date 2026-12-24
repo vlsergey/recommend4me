@@ -56,7 +56,8 @@ private constructor(
             val required = stages.indices.map { dates.field("$REQUIRED$it") as Field<Instant?> }
             val changed = stage.reads.associateWith { changedSince(it, stage.column) }
             val before = stage.column.lt(required[0])
-            val own = stage.column.isNull.or(before).or(DSL.or(changed.values))
+            val first = if (stage.needsInput) DSL.falseCondition() else stage.column.isNull
+            val own = first.or(before).or(DSL.or(changed.values))
             val waited = stage.after.mapIndexed { i, before -> settled(before, required[i + 1]) }
             return StageDue(
                 ITEM.join(dates).on(ITEM.SOURCE.eq(dates.field(SOURCE, String::class.java))),
@@ -70,9 +71,9 @@ private constructor(
         /** The key the date the [source] requires the [stage] done after is kept by among the index's dates. */
         fun requiredKey(stage: WorkStage, source: String) = "required:${stage.name}:$source"
 
-        /** Whether the [datum] of an item changed after the stage of the column [done] did it, or it never did. */
+        /** A missing date cannot by itself require a first read of this input. */
         private fun changedSince(datum: WorkDatum, done: Field<Instant?>): Condition =
-            done.isNull.or(datum.due.gt(done))
+            datum.due.isNotNull.and(done.isNull.or(datum.due.gt(done)))
 
         /**
          * Whether the [stage] has nothing to do of an item: done after the date its source [required] and after its own

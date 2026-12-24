@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.source
 
+import io.github.vlsergey.recommend4me.author.AuthorWorksChangeEvent
 import io.github.vlsergey.recommend4me.item.SiteTagParentChangeEvent
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
 import io.github.vlsergey.recommend4me.tag.TagChangeEvent
@@ -41,7 +42,11 @@ internal class SourceItemFacets(private val store: SourceStore, private val even
             if (written == authorFacet) {
                 val changed =
                     (before.toSet() + joined.map { it.key }) - (before.toSet() intersect joined.map { it.key }.toSet())
-                store.authors.works.changed(store.authors.bindingsOf(store.id, changed).values, now)
+                val authors = store.authors.bindingsOf(store.id, changed).values
+                if (authors.isNotEmpty()) {
+                    store.authors.works.changed(authors, now)
+                    events.publishEvent(AuthorWorksChangeEvent)
+                }
             }
         }
     }

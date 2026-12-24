@@ -143,6 +143,7 @@ class WorkFields(
         val completed = taken.keys.filter { it !in waiting }
         portions.done(STAGE, type.id, taken, completed)
         fills.commit(index, events, completed.size)
+        if (fills.languageChanged) events.publishEvent(WorkLanguageChangeEvent(type.id))
         log.info(
             "{}: the fields of {} works computed in {} ms, {} rewritten, {} awaiting listing",
             type.id,
@@ -177,8 +178,12 @@ class WorkFields(
         val awaitingListing = HashSet<Long>()
         val rows = ListRows.read(s, other, clusters, fresh, predicted, neutral, awaitingListing)
         val waiting = ArrayList<ItemKey>()
+        val language = s.languageFilter()
         val ready = rows.mapNotNull { r ->
-            r.withModelFields(written[r.key.id], awaitingListing, at).also { if (it == null) waiting += r.key }
+            val before = written[r.key.id]
+            val row = r.withModelFields(before, awaitingListing, at)
+            if (row == null) waiting += r.key
+            row?.datingLanguage(before, language, at) { fills.languageChanged = true }
         }
         index.replace(ready)
         ready.forEach { fills.written(it.values) }

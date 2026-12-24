@@ -347,14 +347,26 @@ thousand words then kept were cut to 250 by another, the counts of the languages
 them (`V69__item_word_tops_cut`). An author's and a series' top keeps 250 words as well; a
 language's, which every other is read against, a thousand (`LanguageTops.WORDS`).
 
-The top of every normalized author — the sum of the tops of their works — and of every normalized
-series is a property of each (`normalized_author.word_top`, `normalized_series.word_top`,
-`GroupTopRepository`, `MannerGroups`), made again of what it holds now — when an item's top came
-out other than it was, an item written (its authors, its series), the user's word that puts works,
-series or authors together or apart (`WorkGroupChangeEvent`) — and written where it comes out other
-than it was. An author and a series keep when their list of works last changed (`works_at`) and when
-their top was last made of it (`manner_at`), and wait between the two: `makeAuthorManners`, of every
-type at once, and `makeSeriesManners`, of a type, take those waiting longest first (`GroupMannerChanges`).
+The queue computes word statistics at three levels.
+
+* `makeWorkManners` reads the dates of the chapter texts and of the effective language in the list
+  (`item_chapter_texts_at`, `work_language_at`). After a list commit, `WorkChapterTextChangeEvent` or
+  `WorkLanguageChangeEvent` schedules it. Both writers compare the language the reader actually sees,
+  including corrections, model suggestions and the site's values. Changing only the language moves the
+  stored counts between languages without reading the chapters again.
+* A change to a stored top or its language produces `WorkWordStatisticsChangeEvent` with the type, the
+  distinct normalized work IDs for the batch and the event time. One listener resolves all the authors,
+  including coauthors and authors on other editions. It dates their `normalized_author.work_words_at`
+  and schedules `makeAuthorManners`. Each author has a single aggregate across content types.
+* A second listener resolves the series of those works, sets `normalized_series.work_words_at` to the
+  same time and schedules `makeSeriesManners` for that type. The existing language listener independently
+  schedules `makeLanguageTops`.
+
+A change in membership updates `works_at` and schedules the affected kind of group through
+`AuthorWorksChangeEvent` or `SeriesWorksChangeEvent`. The queued tasks carry no work IDs. They select
+up to 1,000 groups in `manner_waits` order when either input is newer than `manner_at`. They read one
+stored top per normalized work and date the result as of the start of the batch, so a concurrent
+change remains pending. A changed aggregate dates the members' `text_manners_at` for predictions.
 
 The model reads three blocks of it (`TypeManners`), of the first hundred words of the top of the
 work's language, in its order: the shift of the work's own top from the language's
@@ -489,8 +501,8 @@ kept in its document (`WorkStages`); a stage is done again of the documents done
 depends on changed. A document made anew of a changed work keeps its fields of before, every stage
 of it to be done again, the vectors first (`WorkDocumentWriteEvent`).
 
-Each commit that dates at least one work publishes `WorkFieldFillEvent`. Text statistics and predictions
-can then run while other works still need fields. Each stage selects ready works by their own dates in DuckDB
+Each commit that dates at least one work publishes `WorkFieldFillEvent` for predictions. Word statistics
+run independently of field batches. A field commit schedules them only if the effective language changed. Each stage selects ready works by their own dates in DuckDB
 (`StageDue`). A prediction run keeps its partial sums for the catalogue average while any work still
 needs a prediction, including works waiting for earlier stages. A fully deferred field batch publishes
 nothing. All four field events carry no data. Synchronous listeners get the content type from the running task.

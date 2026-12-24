@@ -57,6 +57,8 @@ enum class WorkDatum(val outer: Boolean) {
     SET_VECTORS(true),
     /** The values the models of the fields give it. */
     MODEL_FIELD_VALUES(false),
+    /** The effective language shown in the list, whatever supplied it. */
+    WORK_LANGUAGE(false),
     /** The manners of the texts of its work, of its authors' and of its series' works. */
     TEXT_MANNERS(false);
 
@@ -85,6 +87,8 @@ enum class WorkStage(
     val output: WorkDatum?,
     /** The reason the stages after it are planned for as it filled its works. */
     private val reason: String,
+    /** Wait for the first dated input when there is nothing to compute for an empty row. */
+    val needsInput: Boolean = false,
 ) {
     WORK_FIELD_FILLING(
         listOf(
@@ -100,20 +104,13 @@ enum class WorkStage(
         WorkDatum.MODEL_FIELD_VALUES,
         "fields",
     ),
-    // The manners of the texts: of the work's own items, of its authors' and its series' works
+    // A later change of the effective language will itself make the work due again.
     WORK_MANNER_MAKING(
-        // The language of the work too: the site's, the user's word, the model's kept
-        listOf(
-            WorkDatum.ITEM_TEXT_FIELDS,
-            WorkDatum.ITEM_OTHER_FIELDS,
-            WorkDatum.ITEM_CHAPTER_TEXTS,
-            WorkDatum.WORK_ITEMS,
-            WorkDatum.USER_VALUE_ANSWERS,
-            WorkDatum.MODEL_FIELD_VALUES,
-        ),
-        listOf(WORK_FIELD_FILLING),
+        listOf(WorkDatum.ITEM_CHAPTER_TEXTS, WorkDatum.WORK_LANGUAGE),
+        emptyList(),
         WorkDatum.TEXT_MANNERS,
         "manner",
+        needsInput = true,
     ),
     WORK_PREDICTING(
         listOf(

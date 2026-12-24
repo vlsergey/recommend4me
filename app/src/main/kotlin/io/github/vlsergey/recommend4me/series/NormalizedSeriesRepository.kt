@@ -94,10 +94,7 @@ class NormalizedSeriesRepository(private val db: DSLContext, private val type: S
         return out
     }
 
-    /**
-     * The next [limit] series of the type whose manner waits to be made — their list of works changed after it was last
-     * made —, the one waiting longest first: by the index of their waiting.
-     */
+    /** Series with newer word statistics or a changed membership, oldest change first. */
     fun mannerWaiting(limit: Int): List<Long> =
         db.select(NORMALIZED_SERIES.ID)
             .from(NORMALIZED_SERIES)

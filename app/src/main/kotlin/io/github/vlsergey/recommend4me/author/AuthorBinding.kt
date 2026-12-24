@@ -6,11 +6,15 @@ import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import java.time.Instant
 import org.slf4j.LoggerFactory
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
 
 private val log = LoggerFactory.getLogger(AuthorBinding::class.java)
+
+/** The works of one or more normalized authors changed membership. */
+object AuthorWorksChangeEvent
 
 /** The source's facet of the authors; null when it has none. */
 internal fun authorFacetOf(s: SourceStore): String? = s.schema.facets.firstOrNull { it.role == FacetRole.AUTHOR }?.key
@@ -29,7 +33,11 @@ internal fun peopleFacetsOf(s: SourceStore): List<String> =
  * by is the one a source says is a key ([NamedAuthors]).
  */
 @Component
-class AuthorBinding(private val stores: Stores, private val named: NamedAuthors) {
+class AuthorBinding(
+    private val stores: Stores,
+    private val named: NamedAuthors,
+    private val events: ApplicationEventPublisher,
+) {
 
     /**
      * The [keys] of the source not bound yet bound — a key named twice once; one at a time: two at once would bind one
@@ -41,6 +49,7 @@ class AuthorBinding(private val stores: Stores, private val named: NamedAuthors)
         val fresh = keys.toSet() - s.authors.bindingsOf(s.id, keys).keys
         if (fresh.isEmpty()) return
         s.authors.bindNew(s.id, fresh, Instant.now())
+        events.publishEvent(AuthorWorksChangeEvent)
         log.info("{}: {} authors bound to normalized authors of their own", s.id, fresh.size)
     }
 

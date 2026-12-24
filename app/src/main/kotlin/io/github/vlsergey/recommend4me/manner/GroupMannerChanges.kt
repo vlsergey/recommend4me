@@ -1,14 +1,16 @@
 package io.github.vlsergey.recommend4me.manner
 
-import io.github.vlsergey.recommend4me.item.SiteItemRemoveEvent
-import io.github.vlsergey.recommend4me.item.SiteItemWriteEvent
+import io.github.vlsergey.recommend4me.api.model.TaskPriority
+import io.github.vlsergey.recommend4me.author.AuthorWorksChangeEvent
+import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.series.SeriesWorksChangeEvent
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
-import io.github.vlsergey.recommend4me.work.WorkGroupChangeEvent
+import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import io.github.vlsergey.recommend4me.worklist.trainingAmong
 import java.time.Instant
@@ -20,20 +22,15 @@ import org.springframework.stereotype.Component
 private val log = LoggerFactory.getLogger(GroupMannerChanges::class.java)
 
 /**
- * THE MANNERS OF THE AUTHORS AND OF THE SERIES WHOSE LISTS OF WORKS CHANGED (owner, 2026-11-27: "the timestamp of the
- * update of the list of works"), each by the dates of its own rows (owner, 2026-12-15: "there must be no tasks of
- * several anchors; make it dates by the model of the data too"): two works of the queue, the normalized authors of
- * every type (`normalized_author.works_at`: a work naming them or not any more, an author bound, merged or taken apart,
- * a work of theirs removed) and the normalized series of a type (`normalized_series.works_at`), each taking those whose
- * list changed after their manner was last made (`manner_at`), the one waiting longest first, a [PORTION] a turn, their
- * tops made anew of what they hold now ([MannerGroups]) and the works of those that changed dated so
- * ([WorkDatum.WORK_AUTHORS_AND_SERIES]): the expectations read them. A group is dated made of what it was as the
- * portion was read: a change of it meanwhile makes it wait again.
+ * Authors and series have separate inputs and separate queue entries. A changed work dates the groups that contain it.
+ * A change in membership dates the group even if none of its works changed their text. The tasks take pending groups by
+ * date alone, including after a restart.
  */
 @Component
 class GroupMannerChanges(
     private val stores: Stores,
     private val tasks: Tasks,
+    private val lists: ListIndexes,
     private val events: ApplicationEventPublisher,
 ) {
     // What the last run of the application left undone of them: planned again by the queue at its start
@@ -53,30 +50,38 @@ class GroupMannerChanges(
         if (type.series.mannerWaiting(1).isNotEmpty()) planSeries(type.id, "start")
     }
 
-    /** Works merged, taken apart, put in a series or out of one, authors merged or taken apart. */
-    @EventListener fun regrouped(event: WorkGroupChangeEvent) = plan(event.type, "regrouped")
-
-    /** Items written: an author named or not any more, a work moved to another series. */
-    @EventListener fun itemsWritten(event: SiteItemWriteEvent) = plan(stores.typeOf(event.source).id, "items")
-
-    /** An item removed: its authors and its series hold one work fewer. */
-    @EventListener fun removed(event: SiteItemRemoveEvent) = plan(event.type, "removal")
-
-    /** The manners of the authors and of the series of the [typeId] whose lists of works changed planned. */
-    private fun plan(typeId: String, reason: String) {
-        planAuthors(reason)
-        planSeries(typeId, reason)
+    /** Record all affected authors before scheduling one task, even when a work has multiple editions. */
+    @EventListener
+    fun authorWords(event: WorkWordStatisticsChangeEvent) {
+        val type = stores.type(event.type) ?: return
+        val authors = MannerGroups.authorsOfWorks(type, event.works)
+        if (authors.isEmpty()) return
+        type.groupTops.wordsChanged(MannerGroup.AUTHOR, authors, event.at)
+        planAuthors("manner")
     }
 
-    /** The manners of the authors whose lists of works changed planned, after a quiet, for the [reason]. */
+    /** Series membership belongs to the normalized work. */
+    @EventListener
+    fun seriesWords(event: WorkWordStatisticsChangeEvent) {
+        val type = stores.type(event.type) ?: return
+        val series = type.series.ofWorks(event.works).values
+        if (series.isEmpty()) return
+        type.groupTops.wordsChanged(MannerGroup.SERIES, series, event.at)
+        planSeries(type.id, "manner")
+    }
+
+    @EventListener(AuthorWorksChangeEvent::class) fun authorsChanged() = planAuthors("authorWorks")
+
+    @EventListener fun seriesChanged(event: SeriesWorksChangeEvent) = planSeries(event.type, "seriesWorks")
+
+    /** Further events join the same queue entry without postponing it. */
     private fun planAuthors(reason: String) =
-        tasks.plan(Task(AUTHORS), Instant.now().plusSeconds(QUIET_SECONDS), reason) {
+        tasks.plan(Task(AUTHORS), null, reason, priority = TaskPriority.BACKGROUND) {
             if (authorsTurn()) tasks.again("portion")
         }
 
-    /** The manners of the series of the [typeId] whose lists of works changed planned, after a quiet. */
     private fun planSeries(typeId: String, reason: String) =
-        tasks.plan(Task(SERIES, type = typeId), Instant.now().plusSeconds(QUIET_SECONDS), reason) {
+        tasks.plan(Task(SERIES, type = typeId), null, reason, priority = TaskPriority.BACKGROUND) {
             if (seriesTurn(typeId)) tasks.again("portion")
         }
 
@@ -87,7 +92,11 @@ class GroupMannerChanges(
     private fun authorsTurn(): Boolean {
         val at = Instant.now()
         val authors = stores.authorWorks.mannerWaiting(PORTION)
-        stores.types.forEach { type -> made(type, authors.map { GroupRef(MannerGroup.AUTHOR, it) }, "authors") }
+        val changed = MannerGroups.refresh(stores.types, MannerGroup.AUTHOR, authors)
+        changed.forEach { (type, items) ->
+            made(type, items, "authors")
+            events.publishEvent(AuthorMannerChangeEvent(type.id))
+        }
         stores.authorWorks.mannerMade(authors, at)
         return authors.size == PORTION
     }
@@ -97,33 +106,23 @@ class GroupMannerChanges(
         val type = stores.type(typeId) ?: return false
         val at = Instant.now()
         val series = type.series.mannerWaiting(PORTION)
-        made(type, series.map { GroupRef(MannerGroup.SERIES, it) }, "series")
+        MannerGroups.refresh(listOf(type), MannerGroup.SERIES, series).forEach { (store, items) ->
+            made(store, items, "series")
+        }
         type.series.mannerMade(series, at)
         return series.size == PORTION
     }
 
-    /**
-     * The manners of the [groups] made anew of the works of the [type], the works of those that changed dated so, told;
-     * [what] they are named in the log.
-     */
-    private fun made(type: TypeStore, groups: List<GroupRef>, what: String) {
-        if (groups.isEmpty()) return
-        val started = System.currentTimeMillis()
-        val made = MannerGroups.refresh(type, groups.toSet())
-        val dated = made.dated
-        if (dated.isNotEmpty()) type.works.changed(dated, WorkDatum.WORK_AUTHORS_AND_SERIES, Instant.now())
-        if (made.authors > 0) events.publishEvent(AuthorMannerChangeEvent(type.id, made.authors))
-        // Of the works the models of the grades learn of alone: the manners of the others train them nothing
-        val learnt = trainingAmong(type, dated)
+    /** The new aggregate is a feature of its members. Only predictions use this date. */
+    private fun made(type: TypeStore, items: Set<ItemKey>, what: String) {
+        val at = Instant.now()
+        val index = lists.of(type.id)
+        index.set(WorkDatum.TEXT_MANNERS.column, items.associateWith { at })
+        index.commit()
+        events.publishEvent(WorkMannerFillEvent(type.id))
+        val learnt = trainingAmong(type, items)
         if (learnt.isNotEmpty()) events.publishEvent(WorkMannerChangeEvent(type.id, learnt.size))
-        log.info(
-            "{}: of {} {} of lists of works changed, {} works of tops changed dated, in {} ms",
-            type.id,
-            groups.size,
-            what,
-            dated.size,
-            System.currentTimeMillis() - started,
-        )
+        log.info("{}: word statistics of {} changed for {} items", type.id, what, items.size)
     }
 
     companion object {
@@ -132,8 +131,5 @@ class GroupMannerChanges(
 
         /** The authors or the series a turn takes. */
         const val PORTION = 1000
-
-        /** The quiet after the last change before the manners are made: a reader reads on. */
-        private const val QUIET_SECONDS = 60L
     }
 }

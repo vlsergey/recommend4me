@@ -25,6 +25,7 @@ internal fun Tasks.fieldType(): String {
 
 /** Overlapping categories of documents actually rewritten. The stage also dates unchanged results. */
 internal class WorkFieldFills {
+    var languageChanged = false
     private var answered = false
     private var interest = false
     private var rated = false

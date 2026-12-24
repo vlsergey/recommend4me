@@ -86,31 +86,53 @@ class WorkFieldFillsTest {
     }
 
     @Test
-    fun `a partial commit wakes text statistics while the next field work is still due`() {
+    fun `only changes to chapters and effective language make word statistics due, even during field filling`() {
         temporaryIndex { index ->
+            val statistics = WorkStage.WORK_MANNER_MAKING
+            val sources = listOf("site")
             index.replace(
                 keys.map { ListRow(it, it, 0, false, first, first, values(), emptyMap(), emptyMap(), "title") }
             )
             stage.done(index, keys, first)
+            statistics.done(index, keys.take(1), first)
             index.stages.changed(StageDue.requiredKey(stage, "site"), Instant.ofEpochSecond(22))
-            fun next(of: WorkStage) = NextWorks.next(index, StageDue.of(index, of, listOf("site")), 2).map { it.key }
-            val statistics = WorkStage.WORK_MANNER_MAKING
-            val ready = mutableListOf<List<ItemKey>>()
-            val listener = ApplicationEventPublisher { event ->
-                assertEquals(WorkFieldFillEvent, event)
-                ready.add(next(statistics))
-            }
-            WorkFieldFills().commit(index, listener, completed = 0)
-            assertTrue(ready.isEmpty())
+            fun next(of: WorkStage) = NextWorks.next(index, StageDue.of(index, of, sources), 2).map { it.key }
+            val events = mutableListOf<Any>()
+            WorkFieldFills().commit(index, { events.add(it) }, completed = 0)
+            assertTrue(events.isEmpty())
+            val unrelated = WorkDatum.entries - statistics.reads.toSet()
+            unrelated.forEach { input -> index.set(input.column, keys.associateWith { takenAt }) }
             assertTrue(next(statistics).isEmpty())
-            stage.done(index, keys.take(1), takenAt)
-            WorkFieldFills().commit(index, listener, completed = 1)
-            assertEquals(listOf(keys.take(1)), ready)
-            assertEquals(keys.drop(1), next(stage))
-            stage.done(index, keys.drop(1), takenAt)
-            WorkFieldFills().commit(index, listener, completed = 1)
-            assertEquals(keys, ready.last())
-            assertTrue(next(stage).isEmpty())
+            index.set(WorkDatum.ITEM_CHAPTER_TEXTS.column, mapOf(keys.first() to takenAt))
+            assertEquals(keys, next(stage))
+            assertEquals(keys.take(1), next(statistics))
+            statistics.done(index, keys.take(1), takenAt)
+            index.set(WorkDatum.WORK_LANGUAGE.column, mapOf(keys.last() to takenAt))
+            assertEquals(keys.drop(1), next(statistics))
+            val pending = NextWorks.next(index, StageDue.of(index, statistics, sources), 2).single()
+            assertEquals(setOf(WorkDatum.WORK_LANGUAGE), pending.changed)
+            assertEquals(keys, next(stage))
+        }
+    }
+
+    @Test
+    fun `the date follows the displayed language, including a correction or removal`() {
+        temporaryIndex { index ->
+            val key = keys.first()
+            fun row(facets: Map<String, List<String>>) =
+                ListRow(key, key, 0, false, first, first, values(), facets, emptyMap(), "title")
+            val ru = mapOf("language" to listOf("ru"))
+            val date = WorkDatum.WORK_LANGUAGE
+            index.replace(listOf(row(ru).dated(date, first)))
+            index.commit()
+            val kept = index.written { ListKeptRows.of(it, key.source, listOf(key.id)).getValue(key.id) }
+            var changes = 0
+            fun dated(row: ListRow) = row.over(kept).datingLanguage(kept, "language", takenAt) { changes++ }
+            assertEquals(first, dated(row(ru + ("tags" to listOf("new")))).dates[date])
+            assertEquals(0, changes)
+            assertEquals(takenAt, dated(row(mapOf("language" to listOf("en")))).dates[date])
+            assertEquals(takenAt, dated(row(emptyMap())).dates[date])
+            assertEquals(2, changes)
         }
     }
 }

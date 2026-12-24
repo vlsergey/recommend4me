@@ -8,18 +8,15 @@ import org.jooq.DSLContext
 /**
  * WHEN THE LISTS OF THE NORMALIZED AUTHORS' WORKS LAST CHANGED (`normalized_author.works_at`), in the dictionaries: a
  * work naming them or not any more, an author bound, merged or taken apart, a work of theirs removed — what their
- * manners are made anew by ([io.github.vlsergey.recommend4me.manner.GroupMannerChanges]), an author waiting since the
- * change after its manner was last made (`manner_at`).
+ * manners are made anew by ([io.github.vlsergey.recommend4me.manner.GroupMannerChanges]), an author waits when either
+ * membership or the word statistics of their works changed after the last computation (`manner_at`).
  */
 class AuthorWorkDates(private val db: DSLContext) {
 
     /** The lists of the works of the normalized authors [ids] changed [now]. */
     fun changed(ids: Collection<Long>, now: Instant) = changed(db, ids, now)
 
-    /**
-     * The next [limit] normalized authors whose manner waits to be made — their list of works changed after it was last
-     * made —, the one waiting longest first: by the index of their waiting.
-     */
+    /** Authors with newer word statistics or a changed membership, oldest change first. */
     fun mannerWaiting(limit: Int): List<Long> =
         db.select(NORMALIZED_AUTHOR.ID)
             .from(NORMALIZED_AUTHOR)

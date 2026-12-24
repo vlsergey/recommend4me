@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.author.AuthorCandidateRepository
 import io.github.vlsergey.recommend4me.author.AuthorListingRepository
 import io.github.vlsergey.recommend4me.author.AuthorRepository
 import io.github.vlsergey.recommend4me.author.AuthorWorkDates
+import io.github.vlsergey.recommend4me.author.AuthorWorksChangeEvent
 import io.github.vlsergey.recommend4me.capture.CapturedPageRepository
 import io.github.vlsergey.recommend4me.capture.WantedPageRepository
 import io.github.vlsergey.recommend4me.character.CharacterEntries
@@ -325,6 +326,7 @@ class SourceStore(
     /** The normalized authors: the authors of every site bound to them. */
     val authors =
         AuthorRepository(databases.dictionaries.dsl) { gone ->
+            events.publishEvent(AuthorWorksChangeEvent)
             events.publishEvent(WorkGroupChangeEvent(contentType.id, goneAuthors = listOfNotNull(gone)))
         }
 
@@ -408,6 +410,7 @@ class TypeStore(
 
     val authors =
         AuthorRepository(databases.dictionaries.dsl) { gone ->
+            events.publishEvent(AuthorWorksChangeEvent)
             events.publishEvent(WorkGroupChangeEvent(type.id, goneAuthors = listOfNotNull(gone)))
         }
 

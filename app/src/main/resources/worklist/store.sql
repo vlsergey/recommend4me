@@ -38,6 +38,7 @@ CREATE TABLE item (
     cast_name_vectors_at TIMESTAMP WITH TIME ZONE,
     set_vectors_at TIMESTAMP WITH TIME ZONE,
     model_field_values_at TIMESTAMP WITH TIME ZONE,
+    work_language_at TIMESTAMP WITH TIME ZONE,
     text_manners_at TIMESTAMP WITH TIME ZONE,
     work_field_filling_done TIMESTAMP WITH TIME ZONE,
     work_manner_making_done TIMESTAMP WITH TIME ZONE,

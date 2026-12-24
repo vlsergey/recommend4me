@@ -2,16 +2,19 @@ package io.github.vlsergey.recommend4me.scenario.manner
 
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
+import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemsController
+import io.github.vlsergey.recommend4me.manner.MannerGroup
 import io.github.vlsergey.recommend4me.manner.TypeManners
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.Stores
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -102,6 +105,36 @@ class MannerSteps(
                 features.singleOrNull { it.feature == manner } ?: error("$manner among ${features.map { it.feature }}")
             assertTrue(feature.present, "$feature")
         }
+    }
+
+    @When("the user leaves the worded work {string} outside the series")
+    fun leaveSeries(work: String) {
+        val type = requireNotNull(stores.type(TYPE))
+        type.seriesGroups.leave(type.works.worksOf(listOf(key(work))).values)
+        background.run()
+    }
+
+    @When("the user sets the language of the worded work {string} to {string}")
+    fun language(work: String, language: String) {
+        corrections.correctFacet(
+            SITE,
+            key(work).id,
+            FacetCorrection(facet = StandardLanguages.KEY, added = true, key = language),
+        )
+        background.run()
+    }
+
+    @Then("work {string} in {string} has {long} words, its author {string} has {long} and its series has {long}")
+    fun words(work: String, language: String, words: Long, author: String, byAuthor: Long, inSeries: Long) {
+        val type = requireNotNull(stores.type(TYPE))
+        val item = key(work)
+        val kept = type.mannerTops.items.of(listOf(item)).getValue(item)
+        assertEquals(language, kept.language)
+        assertEquals(words, kept.top.total)
+        val writer = type.authors.bindingsOf(SITE, listOf(author)).getValue(author)
+        val series = type.series.ofWorks(type.works.worksOf(listOf(item)).values).values.single()
+        assertEquals(byAuthor, type.groupTops.of(MannerGroup.AUTHOR, listOf(writer))[writer]?.total)
+        assertEquals(inSeries, type.groupTops.of(MannerGroup.SERIES, listOf(series))[series]?.total)
     }
 
     companion object {
