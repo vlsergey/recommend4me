@@ -219,7 +219,8 @@ training or duplicate search, a comparison or the model for an opened graded wor
 `background`, including automatic updates after user edits and every batch over works and chapters.
 A task inherits the priority of the running task that triggered it, including through event listeners
 (`InheritedPriority`, a `ScopedValue`), unless it names its own. Within each priority the longest waiting task
-runs first. Each stage over the works of a type takes a thousand at a time, oldest stage date first
+runs first. Model fields take up to 10,000 works per turn (`WorkFields`, owner, 2026-12-24).
+Manners and predictions take up to 1,000 each. All three start with the oldest stage date
 (`NextWorks`), irrespective of marking or rating. Each further batch (`Tasks.again`) joins the back of the
 background queue. A task running is never stopped, but one that can go on from where it
 stopped — the encoding of the works' texts and chapters, from its cursor — asks between its steps whether

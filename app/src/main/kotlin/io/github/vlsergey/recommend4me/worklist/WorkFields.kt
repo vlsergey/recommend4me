@@ -191,8 +191,8 @@ class WorkFields(
         /** The task of the queue computing the works' fields. */
         private val KIND = KeyedKind.FILL_WORK_FIELDS
 
-        /** The works a turn takes (owner, 2026-11-19: "each of the tasks does at most N operations, say, 1000"). */
-        const val PORTION = 1000
+        /** Up to ten thousand works per field computation, one list commit and one set of events per turn. */
+        const val PORTION = 10_000
 
         /** The stage of the tasks over the works it is. */
         private val STAGE = WorkStage.WORK_FIELD_FILLING

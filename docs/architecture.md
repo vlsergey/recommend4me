@@ -475,7 +475,8 @@ ALONE, NEVER IN A DATABASE (user, 2026-11-18): a filter of the list runs no mode
 VALUES GO IN STAGES, BY TASKS OVER THE WORKS (owner, 2026-11-19, `docs/computations.md`): the pass of
 a source's facets fits their models alone (and a calibrated facet's cutoff) and tells it
 (`FieldModelFitEvent`); then three tasks over the works, each one of a type over every work after every
-other task, the marked and rated told apart from no others (owner, 2026-12-15), a thousand works a turn, those the stage did longest ago first — those it never did before
+other task, the marked and rated told apart from no others (owner, 2026-12-15), up to 10,000 works per turn
+for model fields and 1,000 for manners and predictions, those the stage did longest ago first — those it never did before
 every other —, nothing kept of where a stage stands but when it did each work (`NextWorks`): the fields the models give (`WorkFields`, the task
 `fillWorkFields`) — made (`WorkModelValues`), compared with those the documents keep, the documents
 whose values changed made anew —, after the vectors of the site's text fields are dated (`TextVectors`,
