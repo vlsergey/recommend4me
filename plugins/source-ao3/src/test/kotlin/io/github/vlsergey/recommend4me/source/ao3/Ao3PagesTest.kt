@@ -265,6 +265,13 @@ class Ao3PagesTest {
     }
 
     @Test
+    fun `the AO3 parent No Fandom leaves AU general and explicitly clears the previous fandom`() {
+        val context = MemorySourceContext()
+        source.capture(CapturedPage("https://archiveofourown.org/tags/au", page("tag-au.html"), now), context)
+        assertEquals(mapOf("au" to emptySet<String>()), context.tagFandoms)
+    }
+
+    @Test
     fun `a tag's page gives its synonyms and the tags right above and under it, a synonym's page its tag`() {
         val context = MemorySourceContext()
         val url = "https://archiveofourown.org/tags/Angst"

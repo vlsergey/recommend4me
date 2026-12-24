@@ -26,6 +26,32 @@ Feature: What a site says of its tags between them
     And the tag "stw-hc" of "site" shows:
       | above | Stw-angst |
 
+  Scenario: Refused site synonyms and parents leave the other relations in the portion intact
+    Given the extension sends the works of "tagverse":
+      | work   | title      | tags                                             | annotation    | fandoms         |
+      | stwref | The island | stwisland,stwshore,stwbeach,stwcloud,stwlandform | A quiet shore | stwreef:Stwreef |
+    When the background has run
+    And the user sorts the tags of "tagverse":
+      | tag       | universe                   |
+      | stwisland | fandom stwreef of tagverse |
+    And the user says on the screens of the tags of "tagverse":
+      | tag         | says     | what     |
+      | stwshore    | is named | Shore    |
+      | stwlandform | is named | Landform |
+      | stwbeach    | is under | stwshore |
+    # Merging shore into island would put a general tag under a universe tag.
+    # The same constraint refuses cloud as a child, but landform is a valid parent.
+    When the site "tagverse" sends the page of its tag "stwisland": its synonyms "stwshore", above it "stwlandform", under it "stwcloud"
+    And the background has run
+    Then the tag "stwshore" of "tagverse" shows:
+      | site's tags | tagverse:stwshore |
+    And the tag "stwbeach" of "tagverse" shows:
+      | above | Shore |
+    And the tag "stwcloud" of "tagverse" shows:
+      | above | none |
+    And the tag "stwisland" of "tagverse" shows:
+      | above | Landform |
+
   Scenario: A tag told under another before a work has it is put under it once one has it
     Given the site "site" has the works:
       | work | tags      |

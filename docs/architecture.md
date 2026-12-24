@@ -638,6 +638,15 @@ and every tag the user said something of to it, has four words to press and pres
 tag (merged), a tag under it, a tag above it, a different one; every site's tag bound to it is a
 row of its own, merged, unpressed to take it out.
 
+On an AO3 tag page, “No Fandom” means the tag has no universe of its own. The AO3 parser omits
+that parent from the tag's fandoms. Other parents, the fandoms listed on works and manual assignments
+stay intact. Migration V115 removes existing AO3 “No Fandom” rows from `site_tag_fandom`.
+
+`SiteTagWords` applies each synonym or parent reported by a site in its own transaction. A conflict
+with the tag hierarchy or its universes rolls back that relation. The queue logs the refused pair,
+continues with the rest and marks the site's statement as processed. Other failures still fail the
+batch. The same conflict in a manual edit returns HTTP 400.
+
 A tag is shown by the name the user gave it; else by the label of the entries of the catalogues the
 user bound it to, in the user's first language one of them has it in, of the one bound first; else
 by its sites' tags' name most used by the works the user liked (graded above the middle of the
