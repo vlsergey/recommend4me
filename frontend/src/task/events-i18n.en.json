@@ -9,6 +9,7 @@
   "FieldModelSearchEvent": "A field's model searched anew",
   "GradeModelFitEvent": "Grade models trained",
   "InterestMarkedWorkFieldFillEvent": "Field computed for a work with an interest mark",
+  "LanguageWordCountsChangeEvent": "Word frequencies changed by language",
   "RatedWorkFieldFillEvent": "Field computed for a rated work",
   "SearchJudgmentEvent": "A search's find answered on",
   "SeriesWorksChangeEvent": "Series membership changed",

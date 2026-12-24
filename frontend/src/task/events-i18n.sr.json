@@ -9,6 +9,7 @@
   "FieldModelSearchEvent": "Model polja ponovo izabran",
   "GradeModelFitEvent": "Modeli ocena obučeni",
   "InterestMarkedWorkFieldFillEvent": "Izračunato polje rada sa oznakom interesovanja",
+  "LanguageWordCountsChangeEvent": "Promenile su se učestalosti reči po jezicima",
   "RatedWorkFieldFillEvent": "Izračunato polje ocenjenog rada",
   "SearchJudgmentEvent": "Dat odgovor o pronađenom u pretrazi",
   "SeriesWorksChangeEvent": "Promenio se sastav ciklusa",

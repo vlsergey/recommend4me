@@ -9,6 +9,7 @@
   "FieldModelSearchEvent": "Модель поля подобрана заново",
   "GradeModelFitEvent": "Модели оценок обучены",
   "InterestMarkedWorkFieldFillEvent": "Вычислено поле работы с отметкой интереса",
+  "LanguageWordCountsChangeEvent": "Изменились частоты слов по языкам",
   "RatedWorkFieldFillEvent": "Вычислено поле оценённой работы",
   "SearchJudgmentEvent": "Дан ответ о найденном в поиске",
   "SeriesWorksChangeEvent": "Изменился состав цикла",

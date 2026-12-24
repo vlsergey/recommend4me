@@ -352,15 +352,18 @@ The queue computes word statistics at three levels.
 * `makeWorkManners` reads the dates of the chapter texts and of the effective language in the list
   (`item_chapter_texts_at`, `work_language_at`). After a list commit, `WorkChapterTextChangeEvent` or
   `WorkLanguageChangeEvent` schedules it. Both writers compare the language the reader actually sees,
-  including corrections, model suggestions and the site's values. Changing only the language moves the
-  stored counts between languages without reading the chapters again.
-* A change to a stored top or its language produces `WorkWordStatisticsChangeEvent` with the type, the
+  including corrections, model suggestions and the site's values. For a language change alone the task
+  compares the first language in the list with the marker in the item's RocksDB record (`KeptTop.language`).
+  If they agree, even after an edit was undone, it skips decoding the counts. Otherwise it transfers the
+  saved counts between languages without reading the chapters. A chapter edit always checks the text.
+* A change to word or character counts produces `WorkWordStatisticsChangeEvent` with the type, the
   distinct normalized work IDs for the batch and the event time. One listener resolves all the authors,
   including coauthors and authors on other editions. It dates their `normalized_author.work_words_at`
   and schedules `makeAuthorManners`. Each author has a single aggregate across content types.
 * A second listener resolves the series of those works, sets `normalized_series.work_words_at` to the
-  same time and schedules `makeSeriesManners` for that type. The existing language listener independently
-  schedules `makeLanguageTops`.
+  same time and schedules `makeSeriesManners` for that type. Both sums are independent of language.
+  The language listener schedules `makeLanguageTops` on `LanguageWordCountsChangeEvent` when words
+  enter or leave a language's totals, including when the marker alone changes.
 
 A change in membership updates `works_at` and schedules the affected kind of group through
 `AuthorWorksChangeEvent` or `SeriesWorksChangeEvent`. The queued tasks carry no work IDs. They select
@@ -368,7 +371,9 @@ up to 1,000 groups in `manner_waits` order when either input is newer than `mann
 stored top per normalized work and date the result as of the start of the batch, so a concurrent
 change remains pending. A changed aggregate dates the members' `text_manners_at` for predictions.
 
-The model reads three blocks of it (`TypeManners`), of the first hundred words of the top of the
+Each model compares against its own `LanguageSnapshot` when reading features. A work's language
+selects the reference top in that snapshot, so different models can use different tops for the same
+language. The model reads three blocks of it (`TypeManners`), of the first hundred words of the top of the
 work's language, in its order: the shift of the work's own top from the language's
 (`manner:work`), of its normalized authors' (`manner:author`, of several their sum) and of its
 normalized series' (`manner:series`) (`LanguageShifts`). A top is read within the language alone:

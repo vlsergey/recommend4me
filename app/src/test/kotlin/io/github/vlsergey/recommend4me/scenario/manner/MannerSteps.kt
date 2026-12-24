@@ -4,6 +4,7 @@ import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
+import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
@@ -14,7 +15,10 @@ import io.github.vlsergey.recommend4me.manner.TypeManners
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.task.TasksController
+import java.time.OffsetDateTime
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
@@ -28,6 +32,7 @@ class MannerSteps(
     private val corrections: CorrectionsController,
     private val items: ItemsController,
     private val background: HeldBackground,
+    private val tasks: TasksController,
 ) {
     /** The item of the work [work] of the site. */
     private fun key(work: String) = ItemKey(SITE, stores.source(SITE)!!.items.idOf(work) ?: error("No work $work"))
@@ -114,14 +119,42 @@ class MannerSteps(
         background.run()
     }
 
+    private lateinit var beforeLanguage: Map<TaskKind, OffsetDateTime>
+
+    private fun lastRuns() =
+        tasks
+            .listTasks()
+            .body!!
+            .rows
+            .filter {
+                it.last != null && (it.type == TYPE || it.what == TaskKind.MAKE_AUTHOR_MANNERS)
+            }
+            .associate { it.what to it.last!!.ended }
+
     @When("the user sets the language of the worded work {string} to {string}")
     fun language(work: String, language: String) {
+        beforeLanguage = lastRuns()
         corrections.correctFacet(
             SITE,
             key(work).id,
             FacetCorrection(facet = StandardLanguages.KEY, added = true, key = language),
         )
         background.run()
+    }
+
+    @Then("only the work and language statistics ran again on the tasks page")
+    fun languageRuns() {
+        val after = lastRuns()
+        for (kind in listOf(TaskKind.MAKE_WORK_MANNERS, TaskKind.MAKE_LANGUAGE_TOPS)) assertNotEquals(
+            beforeLanguage.getValue(kind),
+            after.getValue(kind),
+            kind.value,
+        )
+        for (kind in listOf(TaskKind.MAKE_AUTHOR_MANNERS, TaskKind.MAKE_SERIES_MANNERS)) assertEquals(
+            beforeLanguage.getValue(kind),
+            after.getValue(kind),
+            kind.value,
+        )
     }
 
     @Then("work {string} in {string} has {long} words, its author {string} has {long} and its series has {long}")

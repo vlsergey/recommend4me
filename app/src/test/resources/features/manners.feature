@@ -36,6 +36,7 @@ Feature: The manner of a work's text: the top of its words, of its author's, of 
     And work "mw12" in "ru" has 3 words, its author "mw-max" has 3 and its series has 9
     When the user sets the language of the worded work "mw11" to "uk"
     Then work "mw11" in "uk" has 6 words, its author "mw-ira" has 6 and its series has 9
+    And only the work and language statistics ran again on the tasks page
     When the user says of the pairs of authors:
       | first             | second            | word |
       | mw-ira of wordeda | mw-max of wordeda | SAME |

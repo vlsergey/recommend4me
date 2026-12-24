@@ -48,6 +48,7 @@ flowchart LR
     e_FieldModelSearchEvent["FieldModelSearchEvent"]
     e_GradeModelFitEvent["GradeModelFitEvent"]
     e_InterestMarkedWorkFieldFillEvent["InterestMarkedWorkFieldFillEvent"]
+    e_LanguageWordCountsChangeEvent["LanguageWordCountsChangeEvent"]
     e_RatedWorkFieldFillEvent["RatedWorkFieldFillEvent"]
     e_SearchJudgmentEvent["SearchJudgmentEvent"]
     e_SeriesWorksChangeEvent["SeriesWorksChangeEvent"]
@@ -210,6 +211,7 @@ flowchart LR
     e_FieldModelSearchEvent --> w_fitFieldModels
     e_GradeModelFitEvent --> w_predictWorks
     e_InterestMarkedWorkFieldFillEvent --> w_fitGradeModels
+    e_LanguageWordCountsChangeEvent --> w_makeLanguageTops
     e_RatedWorkFieldFillEvent --> w_fitGradeModels
     e_SearchJudgmentEvent --> w_fitSearchWeights
     e_SeriesWorksChangeEvent --> w_makeSeriesManners
@@ -335,7 +337,6 @@ flowchart LR
     e_WorkMannerFillEvent --> w_predictWorks
     e_WorkSeriesJoinEvent --> w_eraseDifferentInSeries
     e_WorkWordStatisticsChangeEvent --> w_makeAuthorManners
-    e_WorkWordStatisticsChangeEvent --> w_makeLanguageTops
     e_WorkWordStatisticsChangeEvent --> w_makeSeriesManners
     w_analyseSiteItemPictures --> e_SiteItemPictureAnalysisEvent
     w_applyDictionaryChanges --> e_SiteItemValueChangeEvent
@@ -356,6 +357,7 @@ flowchart LR
     w_makeSeriesManners --> e_WorkMannerChangeEvent
     w_makeSeriesManners --> e_WorkMannerFillEvent
     w_makeSiteItemSetVectors --> e_SiteItemSetVectorChangeEvent
+    w_makeWorkManners --> e_LanguageWordCountsChangeEvent
     w_makeWorkManners --> e_WorkMannerChangeEvent
     w_makeWorkManners --> e_WorkMannerFillEvent
     w_makeWorkManners --> e_WorkWordStatisticsChangeEvent

@@ -116,6 +116,21 @@ class WorkFieldFillsTest {
     }
 
     @Test
+    fun `only the leading language of the correct site filter is the marker`() {
+        temporaryIndex { index ->
+            val a = keys.first()
+            val b = ItemKey("other", 1)
+            val facets = mapOf("a" to listOf("ru", "en"), "b" to listOf("uk"), "tags" to listOf("x"))
+            val items = listOf(a, b, keys.last())
+            index.replace(items.map { ListRow(it, it, 0, false, first, first, values(), facets, emptyMap(), "title") })
+            index.commit()
+            val filters = mapOf(a.source to "a", b.source to "b")
+            assertEquals(mapOf(a to "ru", b to "uk"), ListFacetValues.firstOf(index, listOf(a, b), filters))
+            assertTrue(ListFacetValues.firstOf(index, items, mapOf(a.source to "missing")).isEmpty())
+        }
+    }
+
+    @Test
     fun `the date follows the displayed language, including a correction or removal`() {
         temporaryIndex { index ->
             val key = keys.first()

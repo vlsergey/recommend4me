@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.manner
 
 import io.github.vlsergey.recommend4me.api.model.TaskPriority
+import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
@@ -8,6 +9,7 @@ import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.task.WholeKind
+import io.github.vlsergey.recommend4me.work.WorkClusters
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.StagePortions
 import io.github.vlsergey.recommend4me.worklist.StageWork
@@ -29,8 +31,11 @@ private val log = LoggerFactory.getLogger(Manners::class.java)
  */
 data class WorkMannerChangeEvent(val type: String, val items: Int)
 
-/** A committed change to the word counts or language of these normalized works. */
+/** A committed change to the word or character counts of these normalized works. */
 data class WorkWordStatisticsChangeEvent(val type: String, val works: Set<Long>, val at: Instant)
+
+/** An item's words changed the totals of one or more languages. */
+data class LanguageWordCountsChangeEvent(val type: String)
 
 /**
  * The tops of normalized authors of the content type [type] were made again or taken away: what is read of them — what
@@ -93,8 +98,8 @@ class Manners(
             if (turn(typeId)) tasks.again("sweep")
         }
 
-    /** The tops of the items' texts made: the tops of the languages made anew of them, after a quiet. */
-    @EventListener fun itemMannersChanged(event: WorkWordStatisticsChangeEvent) = planLanguages(event.type, "manner")
+    /** A language may gain or lose the same words when a work moves between languages. */
+    @EventListener fun countsChanged(event: LanguageWordCountsChangeEvent) = planLanguages(event.type, "manner")
 
     /** The tops of the languages of the [typeId] made anew of their counts, after a quiet, for the [reason]. */
     private fun planLanguages(typeId: String, reason: String) =
@@ -127,24 +132,37 @@ class Manners(
     private fun made(type: TypeStore, taken: TakenPortion) {
         val started = System.currentTimeMillis()
         val index = lists.of(type.id)
-        val items = WorkManners.made(type, index, taken.works)
+        val changes = WorkManners.made(type, index, taken.works)
+        val items = affectedItems(type, changes.items)
         portions.made(STAGE, type.id, items, taken.at)
         portions.done(STAGE, type.id, taken, taken.keys)
         index.commit()
-        if (items.isNotEmpty()) {
-            val works = type.works.worksOf(items).values.toSet()
+        if (changes.languageCounts) events.publishEvent(LanguageWordCountsChangeEvent(type.id))
+        if (changes.statistics.isNotEmpty()) {
+            val works = type.works.worksOf(changes.statistics).values.toSet()
             if (works.isNotEmpty()) events.publishEvent(WorkWordStatisticsChangeEvent(type.id, works, Instant.now()))
+        }
+        if (items.isNotEmpty()) {
             val learnt = trainingAmong(type, items)
             if (learnt.isNotEmpty()) events.publishEvent(WorkMannerChangeEvent(type.id, learnt.size))
         }
         events.publishEvent(WorkMannerFillEvent(type.id))
         log.info(
-            "{}: word statistics of {} works checked, {} items affected, in {} ms",
+            "{}: word statistics of {} works checked, {} counts changed, {} language only, {} items affected, in {} ms",
             type.id,
             taken.works.size,
+            changes.statistics.size,
+            changes.items.size - changes.statistics.size,
             items.size,
             System.currentTimeMillis() - started,
         )
+    }
+
+    /** All editions share the work's features, including the language used for comparison. */
+    private fun affectedItems(type: TypeStore, changed: Set<ItemKey>): Set<ItemKey> {
+        if (changed.isEmpty()) return emptySet()
+        val clusters = WorkClusters.of(type.links.groupsOf(changed))
+        return changed.flatMapTo(HashSet()) { clusters.members(it) }
     }
 
     companion object {
