@@ -160,7 +160,7 @@ class SiteTagWords(
         private val KIND = KeyedKind.RELATE_TAGS_BY_SITES
         const val SYNONYM = "synonym"
         const val UNDER = "under"
-        val CONFLICTS =
+        private val CONFLICTS =
             setOf(
                 Refusal.TAG_GENERAL_UNDER_UNIVERSE,
                 Refusal.TAG_UNDER_OTHER_UNIVERSE,
