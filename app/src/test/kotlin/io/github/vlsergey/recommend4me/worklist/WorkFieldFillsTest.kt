@@ -54,6 +54,10 @@ class WorkFieldFillsTest {
                 events.add(event)
             }
             fills.commit(index, listener, portion(false), 0)
+            val published = events.filterIsInstance<WorkFieldFillEvent>().single().batch
+            assertEquals(first, published.first)
+            assertEquals(last, published.last)
+            assertEquals(batch.asOf, published.asOf)
             assertEquals(
                 listOf(
                     AnsweredWorkFieldFillEvent(batch),
