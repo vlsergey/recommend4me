@@ -36,6 +36,16 @@ data class WorkFieldFillEvent(val type: String)
 data class RatedWorkValueFillEvent(val type: String)
 
 /**
+ * Leave a pending change to the list writer, which tells other stages what changed. When the dates already agree, the
+ * item can be processed even if the acknowledgement is outstanding. Acknowledged rows can still have old millisecond
+ * dates or lack a date added later. Bring those dates up to date with the fields and preserve the other stages'
+ * results.
+ */
+internal fun ListRow.withModelFields(kept: KeptRow?, awaitingListing: Set<Long>, at: Instant): ListRow? =
+    if (kept == null || (key.id in awaitingListing && datedOtherThan(kept))) null
+    else over(kept).dated(WorkDatum.MODEL_FIELD_VALUES, at)
+
+/**
  * THE FIELDS THE MODELS COMPUTE, WRITTEN INTO THE INDEX OF THE LIST — THE STAGE [WorkStage.WORK_FIELD_FILLING]
  * ([StagePortions]; owner, 2026-11-19: "the listener of the event of a change of the fields' models creates the task of
  * computing the fields"; docs/computations.md, 9 and 10): of the works whose data, answers, vectors, pictures, sets or
@@ -80,11 +90,21 @@ class WorkFields(
         plan(type.id, "chances")
     }
 
-    /** The documents of works written anew, of what the fields are made of changed: their fields computed. */
+    /** A write can also release a deferred field update, even if the write itself only changed a grade. */
     @EventListener
     fun documentsWritten(event: WorkDocumentWriteEvent) {
-        if (STAGE in event.stages) plan(event.type, "items")
+        if (STAGE in event.stages || deferred(event)) plan(event.type, "items")
     }
+
+    private fun deferred(event: WorkDocumentWriteEvent): Boolean {
+        val type = requireNotNull(stores.type(event.type))
+        val sources = sourcesOf(type).intersect(event.items.map { it.source }.toSet())
+        if (sources.isEmpty()) return false
+        val index = indexes.of(event.type)
+        return NextWorks.anyAmong(index, StageDue.of(index, STAGE, sources), event.items)
+    }
+
+    private fun sourcesOf(type: TypeStore) = type.sources.filter { s -> s.schema.facets.any { it.infer } }.map { it.id }
 
     /** The fields of the works of the [typeId] planned, for the [reason]. */
     override fun plan(typeId: String, reason: String) =
@@ -102,23 +122,24 @@ class WorkFields(
      */
     internal fun turn(typeId: String, portion: Int = PORTION): Boolean {
         val type = stores.type(typeId) ?: return false
-        // Of the sources whose models work out a field
-        val sources = type.sources.filter { s -> s.schema.facets.any { it.infer } }.map { it.id }
+        val sources = sourcesOf(type)
         val taken = portions.next(STAGE, typeId, sources, portion)
+        var waiting = 0
         if (taken.works.isNotEmpty()) {
             val index = indexes.of(typeId)
             val marked = markedAmong(index, taken.keys).isNotEmpty()
-            filled(type, index, taken)
-            if (!taken.more) events.publishEvent(WorkFieldFillEvent(typeId))
+            waiting = filled(type, index, taken)
+            if (!taken.more && waiting == 0) events.publishEvent(WorkFieldFillEvent(typeId))
             // The last of the marked and rated done: the models of the grades made of them
             if (marked && !portions.anyMarkedDue(STAGE, typeId, sources))
                 events.publishEvent(RatedWorkValueFillEvent(typeId))
         }
-        return taken.more
+        // A blocked portion would take exactly the same keys again. The document write wakes it instead.
+        return taken.more && waiting < taken.works.size
     }
 
-    /** The fields of the works [taken] of the [type] computed, written where they changed, told. */
-    private fun filled(type: TypeStore, index: ListIndex, taken: TakenPortion) {
+    /** Compute the fields of the works [taken] and write changes. How many still await the list writer. */
+    private fun filled(type: TypeStore, index: ListIndex, taken: TakenPortion): Int {
         val started = System.currentTimeMillis()
         val items = taken.works
         val clusters = works.ofKeys(type, items.map { it.key })
@@ -137,20 +158,20 @@ class WorkFields(
         portions.done(STAGE, type.id, taken, taken.keys.filter { it !in waiting })
         index.commit()
         log.info(
-            "{}: the fields of {} works computed in {} ms, {} of them other than kept",
+            "{}: the fields of {} works computed in {} ms, {} rewritten, {} awaiting listing",
             type.id,
-            items.size,
+            items.size - waiting.size,
             System.currentTimeMillis() - started,
             changed,
+            waiting.size,
         )
+        return waiting.size
     }
 
     /**
      * Of the items [ids] of the source [s], the documents of those whose values [fresh] are not those the [index] keeps
      * made anew, with their stages and dates as written, what the models gave them dated by when the portion was taken
-     * [at]: the expectation and whatever reads the fields see them — but of a document whose data the databases date
-     * otherwise than it was written: the writing of the index makes it anew, telling the stages reading that data, and
-     * this stage does it again after it, the work left due. How many changed, and the works left so.
+     * [at]. A document still awaiting the list writer stays due. How many changed, and the works left so.
      */
     private fun write(
         s: SourceStore,
@@ -166,14 +187,14 @@ class WorkFields(
         if (other.isEmpty()) return Written(0, emptyList())
         val (predicted, written) =
             index.written { ListPredictions.of(it, s.id, other) to ListKeptRows.of(it, s.id, other) }
-        // A document whose data changed since it was written is the writing's of the index, which tells the stages
-        // reading that data: written here, its change was in it and told to none
-        val (alike, waiting) =
-            ListRows.read(s, other, clusters, fresh, predicted, neutral).partition { r ->
-                written[r.key.id]?.let { !r.datedOtherThan(it) } == true
-            }
-        index.replace(alike.map { r -> r.over(written.getValue(r.key.id)).dated(WorkDatum.MODEL_FIELD_VALUES, at) })
-        return Written(other.size, waiting.map { it.key })
+        val awaitingListing = HashSet<Long>()
+        val rows = ListRows.read(s, other, clusters, fresh, predicted, neutral, awaitingListing)
+        val waiting = ArrayList<ItemKey>()
+        val ready = rows.mapNotNull { r ->
+            r.withModelFields(written[r.key.id], awaitingListing, at).also { if (it == null) waiting += r.key }
+        }
+        index.replace(ready)
+        return Written(ready.size, waiting)
     }
 
     /** Of the works of one source, how many came out other than kept, and those whose documents wait to be written. */

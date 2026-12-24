@@ -35,6 +35,11 @@ object NextWorks {
         db.fetchExists(due.items, ITEM.MARKED.eq(true), due.condition)
     }
 
+    /** Whether any of the documents just written still has a computation outstanding. */
+    fun anyAmong(index: ListIndex, due: StageDue, keys: Collection<ItemKey>): Boolean = index.written { db ->
+        ListAmong.of(db, keys.map { it.toString() }) { db.fetchExists(due.items, ListIndex.AMONG, due.condition) }
+    }
+
     private fun next(db: DSLContext, due: StageDue, n: Int): List<TakenWork> {
         val data = due.changed.keys.toList()
         val changed = data.map { DSL.field(due.changed.getValue(it)) }

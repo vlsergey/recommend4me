@@ -128,7 +128,7 @@ internal object ListRows {
      * The rows of the items [ids] of the source [s], of the works [clusters] tells; [model]: of every item, by the
      * facet's key, the values the models give it beyond the site's own ([ListModelValues]); [predicted]: of every item,
      * its prediction as the index kept it ([ListPredictions]). The [stages] of every item — when the tasks over the
-     * works did it —, none of an item not told.
+     * works did it —, none of an item not told. [awaitingListing] collects items waiting for the list in either store.
      */
     fun read(
         s: SourceStore,
@@ -137,12 +137,13 @@ internal object ListRows {
         model: Map<Long, Map<String, List<ValueKey>>>,
         predicted: Map<Long, Predicted>,
         neutral: Double?,
+        awaitingListing: MutableSet<Long>? = null,
         stages: (Long) -> WorkStages = { WorkStages.NONE },
     ): List<ListRow> {
         val heads = s.items.heads(ids)
         if (heads.isEmpty()) return emptyList()
         // A mark made during the reading must leave a newer date for the next writing, even after a stop.
-        val workDates = s.works.changes.ofItems(s.id, ids)
+        val workDates = s.works.changes.ofItems(s.id, ids, awaitingListing)
         val ratings = s.ratings.ofItems(ids).groupBy { it.itemId }
         val marks = s.interest.ofItems(ids)
         val corrections = s.corrections.facetsOf(ids)
@@ -150,7 +151,7 @@ internal object ListRows {
         val numbers = numbersOf(s, ids)
         val titles = heads.mapValues { (_, h) -> h.title }
         val texts = textsOf(s, ids)
-        val itemDates = s.changes.of(ids)
+        val itemDates = s.changes.of(ids, awaitingListing)
         return heads.map { (id, h) ->
             val key = ItemKey(s.id, id)
             val members = clusters.fullestFirst(key)

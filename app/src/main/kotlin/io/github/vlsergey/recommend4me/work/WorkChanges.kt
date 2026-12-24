@@ -70,18 +70,24 @@ class WorkChanges(private val db: DSLContext) {
 
     /**
      * Of the items [ids] of the [source] — of every item of it when null — the date every kind of the user's word on
-     * its work last changed, milliseconds; a kind never dated left out.
+     * its work last changed. Collect the items whose works await relisting in [awaitingListing] in the same read.
      */
-    fun ofItems(source: String, ids: Collection<Long>?): Map<Long, Map<WorkDatum, Instant>> {
+    fun ofItems(
+        source: String,
+        ids: Collection<Long>?,
+        awaitingListing: MutableSet<Long>? = null,
+    ): Map<Long, Map<WorkDatum, Instant>> {
         val out = HashMap<Long, Map<WorkDatum, Instant>>()
         fun read(condition: Condition) =
-            db.select(listOf(SITE_WORK.ITEM) + COLUMNS.values)
+            db.select(listOf(SITE_WORK.ITEM, NORMALIZED_WORK.LISTING_WAITS) + COLUMNS.values)
                 .from(SITE_WORK)
                 .join(NORMALIZED_WORK)
                 .on(NORMALIZED_WORK.ID.eq(SITE_WORK.NORMALIZED))
                 .where(condition, NORMALIZED_WORK.CHANGED_AT.isNotNull)
                 .fetch { r ->
-                    out[r.get(SITE_WORK.ITEM)!!] =
+                    val id = r.get(SITE_WORK.ITEM)!!
+                    if (r.get(NORMALIZED_WORK.LISTING_WAITS) != null) awaitingListing?.add(id)
+                    out[id] =
                         COLUMNS.entries.mapNotNull { (datum, column) -> r.get(column)?.let { datum to it } }.toMap()
                 }
         if (ids == null) read(SITE_WORK.SOURCE.eq(source))

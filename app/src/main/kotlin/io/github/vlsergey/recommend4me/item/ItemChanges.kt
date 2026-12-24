@@ -28,17 +28,19 @@ class ItemChanges(private val db: DSLContext) {
     }
 
     /**
-     * Of the items [ids] — of every item when null — the date every outer kind of their data last changed,
-     * milliseconds; a kind never dated left out.
+     * Of the items [ids] — of every item when null — the date every outer kind of their data last changed. Collect
+     * items waiting for the list in [awaitingListing] in the same read, including explicit relists.
      */
-    fun of(ids: Collection<Long>?): Map<Long, Map<WorkDatum, Instant>> {
+    fun of(ids: Collection<Long>?, awaitingListing: MutableSet<Long>? = null): Map<Long, Map<WorkDatum, Instant>> {
         val out = HashMap<Long, Map<WorkDatum, Instant>>()
         fun read(condition: Condition) =
-            db.select(listOf(ITEM.INTERNAL_ID) + COLUMNS.values)
+            db.select(listOf(ITEM.INTERNAL_ID, ITEM.LISTING_WAITS) + COLUMNS.values)
                 .from(ITEM)
-                .where(condition, ITEM.CHANGED_AT.isNotNull)
+                .where(condition, ITEM.CHANGED_AT.isNotNull.or(ITEM.LISTING_WAITS.isNotNull))
                 .fetch { r ->
-                    out[r.get(ITEM.INTERNAL_ID)!!] =
+                    val id = r.get(ITEM.INTERNAL_ID)!!
+                    if (r.get(ITEM.LISTING_WAITS) != null) awaitingListing?.add(id)
+                    out[id] =
                         COLUMNS.entries.mapNotNull { (datum, column) -> r.get(column)?.let { datum to it } }.toMap()
                 }
         if (ids == null) read(DSL.noCondition())

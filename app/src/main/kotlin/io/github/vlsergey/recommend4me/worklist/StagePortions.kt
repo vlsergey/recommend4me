@@ -26,10 +26,13 @@ class TakenPortion(val works: List<TakenWork>, val at: Instant, val more: Boolea
      * a portion is processed we can write that the values are current as of the latest old date of computing among the
      * portion; so with every portion this time comes nearer and nearer to the present"): the works due are taken the
      * one done longest ago first, so those left were done no earlier than the latest of the portion — of none left, as
-     * of when it was taken; the beginning of the epoch while a work of it was never done.
+     * of when it was taken. A work skipped within the portion still bounds the date, even in the last portion.
      */
-    val current: Instant
-        get() = if (more) works.maxOf { it.done ?: Instant.EPOCH } else at
+    fun current(completed: Set<ItemKey>): Instant {
+        val waiting = works.firstOrNull { it.key !in completed }
+        if (waiting != null) return waiting.done ?: Instant.EPOCH
+        return if (more) works.last().done ?: Instant.EPOCH else at
+    }
 }
 
 /**
@@ -69,11 +72,9 @@ class StagePortions(private val lists: ListIndexes, private val tasks: Tasks) {
             index.stages.changed(currentKey(stage), at)
         } else {
             // What is left counted only as the stage goes past its first portion: most are done in one
-            val progress =
-                progresses.computeIfAbsent(key) {
-                    LoggedProgress(log, "$typeId: the stage $stage of the works") { NextWorks.left(index, due) }
-                }
-            progress.advance(works.size.toLong())
+            progresses.computeIfAbsent(key) {
+                LoggedProgress(log, "$typeId: the stage $stage of the works") { NextWorks.left(index, due) }
+            }
         }
         return TakenPortion(works, at, taken.size > portion)
     }
@@ -92,10 +93,16 @@ class StagePortions(private val lists: ListIndexes, private val tasks: Tasks) {
      * ([TakenPortion.current]) kept beside, to be committed with them; how many told the run of its task.
      */
     fun done(stage: WorkStage, typeId: String, taken: TakenPortion, keys: Collection<ItemKey>) {
-        tasks.running?.result(TaskResultKey.WORKS, keys.size.toLong())
         val index = lists.of(typeId)
+        val completed = keys.toSet()
+        // Count only completed members of this portion. The lazy count of what remains still includes this batch.
+        val key = "$typeId/$stage"
+        val count = taken.works.count { it.key in completed }
+        progresses[key]?.advance(count.toLong())
         stage.done(index, keys, taken.at)
-        index.stages.changed(currentKey(stage), taken.current)
+        index.stages.changed(currentKey(stage), taken.current(completed))
+        if (!taken.more && count == taken.works.size) progresses.remove(key)?.endedIfLong()
+        tasks.running?.result(TaskResultKey.WORKS, keys.size.toLong())
     }
 
     /**

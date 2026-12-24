@@ -5,6 +5,8 @@ import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ListKeptRowsTest {
@@ -47,6 +49,37 @@ class ListKeptRowsTest {
             assertFalse(row(1L, title = "Another").sameAs(written), "the title")
             assertFalse(row(1L, linked = false).sameAs(written), "of a work of one item")
             assertFalse(row(1L, graded = true).sameAs(written), "graded")
+        }
+    }
+
+    @Test
+    fun `model fields can replace acknowledged legacy dates but leave pending relists to the list writer`() {
+        temporaryIndex { index ->
+            val old = Instant.parse("2026-12-06T16:43:42.326Z")
+            val precise = Instant.parse("2026-12-06T16:43:42.326862Z")
+            val at = Instant.parse("2026-12-14T20:20:21.474Z")
+            val before =
+                row(1L)
+                    .dated(WorkDatum.ITEM_OTHER_FIELDS, old)
+                    .dated(WorkDatum.TEXT_FIELD_VECTORS, old)
+                    .dated(WorkDatum.TEXT_MANNERS, old)
+            index.replace(listOf(before))
+            WorkStage.WORK_PREDICTING.done(index, listOf(before.key), old)
+            index.commit()
+            fun written() = index.written { ListKeptRows.of(it, "site", listOf(1L)) }.getValue(1L)
+            val kept = written()
+            val fresh = row(1L).dated(WorkDatum.ITEM_OTHER_FIELDS, precise).dated(WorkDatum.ITEM_TEXT_FIELDS, precise)
+            assertTrue(fresh.datedOtherThan(kept))
+            assertNull(fresh.withModelFields(kept, setOf(1L), at))
+            assertNotNull(before.withModelFields(kept, setOf(1L), at))
+            assertNull(fresh.withModelFields(null, emptySet(), at))
+            index.replace(listOf(assertNotNull(fresh.withModelFields(kept, setOf(2L), at))))
+            index.commit()
+            val after = written()
+            assertFalse(fresh.datedOtherThan(after))
+            assertEquals(at, after.dates[WorkDatum.MODEL_FIELD_VALUES])
+            assertEquals(old, after.dates[WorkDatum.TEXT_MANNERS])
+            assertEquals(old, after.stages[WorkStage.WORK_PREDICTING])
         }
     }
 
