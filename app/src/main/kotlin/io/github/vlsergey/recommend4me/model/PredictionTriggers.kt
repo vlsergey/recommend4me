@@ -1,9 +1,11 @@
 package io.github.vlsergey.recommend4me.model
 
 import io.github.vlsergey.recommend4me.manner.WorkMannerFillEvent
+import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkFieldFillEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
+import io.github.vlsergey.recommend4me.worklist.fieldType
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 
@@ -13,7 +15,7 @@ import org.springframework.stereotype.Component
  * expectations of the works those got past made.
  */
 @Component
-class PredictionTriggers(private val predictions: WorkPredictions) {
+class PredictionTriggers(private val predictions: WorkPredictions, private val tasks: Tasks) {
 
     /** The documents of works written anew, of what the expectations are made of changed: their expectations made. */
     @EventListener
@@ -22,7 +24,10 @@ class PredictionTriggers(private val predictions: WorkPredictions) {
     }
 
     /** The fields the expectations wait for done: the expectations of the works they got past made. */
-    @EventListener fun fieldsFilled(event: WorkFieldFillEvent) = predictions.plan(event.type, "fields")
+    @EventListener
+    fun fieldsFilled(event: WorkFieldFillEvent) {
+        if (event.queueEmpty) predictions.plan(tasks.fieldType(), "fields")
+    }
 
     /** The manners the expectations wait for done: the expectations of the works they got past made. */
     @EventListener fun mannersFilled(event: WorkMannerFillEvent) = predictions.plan(event.type, "manner")

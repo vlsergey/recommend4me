@@ -51,13 +51,24 @@ Feature: The models fitted again of what changes by no word of the user's, at a 
       | grades | counted, or fitted again        |
     And the expectation of the work "ac3" of "site" is moved by nothing of the text of its chapters
 
-  Scenario: The user's answer fits the models of the fields and of the grades at once
+  Scenario: The user's answer trains only fields until the work has a grade or explicit interest
     Given the site "site" has the works:
       | work | title          | tags  |
       | ac4  | The tide clock | space |
+    And the background has run
     When the user answers on the works of "site":
       | work | field | value | answer |
       | ac4  | tags  | space | yes    |
+    Then the models of "books" are:
+      | model              | to be fitted |
+      | the fields of site | yes          |
+      | grades             | no           |
+    And the background has run
+    When the user grades the work "ac4" of "site" 4
+    And the background has run
+    And the user answers on the works of "site":
+      | work | field | value | answer |
+      | ac4  | tags  | space | no     |
     Then the models of "books" are:
       | model              | to be fitted |
       | the fields of site | yes          |

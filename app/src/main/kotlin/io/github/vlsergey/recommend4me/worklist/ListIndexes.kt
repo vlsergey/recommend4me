@@ -2,9 +2,11 @@ package io.github.vlsergey.recommend4me.worklist
 
 import db.worklist.ConsumerPlacesGone
 import db.worklist.ListDatesTyped
+import db.worklist.ListFieldsSet
 import db.worklist.ListPlacesGone
 import db.worklist.PiecesKeyGone
 import db.worklist.StageMarksRequired
+import io.github.vlsergey.recommend4me.database.Databases
 import io.github.vlsergey.recommend4me.database.DuckDatabase
 import io.github.vlsergey.recommend4me.database.DuckRename
 import io.github.vlsergey.recommend4me.folder.DataFolder
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Component
 @Component
 class ListIndexes(
     private val folder: DataFolder,
+    private val databases: Databases,
     /** The memory an index takes at most, as DuckDB names it ("1GB"): its own cache of the file's blocks. */
     @Value("\${recommend4me.list-index-memory:1GB}") private val memory: String,
 ) : DisposableBean {
@@ -41,7 +44,14 @@ class ListIndexes(
                     memory,
                     refused = false,
                     RENAMES,
-                    listOf(StageMarksRequired, ListPlacesGone, ConsumerPlacesGone, ListDatesTyped, PiecesKeyGone),
+                    listOf(
+                        StageMarksRequired,
+                        ListPlacesGone,
+                        ConsumerPlacesGone,
+                        ListDatesTyped,
+                        PiecesKeyGone,
+                        ListFieldsSet(databases.dictionaries.dsl),
+                    ),
                 )
             store to ListIndex(store)
         }

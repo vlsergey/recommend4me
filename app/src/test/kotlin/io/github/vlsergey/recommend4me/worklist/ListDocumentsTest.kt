@@ -8,8 +8,9 @@ import kotlin.test.assertEquals
 class ListDocumentsTest {
     @Test
     fun `an item's row is appended in the order of the columns of the script`() {
-        val values = listOf("GRADED", "RATED_AT", "MARKED", "PREDICTION", "INTEREST", "MODEL_INTEREST", "EXPECTED")
-        assertEquals(listOf("ITEM_KEY") + values, PENDING_VALUES.fields().map { it.name })
+        val grade = listOf("GRADED", "RATED_AT")
+        val scores = listOf("PREDICTION", "INTEREST", "MODEL_INTEREST", "EXPECTED")
+        assertEquals(listOf("ITEM_KEY") + grade + scores, PENDING_VALUES.fields().map { it.name })
         val appended =
             listOf(
                 "ITEM_KEY",
@@ -19,7 +20,13 @@ class ListDocumentsTest {
                 "LINKED",
                 "UPDATED",
                 "ADDED",
-            ) + values + "TITLE" + WorkDatum.entries.map { it.column.name } + WorkStage.entries.map { it.column.name }
+            ) +
+                grade +
+                "FIELDS_SET" +
+                scores +
+                "TITLE" +
+                WorkDatum.entries.map { it.column.name } +
+                WorkStage.entries.map { it.column.name }
         assertEquals(appended, ITEM.fields().map { it.name })
     }
 }

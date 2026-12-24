@@ -52,10 +52,10 @@ object ListDocuments {
     }
 
     /** Of what changes of a work without its item, the columns of the [values] appended to [a], each to its digits. */
-    fun appendValues(a: DuckDBAppender, values: RowValues) {
+    fun appendValues(a: DuckDBAppender, values: RowValues, document: Boolean = false) {
         a.append(values.graded)
         appendDate(a, values.ratedAt)
-        a.append(values.marked)
+        if (document) a.append(values.fieldsSet)
         a.add(kept(values.prediction))
         a.add(kept(values.interest))
         a.add(kept(values.modelInterest))
@@ -72,7 +72,7 @@ object ListDocuments {
         a.append(row.linked)
         appendDate(a, row.updatedAt)
         appendDate(a, row.firstSeenAt)
-        appendValues(a, row.values)
+        appendValues(a, row.values, document = true)
         a.append(row.title)
         WorkDatum.entries.forEach { appendDate(a, row.dates[it]) }
         WorkStage.entries.forEach { stage -> appendDate(a, row.stages[stage]) }

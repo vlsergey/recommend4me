@@ -22,17 +22,18 @@ import java.time.Instant
 /**
  * WHAT CHANGES OF A ROW OF THE LIST WITHOUT ITS ITEM CHANGING — of its work: whether it is graded, its prediction, its
  * interest of 0..1 and the two multiplied, the order of the list by the formula ([Interest.expected]); null of none.
- * And whether the user [marked] the work — graded it, marked it of interest, answered on a value of it: the tasks over
- * the works go over the marked apart from the rest (docs/computations.md, 9). Of the interest, the model's own too
- * ([modelInterest]): what stands when the user's mark is taken back.
+ * [fieldsSet] concerns answers on fields alone. A grade and an explicit mark of interest are independent of it.
+ * [modelInterest] is what stands when the user's mark is taken back.
  */
 class RowValues(
     val ratedAt: Instant?,
     val prediction: Double?,
     val interest: Double?,
     val expected: Double?,
-    val marked: Boolean = ratedAt != null,
+    val fieldsSet: Boolean = false,
     val modelInterest: Double? = null,
+    /** The user's own mark, even when its numeric effect equals the model's prediction. */
+    val interestMarked: Boolean = false,
 ) {
     val graded: Boolean
         get() = ratedAt != null
@@ -55,8 +56,9 @@ class RowValues(
                 prediction = predicted?.score,
                 interest = interest,
                 expected = predicted?.let { Interest.expected(it.score, interest) },
-                marked = !ratings.isNullOrEmpty() || mark != null || answered,
+                fieldsSet = answered,
                 modelInterest = predicted?.interest,
+                interestMarked = mark != null,
             )
         }
     }
@@ -147,7 +149,8 @@ internal object ListRows {
         val ratings = s.ratings.ofItems(ids).groupBy { it.itemId }
         val marks = s.interest.ofItems(ids)
         val corrections = s.corrections.facetsOf(ids)
-        val facets = facetsOf(s, ids, model, corrections)
+        val complete = s.corrections.completeOf(ids)
+        val facets = facetsOf(s, ids, model, corrections, complete)
         val numbers = numbersOf(s, ids)
         val titles = heads.mapValues { (_, h) -> h.title }
         val texts = textsOf(s, ids)
@@ -168,7 +171,7 @@ internal object ListRows {
                         predicted[id],
                         marks[id],
                         neutral,
-                        !corrections[id].isNullOrEmpty(),
+                        !corrections[id].isNullOrEmpty() || !complete[id].isNullOrEmpty(),
                     ),
                 facets = facets.mapValues { (_, byItem) -> byItem[id].orEmpty() },
                 numbers = numbers[id].orEmpty(),
@@ -211,9 +214,9 @@ internal object ListRows {
         ids: Collection<Long> = predicted.keys,
     ): Map<Long, RowValues> {
         val ratings = s.ratings.ofItems(ids).groupBy { it.itemId }
-        val answered = s.corrections.facetsOf(ids).filterValues { it.isNotEmpty() }.keys
         return ids.associateWith { id ->
-            RowValues.of(ratings[id], predicted[id], marks[id], neutral, id in answered)
+            // Partial grade and prediction updates never write fields_set.
+            RowValues.of(ratings[id], predicted[id], marks[id], neutral, answered = false)
         }
     }
 
@@ -231,6 +234,7 @@ internal object ListRows {
         model: Map<Long, Map<String, List<ValueKey>>>,
         /** The user's answers on the facets of the items, read by the caller already; read now when not. */
         answers: Map<Long, List<FacetCorrection>>? = null,
+        completed: Map<Long, Set<String>>? = null,
     ): Map<String, Map<Long, List<String>>> {
         val fandoms = UniverseFacet.fandomFacet(s.schema)
         // The site's own facets the tags are drafted of kept too: what a change of the dictionaries finds the works by
@@ -243,7 +247,7 @@ internal object ListRows {
         val site = s.items.facetsOf(ids)
         val corrections = answers ?: s.corrections.facetsOf(ids)
         // The facets the user said the work's values of are all named: every value else counts as rejected
-        val complete = s.corrections.completeOf(ids)
+        val complete = completed ?: s.corrections.completeOf(ids)
         // The drafts of the layer — the site's words bound to the layer's values, a site's tag to a tag — given as the
         // model's are, before any model is fitted
         val drafts = HashMap<String, HashMap<Long, MutableList<ValueKey>>>()

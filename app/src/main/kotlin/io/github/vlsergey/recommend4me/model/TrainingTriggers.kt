@@ -9,7 +9,11 @@ import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStoreOpenEvent
 import io.github.vlsergey.recommend4me.tag.TagChangeEvent
-import io.github.vlsergey.recommend4me.worklist.RatedWorkValueFillEvent
+import io.github.vlsergey.recommend4me.task.Tasks
+import io.github.vlsergey.recommend4me.worklist.FieldBatch
+import io.github.vlsergey.recommend4me.worklist.InterestMarkedWorkFieldFillEvent
+import io.github.vlsergey.recommend4me.worklist.RatedWorkFieldFillEvent
+import io.github.vlsergey.recommend4me.worklist.fieldType
 import org.slf4j.LoggerFactory
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
@@ -24,6 +28,7 @@ private val log = LoggerFactory.getLogger(TrainingTriggers::class.java)
 @Component
 class TrainingTriggers(
     private val recommendations: Recommendations,
+    private val tasks: Tasks,
     private val heldOuts: HeldOutModels,
     private val kept: KeptModels,
     private val stores: Stores,
@@ -55,15 +60,23 @@ class TrainingTriggers(
     @EventListener
     fun answered(event: WorkFieldChangeEvent) {
         event.itemIds.forEach { heldOuts.forget(event.source, it) }
-        recommendations.scheduleRetrain(event.type, "answer")
+        val source = stores.source(event.source) ?: return
+        if (
+            source.ratings.ofItems(event.itemIds).any { it.current } ||
+                source.interest.ofItems(event.itemIds).isNotEmpty()
+        ) {
+            recommendations.scheduleRetrain(event.type, "answer")
+        }
     }
 
-    /**
-     * The values the models give the rated works filled into the index of the list after the models of the fields were
-     * made (the second stage of four, docs/computations.md): the models of the grades made of them next, the third.
-     */
-    @EventListener
-    fun ratedValuesFilled(event: RatedWorkValueFillEvent) = recommendations.scheduleRetrain(event.type, "chances")
+    /** Only a change to a training example matters. A facet answer alone supplies neither training label. */
+    @EventListener fun ratedFieldFilled(event: RatedWorkFieldFillEvent) = trainingField(event.batch)
+
+    @EventListener fun interestFieldFilled(event: InterestMarkedWorkFieldFillEvent) = trainingField(event.batch)
+
+    private fun trainingField(batch: FieldBatch) {
+        recommendations.scheduleRetrain(tasks.fieldType(), "chances", fieldsAt = batch.asOf)
+    }
 
     /**
      * A site's item removed: of a graded work, the training's work changed — an item fewer, or the work gone with its

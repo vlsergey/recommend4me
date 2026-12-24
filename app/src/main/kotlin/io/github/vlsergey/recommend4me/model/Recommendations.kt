@@ -82,12 +82,15 @@ class Recommendations(
         reason: String,
         asked: Boolean = false,
         quietMs: Long = USER_QUIET_MS,
+        fieldsAt: Instant? = null,
     ) {
         val byUser = asked || reason !in MACHINE_CHANGES
         val now = System.currentTimeMillis()
         val work = trainingWork(type)
         pending.compute(type) { _, old ->
             val waiting = old?.takeIf { tasks.due(work) }
+            // One committed portion can supply many fields, including works with both a grade and interest.
+            if (fieldsAt != null && waiting?.fieldsAt == fieldsAt) return@compute waiting
             val due =
                 when {
                     !byUser && waiting?.byUser == true -> waiting.due
@@ -101,7 +104,7 @@ class Recommendations(
             tasks.plan(work, Instant.ofEpochMilli(due), reason, priority = TaskPriority.ASKED.takeIf { asked }) {
                 retrain(type, asked)
             }
-            if (!byUser && waiting?.byUser == true) waiting else PendingTraining(waiting?.firstAt ?: now, due, byUser)
+            PendingTraining(waiting?.firstAt ?: now, due, byUser || waiting?.byUser == true, fieldsAt)
         }
     }
 
@@ -112,7 +115,7 @@ class Recommendations(
     fun trainSoon(type: String) = scheduleRetrain(type, "asked", asked = true, quietMs = 0)
 
     /** A training scheduled: since the first change it waits on, when it is due, and whether it is of the user's. */
-    private class PendingTraining(val firstAt: Long, val due: Long, val byUser: Boolean)
+    private class PendingTraining(val firstAt: Long, val due: Long, val byUser: Boolean, val fieldsAt: Instant?)
 
     /**
      * The models of the type trained now, in the queue — [asked]: ahead of the background — of the graded works alone

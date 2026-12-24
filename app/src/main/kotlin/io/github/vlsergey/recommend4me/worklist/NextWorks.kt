@@ -30,11 +30,6 @@ object NextWorks {
         db.fetchCount(due.items, due.condition).toLong()
     }
 
-    /** Whether the stage is still to do ([due]) an item the user marked or rated ([ListDocuments.MARKED]). */
-    fun anyMarked(index: ListIndex, due: StageDue): Boolean = index.written { db ->
-        db.fetchExists(due.items, ITEM.MARKED.eq(true), due.condition)
-    }
-
     /** Whether any of the documents just written still has a computation outstanding. */
     fun anyAmong(index: ListIndex, due: StageDue, keys: Collection<ItemKey>): Boolean = index.written { db ->
         ListAmong.of(db, keys.map { it.toString() }) { db.fetchExists(due.items, ListIndex.AMONG, due.condition) }

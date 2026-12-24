@@ -16,7 +16,8 @@ import io.github.vlsergey.recommend4me.worklist.WorkDatum
 import io.github.vlsergey.recommend4me.worklist.WorkDocumentWriteEvent
 import io.github.vlsergey.recommend4me.worklist.WorkFieldFillEvent
 import io.github.vlsergey.recommend4me.worklist.WorkStage
-import io.github.vlsergey.recommend4me.worklist.markedAmong
+import io.github.vlsergey.recommend4me.worklist.fieldType
+import io.github.vlsergey.recommend4me.worklist.trainingAmong
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -93,7 +94,10 @@ class Manners(
      * The fields of the works filled — the language of a work among them —: the manners of the works the fields got
      * past made.
      */
-    @EventListener fun fieldsFilled(event: WorkFieldFillEvent) = plan(event.type, "fields")
+    @EventListener
+    fun fieldsFilled(event: WorkFieldFillEvent) {
+        if (event.queueEmpty) plan(tasks.fieldType(), "fields")
+    }
 
     /** The documents of works written anew, of what their manners are made of changed: their manners made. */
     @EventListener
@@ -163,7 +167,7 @@ class Manners(
         if (dated.isNotEmpty()) type.works.changed(dated, WorkDatum.WORK_AUTHORS_AND_SERIES, Instant.now())
         if (groups.authors > 0) events.publishEvent(AuthorMannerChangeEvent(type.id, groups.authors))
         // Of the works the models of the grades learn of alone: the manners of the others train them nothing
-        val learnt = markedAmong(index, items + dated)
+        val learnt = trainingAmong(type, items + dated)
         if (learnt.isNotEmpty()) events.publishEvent(WorkMannerChangeEvent(type.id, learnt.size))
         events.publishEvent(SiteItemMannerChangeEvent(type.id, items.size))
         log.info(

@@ -80,15 +80,6 @@ class StagePortions(private val lists: ListIndexes, private val tasks: Tasks) {
     }
 
     /**
-     * Whether the [stage] is still to do a work of the [sources] of the [typeId] the user marked or rated: what the
-     * models of the grades, made of those works' values, wait for.
-     */
-    fun anyMarkedDue(stage: WorkStage, typeId: String, sources: Collection<String>): Boolean {
-        val index = lists.of(typeId)
-        return NextWorks.anyMarked(index, StageDue.of(index, stage, sources))
-    }
-
-    /**
      * The [keys] done of the [stage] by the portion [taken], in place, and the date its values are current as of
      * ([TakenPortion.current]) kept beside, to be committed with them; how many told the run of its task.
      */

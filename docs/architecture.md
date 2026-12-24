@@ -480,15 +480,26 @@ every other —, nothing kept of where a stage stands but when it did each work 
 `fillWorkFields`) — made (`WorkModelValues`), compared with those the documents keep, the documents
 whose values changed made anew —, after the vectors of the site's text fields are dated (`TextVectors`,
 `encodeSiteItemTexts`, a task of the site's items; of a work the user waits on, at once), and the expected grade and
-interest (`WorkPredictions`, `predictWorks`), each planning the next of the works it did (`WorkFieldFillEvent`). The
+interest (`WorkPredictions`, `predictWorks`). The
 two documents of the search by words are updated independently per site (`WorkTexts`). `indexSiteFields`
 reads site fields changed since `site_indexed_at`. `indexChapterTexts` reads chapters changed since
 `chapter_indexed_at`. Neither depends on answers, normalized dictionaries or list updates. When each stage was last done of an item is
 kept in its document (`WorkStages`); a stage is done again of the documents done before what it
 depends on changed. A document made anew of a changed work keeps its fields of before, every stage
-of it to be done again, the vectors first (`WorkDocumentWriteEvent`). The fields of the last of the marked and rated works computed, the models of the grade
-and of interest are made of them (`RatedWorkValueFillEvent`), their values read of the index of the
-list, no chain run (`CatalogueReader.gradedWorks`).
+of it to be done again, the vectors first (`WorkDocumentWriteEvent`).
+
+After each commit that dates at least one work, `WorkFieldFillEvent` carries the first and last **old**
+`item.work_field_filling_done` of the ordered batch (null for a first computation) and the **new** timestamp
+written to completed rows. Only this event carries `queueEmpty`. Both manners and predictions wait for it to
+be true. A deferred document keeps the stage open. The dates describe the batch, including ties, and contain
+no identifiers. Synchronous listeners get the content type from the running task.
+
+Rewritten documents can also produce one event per applicable category with the same three dates.
+`AnsweredWorkFieldFillEvent` covers works with field answers (`item.fields_set`). Any answer on a value or
+a field marked complete counts, including automatic language detection and answers by AI agents. An explicit interest mark
+of any level produces `InterestMarkedWorkFieldFillEvent` and a current grade produces `RatedWorkFieldFillEvent`.
+Only the latter two request the joint grade and interest training, once per batch. A prediction alone gives no
+training label. Training reads the values already stored in the list (`CatalogueReader.gradedWorks`).
 The vectors of the site's text fields — of the texts the models read (`TextDef.block`), and those searched by meaning,
 not the title (V65) — are kept a byte a number (`ByteVectors`: the vector's scale in half precision, then every number a signed
 byte of it; V54, owner, 2026-12-05: ficbook's 3.8 million vectors took 7.5 GB in half precision) and read in half

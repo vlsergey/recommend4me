@@ -9,9 +9,8 @@ import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.work.WorkGroupChangeEvent
-import io.github.vlsergey.recommend4me.worklist.ListIndexes
 import io.github.vlsergey.recommend4me.worklist.WorkDatum
-import io.github.vlsergey.recommend4me.worklist.markedAmong
+import io.github.vlsergey.recommend4me.worklist.trainingAmong
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -35,7 +34,6 @@ private val log = LoggerFactory.getLogger(GroupMannerChanges::class.java)
 class GroupMannerChanges(
     private val stores: Stores,
     private val tasks: Tasks,
-    private val lists: ListIndexes,
     private val events: ApplicationEventPublisher,
 ) {
     // What the last run of the application left undone of them: planned again by the queue at its start
@@ -116,7 +114,7 @@ class GroupMannerChanges(
         if (dated.isNotEmpty()) type.works.changed(dated, WorkDatum.WORK_AUTHORS_AND_SERIES, Instant.now())
         if (made.authors > 0) events.publishEvent(AuthorMannerChangeEvent(type.id, made.authors))
         // Of the works the models of the grades learn of alone: the manners of the others train them nothing
-        val learnt = markedAmong(lists.of(type.id), dated)
+        val learnt = trainingAmong(type, dated)
         if (learnt.isNotEmpty()) events.publishEvent(WorkMannerChangeEvent(type.id, learnt.size))
         log.info(
             "{}: of {} {} of lists of works changed, {} works of tops changed dated, in {} ms",

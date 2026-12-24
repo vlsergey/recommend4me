@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.worklist
 
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.source.TypeStore
 import java.time.Instant
 import org.jooq.Field
 import org.jooq.impl.DSL
@@ -169,21 +170,14 @@ class WorkStages(private val at: Map<WorkStage, Instant>) {
     }
 }
 
-/**
- * Of the items [keys] of the [index], those the user marked their works of or rated ([ListDocuments.MARKED]): what the
- * models of the grades learn of — a feature of another work changed trains them nothing.
- */
-fun markedAmong(index: ListIndex, keys: Collection<ItemKey>): Set<ItemKey> =
-    if (keys.isEmpty()) emptySet()
-    else
-        index.written { db ->
-            ListAmong.of(db, keys.map { it.toString() }) {
-                    db.select(ITEM.ITEM_KEY).from(ITEM).where(ListIndex.AMONG, ITEM.MARKED.eq(true)).fetch {
-                        ItemKey.parse(it.value1()!!)
-                    }
-                }
-                .toSet()
-        }
+/** The distinct items with a grade or an explicit interest mark. Field answers alone supply neither. */
+internal fun trainingAmong(type: TypeStore, keys: Collection<ItemKey>): Set<ItemKey> = buildSet {
+    keys.groupBy({ it.source }, { it.id }).forEach { (source, ids) ->
+        val store = type.source(source) ?: return@forEach
+        store.ratings.ofItems(ids).forEach { if (it.current) add(ItemKey(source, it.itemId)) }
+        store.interest.ofItems(ids).keys.forEach { add(ItemKey(source, it)) }
+    }
+}
 
 /** The items [keys] of the [index] done of the [stage] by the portion taken [at] — in place, an item of no row left. */
 fun WorkStage.done(index: ListIndex, keys: Collection<ItemKey>, at: Instant) =

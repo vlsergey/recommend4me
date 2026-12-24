@@ -38,6 +38,7 @@ flowchart LR
     o_start(("start"))
     o_tags_above(("tags-above"))
     o_universes_languages(("universes-languages"))
+    e_AnsweredWorkFieldFillEvent["AnsweredWorkFieldFillEvent"]
     e_AuthorMannerChangeEvent["AuthorMannerChangeEvent"]
     e_CharacterRelationChangeEvent["CharacterRelationChangeEvent"]
     e_FandomRelationChangeEvent["FandomRelationChangeEvent"]
@@ -45,7 +46,8 @@ flowchart LR
     e_FieldModelFitEvent["FieldModelFitEvent"]
     e_FieldModelSearchEvent["FieldModelSearchEvent"]
     e_GradeModelFitEvent["GradeModelFitEvent"]
-    e_RatedWorkValueFillEvent["RatedWorkValueFillEvent"]
+    e_InterestMarkedWorkFieldFillEvent["InterestMarkedWorkFieldFillEvent"]
+    e_RatedWorkFieldFillEvent["RatedWorkFieldFillEvent"]
     e_SearchJudgmentEvent["SearchJudgmentEvent"]
     e_SiteFandomBindingChangeEvent["SiteFandomBindingChangeEvent"]
     e_SiteFandomParentChangeEvent["SiteFandomParentChangeEvent"]
@@ -198,7 +200,8 @@ flowchart LR
     e_FieldModelFitEvent --> w_fillWorkFields
     e_FieldModelSearchEvent --> w_fitFieldModels
     e_GradeModelFitEvent --> w_predictWorks
-    e_RatedWorkValueFillEvent --> w_fitGradeModels
+    e_InterestMarkedWorkFieldFillEvent --> w_fitGradeModels
+    e_RatedWorkFieldFillEvent --> w_fitGradeModels
     e_SearchJudgmentEvent --> w_fitSearchWeights
     e_SiteFandomBindingChangeEvent --> e_FandomRelationChangeEvent
     e_SiteFandomBindingChangeEvent --> e_UniverseChangeEvent
@@ -329,7 +332,9 @@ flowchart LR
     w_encodeFandomNames --> e_FandomVectorChangeEvent
     w_encodeSiteItemCasts --> e_SiteItemCastEncodeEvent
     w_encodeSiteItemTexts --> e_SiteItemTextVectorChangeEvent
-    w_fillWorkFields --> e_RatedWorkValueFillEvent
+    w_fillWorkFields --> e_AnsweredWorkFieldFillEvent
+    w_fillWorkFields --> e_InterestMarkedWorkFieldFillEvent
+    w_fillWorkFields --> e_RatedWorkFieldFillEvent
     w_fillWorkFields --> e_WorkFieldFillEvent
     w_fitFieldModels --> e_FieldModelFitEvent
     w_fitGradeModels --> e_GradeModelFitEvent
