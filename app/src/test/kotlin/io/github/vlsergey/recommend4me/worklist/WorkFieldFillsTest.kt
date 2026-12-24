@@ -15,17 +15,9 @@ import org.springframework.context.ApplicationEventPublisher
 class WorkFieldFillsTest {
     private val stage = WorkStage.WORK_FIELD_FILLING
     private val first = Instant.ofEpochSecond(11)
-    private val last = Instant.ofEpochSecond(22)
     private val takenAt = Instant.ofEpochSecond(33, 123456789)
     private val storedAt = Instant.ofEpochSecond(33, 123456000)
     private val keys = listOf(ItemKey("site", 1), ItemKey("site", 2))
-
-    private fun portion(more: Boolean, start: Instant? = first) =
-        TakenPortion(
-            listOf(TakenWork(keys.first(), emptySet(), start), TakenWork(keys.last(), emptySet(), last)),
-            takenAt,
-            more,
-        )
 
     private fun values(grade: Boolean = false, level: Int? = null, answered: Boolean = false) =
         RowValues.of(
@@ -53,13 +45,13 @@ class WorkFieldFillsTest {
                 assertEquals(listOf(storedAt, storedAt), dates)
                 events.add(event)
             }
-            fills.commit(index, listener, portion(false), 0)
+            fills.commit(index, listener, keys.size)
             assertEquals(
                 listOf(
                     AnsweredWorkFieldFillEvent,
                     InterestMarkedWorkFieldFillEvent,
                     RatedWorkFieldFillEvent,
-                    WorkFieldFillEvent(queueEmpty = true),
+                    WorkFieldFillEvent,
                 ),
                 events,
             )
@@ -80,10 +72,10 @@ class WorkFieldFillsTest {
                 val events = mutableListOf<Any>()
                 val fills = WorkFieldFills()
                 fills.written(values)
-                fills.commit(index, { events.add(it) }, portion(true), 0)
+                fills.commit(index, { events.add(it) }, completed = 1)
                 return events
             }
-            val general = WorkFieldFillEvent(queueEmpty = false)
+            val general = WorkFieldFillEvent
             assertEquals(listOf<Any>(general), emitted(values()))
             assertEquals(listOf(AnsweredWorkFieldFillEvent, general), emitted(values(answered = true)))
             assertEquals(listOf(RatedWorkFieldFillEvent, general), emitted(values(grade = true)))
@@ -94,17 +86,31 @@ class WorkFieldFillsTest {
     }
 
     @Test
-    fun `a deferred work prevents completion and a fully deferred portion tells nothing`() {
+    fun `a partial commit wakes text statistics while the next field work is still due`() {
         temporaryIndex { index ->
-            val events = mutableListOf<Any>()
-            val listener = ApplicationEventPublisher { events.add(it) }
-            val taken = portion(false, null)
-            WorkFieldFills().commit(index, listener, taken, 2)
-            assertTrue(events.isEmpty())
-            WorkFieldFills().commit(index, listener, taken, 1)
-            assertEquals(WorkFieldFillEvent(queueEmpty = false), events.single())
-            WorkFieldFills().commit(index, listener, taken, 0)
-            assertEquals(WorkFieldFillEvent(queueEmpty = true), events.last())
+            index.replace(
+                keys.map { ListRow(it, it, 0, false, first, first, values(), emptyMap(), emptyMap(), "title") }
+            )
+            stage.done(index, keys, first)
+            index.stages.changed(StageDue.requiredKey(stage, "site"), Instant.ofEpochSecond(22))
+            fun next(of: WorkStage) = NextWorks.next(index, StageDue.of(index, of, listOf("site")), 2).map { it.key }
+            val statistics = WorkStage.WORK_MANNER_MAKING
+            val ready = mutableListOf<List<ItemKey>>()
+            val listener = ApplicationEventPublisher { event ->
+                assertEquals(WorkFieldFillEvent, event)
+                ready.add(next(statistics))
+            }
+            WorkFieldFills().commit(index, listener, completed = 0)
+            assertTrue(ready.isEmpty())
+            assertTrue(next(statistics).isEmpty())
+            stage.done(index, keys.take(1), takenAt)
+            WorkFieldFills().commit(index, listener, completed = 1)
+            assertEquals(listOf(keys.take(1)), ready)
+            assertEquals(keys.drop(1), next(stage))
+            stage.done(index, keys.drop(1), takenAt)
+            WorkFieldFills().commit(index, listener, completed = 1)
+            assertEquals(keys, ready.last())
+            assertTrue(next(stage).isEmpty())
         }
     }
 }

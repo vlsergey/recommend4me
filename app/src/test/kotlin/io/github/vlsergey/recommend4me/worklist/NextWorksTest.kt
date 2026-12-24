@@ -45,6 +45,27 @@ class NextWorksTest {
     }
 
     @Test
+    fun `a prediction waiting for fields keeps the catalogue average open until it is scored`() {
+        temporaryIndex { index ->
+            val fields = WorkStage.WORK_FIELD_FILLING
+            val predictions = WorkStage.WORK_PREDICTING
+            val work = row(1L)
+            val keys = listOf(work.key)
+            index.replace(listOf(work))
+            fields.done(index, keys, Instant.ofEpochSecond(100))
+            index.stages.changed(StageDue.requiredKey(fields, "site"), Instant.ofEpochSecond(200))
+            index.commit()
+            val due = StageDue.of(index, predictions, listOf("site"))
+            assertTrue(NextWorks.next(index, due, 1).isEmpty())
+            assertTrue(due.hasOutstanding(index))
+            fields.done(index, keys, Instant.ofEpochSecond(300))
+            assertEquals(keys, NextWorks.next(index, due, 1).map { it.key })
+            predictions.done(index, keys, Instant.ofEpochSecond(400))
+            assertFalse(due.hasOutstanding(index))
+        }
+    }
+
+    @Test
     fun `only a write of a work that still needs fields wakes a deferred computation`() {
         temporaryIndex { index ->
             val stage = WorkStage.WORK_FIELD_FILLING

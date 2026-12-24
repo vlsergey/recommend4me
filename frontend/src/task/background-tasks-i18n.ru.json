@@ -32,7 +32,7 @@
   "makeLanguageTops": "Составление топов слов языков",
   "makeSeriesManners": "Вычисление манер циклов",
   "makeSiteItemSetVectors": "Вычисление векторов наборов",
-  "makeWorkManners": "Вычисление манеры текстов по частотам слов",
+  "makeWorkManners": "Статистика текстов работ, авторов и циклов",
   "measurePartWorth": "Измерение вклада частей",
   "measureWorkSizes": "Подсчёт размеров работ в словах и знаках",
   "nameFandoms": "Именование вселенных",

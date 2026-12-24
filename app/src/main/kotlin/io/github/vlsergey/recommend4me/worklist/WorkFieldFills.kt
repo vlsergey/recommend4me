@@ -4,8 +4,8 @@ import io.github.vlsergey.recommend4me.task.KeyedKind
 import io.github.vlsergey.recommend4me.task.Tasks
 import org.springframework.context.ApplicationEventPublisher
 
-/** A committed portion. Only this event says whether the stage has run out of work. */
-data class WorkFieldFillEvent(val queueEmpty: Boolean)
+/** The list has committed at least one work. Each following stage selects the works ready for it. */
+object WorkFieldFillEvent
 
 /** Model fields written for a work with at least one answered field. */
 object AnsweredWorkFieldFillEvent
@@ -36,12 +36,12 @@ internal class WorkFieldFills {
     }
 
     /** No listener can observe an uncommitted portion. A fully deferred portion has no result to report. */
-    fun commit(index: ListIndex, events: ApplicationEventPublisher, taken: TakenPortion, waiting: Int) {
+    fun commit(index: ListIndex, events: ApplicationEventPublisher, completed: Int) {
         index.commit()
-        if (waiting == taken.works.size) return
+        if (completed == 0) return
         if (answered) events.publishEvent(AnsweredWorkFieldFillEvent)
         if (interest) events.publishEvent(InterestMarkedWorkFieldFillEvent)
         if (rated) events.publishEvent(RatedWorkFieldFillEvent)
-        events.publishEvent(WorkFieldFillEvent(queueEmpty = !taken.more && waiting == 0))
+        events.publishEvent(WorkFieldFillEvent)
     }
 }

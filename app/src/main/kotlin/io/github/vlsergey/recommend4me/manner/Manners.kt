@@ -90,14 +90,8 @@ class Manners(
         if (type.mannerTops.languages.unmade()) planLanguages(type.id, "start")
     }
 
-    /**
-     * The fields of the works filled — the language of a work among them —: the manners of the works the fields got
-     * past made.
-     */
-    @EventListener
-    fun fieldsFilled(event: WorkFieldFillEvent) {
-        if (event.queueEmpty) plan(tasks.fieldType(), "fields")
-    }
+    /** Each committed portion can make a work's language available for its text statistics. */
+    @EventListener(WorkFieldFillEvent::class) fun fieldsFilled() = plan(tasks.fieldType(), "fields")
 
     /** The documents of works written anew, of what their manners are made of changed: their manners made. */
     @EventListener

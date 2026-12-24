@@ -28,7 +28,12 @@ private constructor(
     val done: Field<Instant?>,
     /** Of every kind of data the stage reads, whether the item's changed since the stage did it. */
     val changed: Map<WorkDatum, Condition> = emptyMap(),
+    /** Includes items still waiting for an earlier stage. */
+    private val outstanding: Condition = condition,
 ) {
+    /** A partial result must not stand for the whole catalogue while some items cannot yet be taken. */
+    fun hasOutstanding(index: ListIndex): Boolean = index.written { it.fetchExists(items, outstanding) }
+
     companion object {
         /** Every item, whatever is to be done of it: the order the [stage] takes the works in. */
         fun every(stage: WorkStage) = StageDue(ITEM, DSL.trueCondition(), stage.column)
@@ -58,6 +63,7 @@ private constructor(
                 DSL.and(listOf(own) + waited),
                 stage.column,
                 changed,
+                own,
             )
         }
 

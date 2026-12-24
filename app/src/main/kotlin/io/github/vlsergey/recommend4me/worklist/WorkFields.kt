@@ -140,12 +140,13 @@ class WorkFields(
         val changed = written.sumOf { it.changed }
         // A work whose document waits for the writing of the index stays due: done again once it is written anew
         val waiting = written.flatMap { it.waiting }.toSet()
-        portions.done(STAGE, type.id, taken, taken.keys.filter { it !in waiting })
-        fills.commit(index, events, taken, waiting.size)
+        val completed = taken.keys.filter { it !in waiting }
+        portions.done(STAGE, type.id, taken, completed)
+        fills.commit(index, events, completed.size)
         log.info(
             "{}: the fields of {} works computed in {} ms, {} rewritten, {} awaiting listing",
             type.id,
-            items.size - waiting.size,
+            completed.size,
             System.currentTimeMillis() - started,
             changed,
             waiting.size,

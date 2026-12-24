@@ -23,11 +23,8 @@ class PredictionTriggers(private val predictions: WorkPredictions, private val t
         if (WorkStage.WORK_PREDICTING in event.stages) predictions.plan(event.type, "items")
     }
 
-    /** The fields the expectations wait for done: the expectations of the works they got past made. */
-    @EventListener
-    fun fieldsFilled(event: WorkFieldFillEvent) {
-        if (event.queueEmpty) predictions.plan(tasks.fieldType(), "fields")
-    }
+    /** After each committed field portion the prediction stage takes the works ready for it. */
+    @EventListener(WorkFieldFillEvent::class) fun fieldsFilled() = predictions.plan(tasks.fieldType(), "fields")
 
     /** The manners the expectations wait for done: the expectations of the works they got past made. */
     @EventListener fun mannersFilled(event: WorkMannerFillEvent) = predictions.plan(event.type, "manner")

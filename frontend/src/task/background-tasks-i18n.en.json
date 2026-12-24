@@ -32,7 +32,7 @@
   "makeLanguageTops": "Making the tops of the words of the languages",
   "makeSeriesManners": "Computing the manners of the series",
   "makeSiteItemSetVectors": "Computing the vectors of sets",
-  "makeWorkManners": "Computing the manner of the texts by word frequencies",
+  "makeWorkManners": "Text statistics for works, authors and series",
   "measurePartWorth": "Measuring the worth of the parts",
   "measureWorkSizes": "Counting the sizes of the works in words and characters",
   "nameFandoms": "Naming the universes",

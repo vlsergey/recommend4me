@@ -489,9 +489,11 @@ kept in its document (`WorkStages`); a stage is done again of the documents done
 depends on changed. A document made anew of a changed work keeps its fields of before, every stage
 of it to be done again, the vectors first (`WorkDocumentWriteEvent`).
 
-After each commit that dates at least one work, `WorkFieldFillEvent` carries only `queueEmpty`. Both manners
-and predictions wait for it to be true. A deferred document keeps the stage open. The dates stay in DuckDB.
-None of the four events carries dates or identifiers. Synchronous listeners get the content type from the running task.
+Each commit that dates at least one work publishes `WorkFieldFillEvent`. Text statistics and predictions
+can then run while other works still need fields. Each stage selects ready works by their own dates in DuckDB
+(`StageDue`). A prediction run keeps its partial sums for the catalogue average while any work still
+needs a prediction, including works waiting for earlier stages. A fully deferred field batch publishes
+nothing. All four field events carry no data. Synchronous listeners get the content type from the running task.
 
 Rewritten documents can also produce one empty event per applicable category.
 `AnsweredWorkFieldFillEvent` covers works with field answers (`item.fields_set`). Any answer on a value or
