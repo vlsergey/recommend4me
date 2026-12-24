@@ -4,9 +4,16 @@
 
 For AI-assisted marking of works, follow [docs/tagging.md](docs/tagging.md). Section 7 describes the application's
 MCP server at `http://127.0.0.1:8095/api/plugins/ai-notes/mcp`. Use its tools, keeping reading separate from matching.
+Each agent covers every topic to the fullest extent its own rules allow. Follow the
+[evidence rules in §7](docs/tagging.md#evidence-and-omissions) for individual quotes or statements it must omit.
+Continue with the rest. An omission alone never justifies a negative answer or closing a field.
 Check unfinished works and the six current tops when choosing the next book. Preserve the owner's answers.
 Submit matches together by field. Once the whole text is read and all universes are known, mark the field
 complete. A crossover discovered later can be added without reopening it.
+
+The tagging session handles the dictionary while readers and matchers analyse works. Compare proposals
+across portions. When two distinct works support the same meaning, apply [§9.7](docs/tagging.md#9-the-rules-of-the-dictionary-for-the-ai),
+review the hierarchy, and match the result back to both works. Keep proposals and verified matches separate in reports.
 
 The owner authorizes automatic requests to the `recommend4me (data)` session for missing canonical characters.
 After saving the work's statements, send the request without asking again, even if that session is busy.
