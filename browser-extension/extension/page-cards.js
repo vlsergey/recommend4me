@@ -24,6 +24,13 @@
 
   /** The cards filled ([fillCards]), and the next page opened when the list is paged through and this one is done. */
   async function cards() {
+    if (document.hidden && !r4m.paging()) {
+      document.addEventListener("visibilitychange", cards, { once: true });
+      return;
+    }
+    document.removeEventListener("visibilitychange", cards);
+    clearTimeout(cardsTimer);
+    clearTimeout(pendingTimer);
     await fillCards();
     r4m.pagingGo();
   }
@@ -142,9 +149,17 @@
   /** Lists that load more cards as the user scrolls: the new cards filled once the list is still. */
   function observeCards() {
     new MutationObserver((mutations) => {
-      if (!r4m.view?.decor.cards) return;
-      const theirs = mutations.some((m) => [...m.addedNodes].some((n) => n instanceof Element && !n.hasAttribute("data-r4m")));
-      if (!theirs) return;
+      const decor = r4m.view?.decor.cards;
+      if (!decor) return;
+      // A banner, clock or chat updating elsewhere must not restart the card requests.
+      const next = r4m.view.decor.nextPage;
+      const added = mutations.some((m) => Array.from(m.addedNodes).some((node) => {
+        if (!(node instanceof Element) || node.closest("[data-r4m]")) return false;
+        if (next && (node.matches(next) || node.querySelector(next))) return true;
+        const card = node.closest(decor.selector);
+        return (card && !card.querySelector("r4m-badge")) || node.querySelector(decor.selector);
+      }));
+      if (!added) return;
       clearTimeout(cardsTimer);
       cardsTimer = setTimeout(cards, 800);
     }).observe(document.body, { childList: true, subtree: true });

@@ -144,22 +144,34 @@ function addStyle() {
 }
 
 /** A wanted page is sent as it grows, and the work is shown on it. */
-async function start() {
-  const late = await wanted(location.href);
-  if (!late) return;
+async function start(url) {
+  const late = await wanted(url);
+  if (!late || url !== location.href) return;
   addStyle();
-  window.__recommend4meWatching = false;
   watchPage(late);
   runPage();
 }
 
-// A site that changes its address without loading a page (a reader turning to the next chapter):
-// the page's own history calls are out of a userscript's reach, the address is looked at instead
-let address = location.href;
-setInterval(() => {
+// A reader can turn to another chapter without loading a page. Older Safari has no
+// Navigation API and a userscript cannot intercept the site's own history calls.
+let address;
+function checkAddress() {
   if (location.href === address) return;
   address = location.href;
-  start();
-}, 1000);
+  start(address);
+}
 
-start();
+if (window.navigation) {
+  window.navigation.addEventListener("currententrychange", checkAddress);
+} else {
+  let timer;
+  const followAddress = () => {
+    clearInterval(timer);
+    if (document.hidden) return;
+    checkAddress();
+    timer = setInterval(checkAddress, 1000);
+  };
+  document.addEventListener("visibilitychange", followAddress);
+  followAddress();
+}
+checkAddress();
