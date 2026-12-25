@@ -5,7 +5,7 @@
 -- (worklist.ListIndexing, from the first item of every source). Read by H2 too, as jOOQ's classes are made of it.
 
 -- Every item: the work it is of and its rank among the work's items, the shown one 0; whether the work is of several;
--- its dates; what changes of its work without it — graded, the standing grade's date, marked, the prediction, the chances of interest, their
+-- its dates; whether graded, the standing grade's date, whether any field has an answer, the prediction, the chances of interest, their
 -- product, to three digits —; its title as the user corrected it; when every kind of data of its work last changed
 -- (worklist.WorkDatum, `<datum>_at`) and the sweep of every stage that last did it (worklist.WorkStage,
 -- `<stage>_done`; none of never)
@@ -19,7 +19,7 @@ CREATE TABLE item (
     added TIMESTAMP WITH TIME ZONE NOT NULL,
     graded BOOLEAN NOT NULL,
     rated_at TIMESTAMP WITH TIME ZONE,
-    marked BOOLEAN NOT NULL,
+    fields_set BOOLEAN NOT NULL,
     prediction DOUBLE PRECISION,
     interest DOUBLE PRECISION,
     model_interest DOUBLE PRECISION,
@@ -38,6 +38,7 @@ CREATE TABLE item (
     cast_name_vectors_at TIMESTAMP WITH TIME ZONE,
     set_vectors_at TIMESTAMP WITH TIME ZONE,
     model_field_values_at TIMESTAMP WITH TIME ZONE,
+    work_language_at TIMESTAMP WITH TIME ZONE,
     text_manners_at TIMESTAMP WITH TIME ZONE,
     work_field_filling_done TIMESTAMP WITH TIME ZONE,
     work_manner_making_done TIMESTAMP WITH TIME ZONE,
@@ -98,7 +99,6 @@ CREATE TABLE pending_values (
     item_key VARCHAR(400) NOT NULL,
     graded BOOLEAN NOT NULL,
     rated_at TIMESTAMP WITH TIME ZONE,
-    marked BOOLEAN NOT NULL,
     prediction DOUBLE PRECISION,
     interest DOUBLE PRECISION,
     model_interest DOUBLE PRECISION,

@@ -12,8 +12,9 @@ import org.jooq.DSLContext
  * A DOCUMENT OF THE INDEX OF THE LIST AS IT IS WRITTEN, what a writing of a source whole compares the row read of the
  * databases with ([sameAs]): of a row alike nothing is written, and the stages of the tasks over its work stay (owner,
  * 2026-11-21: "read really everything, and rewrite what changed"). Its work and place in it, its dates, whether graded
- * and marked, its title, the values of every facet and every number — what the databases make of it; the values the
- * models gave it and its predictions are the index's own, read of it to make the row, not compared.
+ * and whether any field has an answer, its title, the values of every facet and every number — what the databases make
+ * of it; the values the models gave it and its predictions are the index's own, read of it to make the row, not
+ * compared.
  */
 class KeptRow(
     val work: String,
@@ -22,7 +23,7 @@ class KeptRow(
     val updated: Instant,
     val added: Instant,
     val ratedAt: Instant?,
-    val marked: Long,
+    val fieldsSet: Boolean,
     val title: String,
     val facets: Map<String, List<String>>,
     val numbers: Map<String, Double>,
@@ -42,7 +43,7 @@ fun ListRow.sameAs(kept: KeptRow): Boolean =
         updatedAt == kept.updated &&
         firstSeenAt == kept.added &&
         values.ratedAt == kept.ratedAt &&
-        (if (values.marked) 1L else 0L) == kept.marked &&
+        values.fieldsSet == kept.fieldsSet &&
         title == kept.title &&
         valuesOf(facets) == valuesOf(kept.facets) &&
         numbers == kept.numbers &&
@@ -103,7 +104,7 @@ object ListKeptRows {
                         updated = r.get(ITEM.UPDATED)!!,
                         added = r.get(ITEM.ADDED)!!,
                         ratedAt = r.get(ITEM.RATED_AT),
-                        marked = if (r.get(ITEM.MARKED)!!) 1L else 0L,
+                        fieldsSet = r.get(ITEM.FIELDS_SET)!!,
                         title = r.get(ITEM.TITLE)!!,
                         facets = facets[key].orEmpty(),
                         numbers = numbers[key].orEmpty(),
@@ -156,7 +157,7 @@ object ListKeptRows {
     /** The columns of an item's own row a written row is read by. */
     private val COLUMNS =
         listOf(ITEM.ITEM_KEY, ITEM.WORK, ITEM.WORK_RANK, ITEM.LINKED, ITEM.UPDATED, ITEM.ADDED) +
-            listOf(ITEM.RATED_AT, ITEM.MARKED, ITEM.TITLE) +
+            listOf(ITEM.RATED_AT, ITEM.FIELDS_SET, ITEM.TITLE) +
             WorkDatum.entries.map { it.column } +
             WorkStage.entries.map { it.column }
 }

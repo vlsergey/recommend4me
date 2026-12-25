@@ -5,6 +5,7 @@
 | Table | What it holds |
 |---|---|
 | `dictionary_change` | a change of a dictionary the works are drafted by, as it was written: a universe or a tag whose meaning to its works changed, or a site's fandom or tag bound anew (`source`, its key on the site), when it was applied — the documents of the list having it asked to be written anew (`applied_at`; none: it waits) —, gone a week after |
+| `dictionary_date` | the last change of the tags of a content type, of universes, or of character relations. These dates survive the cleanup of individual changes. |
 | `normalized_tag` | a tag of the user's: its id, the name the user gave it, whether it is ignored, whether it keeps its works out of the library (`keeps_out`: a work any site tags with it, or with a tag under it, is not kept), its group (`tag_group`, "misc" till sorted), the AI agent that made it (`said_by`, "ai-notes/<model>"; none of the owner's or a site's, the owner's word on it clearing it); when it was said to keep its works out (`kept_out_at`) and when the works it keeps out were last removed (`works_removed_at`), waiting between the two (`removal_waits`, what `keepOutWorks` takes) |
 | `normalized_tag_universe` | a universe a tag is bound to by hand, a row each, with who bound it (`said_by`: none of the owner, else the AI agent's name; an agent changes only the links of agents): a tag of universes is offered to the works of those universes alone ([tagging](../tagging.md), section 3); those the sites say are read of `site_tag_fandom`, never copied here |
 | `tag_group` | the groups of the tags, one list for the whole application, seeded by the migrations (V70, and `form` and `situations` by V82): the key the interface words, its place in the order shown, whether a work not graded hides its tags of a universe behind an eye (`spoiler`) |
@@ -22,7 +23,7 @@
 | `tag_entry_too_general` | an entry the user said is too general to be a tag above others: offered so no more |
 | `tag_offers` | the offers of the tags' graph as last worked out with the names of the tags, in the queue of the computations: a request reads them, never waits for them |
 | `tag_text_model` | the model of how close a tag and its place in a chapter are when the work has the tag, learnt from the user's answers: the slope and the intercept, and every answered tag's own bias |
-| `normalized_author` | a writer of the user's, whatever accounts the sites know them by; when the list of their works last changed (`works_at`) and when their top was last made of it (`manner_at`), waiting since a change after it (`manner_waits`, its index the order `makeAuthorManners` takes them in); the top of the words of their works (`word_top`, the sum of the works' tops); what the texts of their works are made of (`text_counts`: their words and characters by their classes, beside the top — what the model of the sizes reads of every author) |
+| `normalized_author` | A writer across site accounts. The membership date (`works_at`) and the date of the latest change in word statistics of a member (`work_words_at`) determine which authors need an update. An indexed `manner_waits` holds the later date if it exceeds `manner_at` or the aggregate has never been made. `makeAuthorManners` sums the works’ word frequencies (`word_top`) and character counts (`text_counts`) across content types. |
 | `site_author` | a site's author bound to a normalized author: at first of their own, merged by the user on the evidence of their works, never of their names, or by a place another site's author lists as theirs; several of one site may be one. Why it is with the others (`merged_by`): none of the one the normalized author was made of, `USER` — the user merged it, `PLACE` — the page of the author `merged_by_source`/`merged_by_author` lists it among their places on the web, `NAME` — a key of no works whose name another key of the site with works has: given by the name alone by a dump, by its own key by the site's page since. Of `USER`, the model that said the two are one person when it was not the user by hand (`said_by`, none — the user). How many works of every role the author's page on the site showed last — written or translated (`works_seen`), co-written (`coauthored_seen`), beta-read (`beta_seen`), gamma-read (`gamma_seen`) —, told against the works the source keeps of them: the extension marks a count that differs |
 | `site_author_place` | the places on the web a site's author's page lists as theirs ("Места в сети" of fanfics.me), as it showed them last: the address, and of one that is an author's page of another source, that author (`place_source`, `place_author`) — the same person, merged with them |
 | `normalized_author_distinct` | two authors the user told apart, or said are partly one (`partly`: a part of the works of one is the other's): never offered as one again; the model that said it when it was not the user by hand (`said_by`, none — the user) |
@@ -32,7 +33,7 @@
 | `normalized_work_relation` | the user's word on two works that stay two: different, one the translation of the other, one a part of the other; of a word "different", when it was last checked against the series of the two (`series_checked_at`, cleared as a work of them goes into another series), waiting while said after it or never checked (`series_check_waits`, its index the order `eraseDifferentInSeries` takes them in) |
 | `series_group` | a group of works the user said to be one series ("one series" of two works) |
 | `series_group_work` | a work of a group of the user's, in one at most: with the series of the sites, every one of them sharing a work with another one normalized series |
-| `normalized_series` | a normalized series by its number, of its content type: when the list of its works last changed (`works_at`) and when its top was last made of it (`manner_at`), waiting since a change after it (`manner_waits`, by type, the order `makeSeriesManners` takes them in), and what its list is filtered and ordered by — its title, every title it is known by, its works, its sites, whether the user's word holds it, whether a page of it is to be visited, on how many sites it has works no other site has an item of (`alone_sites`) —; the top of the words of its works (`word_top`), what their texts are made of (`text_counts`); made anew around the works it changes of |
+| `normalized_series` | A series of one content type, with titles, counts of works and sites, the user's grouping, page visit status and the number of sites with exclusive works (`alone_sites`). `makeSeriesManners` selects series by type and `manner_waits` when membership (`works_at`) or members’ word statistics (`work_words_at`) changed since `manner_at`. The aggregate holds word frequencies (`word_top`) and character counts (`text_counts`). |
 | `site_series` | a series of a site bound to the normalized series it is of |
 | `normalized_series_work` | the normalized series of every work of one |
 | `work_pair_journal` | every word the user said on two items being one work or not — one work, different, a translation, a part — and every word taken back (`answer` none), with the word the pair had before (`answer_before`), by the two items as pressed, the newest last: what a word is undone by; `restored`: written of what was kept before the journal was, the word before unknown; `of_series`: a word "different" the application took back, the two works being of one series — by the sites or by the user's words "one series" —, not undoable; `said_by`: the model that said the word, the user having it mark the pairs (none — the user, by hand) |
@@ -87,6 +88,10 @@ erDiagram
         TIMESTAMPTZ applied_at "null"
         TIMESTAMPTZ applying_waits "null"
     }
+    dictionary_date {
+        VARCHAR dictionary PK
+        TIMESTAMPTZ changed_at
+    }
     fandom {
         BIGINT id PK
         VARCHAR name "null"
@@ -131,6 +136,7 @@ erDiagram
         VARBINARY word_top "null"
         VARBINARY text_counts "null"
         TIMESTAMPTZ manner_at "null"
+        TIMESTAMPTZ work_words_at "null"
         TIMESTAMPTZ manner_waits "null"
     }
     normalized_author_distinct {
@@ -172,6 +178,7 @@ erDiagram
         VARBINARY text_counts "null"
         INTEGER alone_sites
         TIMESTAMPTZ manner_at "null"
+        TIMESTAMPTZ work_words_at "null"
         TIMESTAMPTZ manner_waits "null"
     }
     normalized_series_work {

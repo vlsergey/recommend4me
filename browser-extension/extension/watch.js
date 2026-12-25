@@ -36,13 +36,14 @@ function pageHtml() {
  */
 // biome-ignore lint/correctness/noUnusedVariables: called by background.js (put into the page after this file) and by userscript.js
 function watchPage(late = []) {
-  if (window.__recommend4meWatching) return;
-  window.__recommend4meWatching = true;
+  const address = location.href;
+  window.__recommend4meAddress = address;
   // A watch of the page before its address changed: stopped, else every growth would be sent once by each
   const before = window.__recommend4meWatch;
   if (before) {
     before.observer.disconnect();
     clearTimeout(before.timer);
+    clearTimeout(before.stop);
   }
   const QUIET = 2500;
   const LIMIT = 60 * 1000;
@@ -56,6 +57,7 @@ function watchPage(late = []) {
       return block && [...block.children].some((child) => !child.hasAttribute("data-r4m"));
     }).length;
   const send = () => {
+    if (address !== location.href) return;
     const html = pageHtml();
     const nowFilled = lateFilled();
     // Grown by less than a hundredth and no late block filled: a counter ticked, nothing new to read
@@ -80,7 +82,7 @@ function watchPage(late = []) {
     clearTimeout(watch.timer);
     watch.timer = setTimeout(send, QUIET);
   });
-  const watch = { observer, timer: null };
+  const watch = { observer, timer: null, stop: setTimeout(() => observer.disconnect(), LIMIT) };
   window.__recommend4meWatch = watch;
   observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 }

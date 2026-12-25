@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_AUTHOR
 import io.github.vlsergey.recommend4me.database.dictionaries.tables.references.NORMALIZED_SERIES
 import io.github.vlsergey.recommend4me.database.oneOf
+import java.time.Instant
 import org.jooq.DSLContext
 import org.jooq.Field
 import org.jooq.Table
@@ -22,6 +23,7 @@ class GroupTopRepository(private val db: DSLContext) {
         val id: Field<Long?>,
         val top: Field<ByteArray?>,
         val text: Field<ByteArray?>,
+        val workWordsAt: Field<Instant?>,
     )
 
     private fun columnsOf(kind: MannerGroup) =
@@ -32,6 +34,7 @@ class GroupTopRepository(private val db: DSLContext) {
                     NORMALIZED_AUTHOR.ID,
                     NORMALIZED_AUTHOR.WORD_TOP,
                     NORMALIZED_AUTHOR.TEXT_COUNTS,
+                    NORMALIZED_AUTHOR.WORK_WORDS_AT,
                 )
             MannerGroup.SERIES ->
                 Columns(
@@ -39,8 +42,20 @@ class GroupTopRepository(private val db: DSLContext) {
                     NORMALIZED_SERIES.ID,
                     NORMALIZED_SERIES.WORD_TOP,
                     NORMALIZED_SERIES.TEXT_COUNTS,
+                    NORMALIZED_SERIES.WORK_WORDS_AT,
                 )
         }
+
+    /** Record the date of the event. A delayed event must never overwrite a newer one. */
+    fun wordsChanged(kind: MannerGroup, ids: Collection<Long>, at: Instant) {
+        val c = columnsOf(kind)
+        ids.distinct().chunked(BATCH).forEach { chunk ->
+            db.update(c.table)
+                .set(c.workWordsAt, at)
+                .where(c.id.oneOf(chunk), c.workWordsAt.isNull.or(c.workWordsAt.lt(at)))
+                .execute()
+        }
+    }
 
     /** The tops of the groups [ids] of the [kind] that have one: id to top. */
     fun of(kind: MannerGroup, ids: Collection<Long>): Map<Long, WordTop> {

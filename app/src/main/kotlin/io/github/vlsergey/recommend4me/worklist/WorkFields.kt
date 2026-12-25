@@ -24,16 +24,14 @@ import org.springframework.stereotype.Component
 private val log = LoggerFactory.getLogger(WorkFields::class.java)
 
 /**
- * Every change the fields read of the works of the [type] done ([WorkStage.WORK_FIELD_FILLING]): the stages reading
- * them, or waiting for them, look again.
+ * Leave a pending change to the list writer, which tells other stages what changed. When the dates already agree, the
+ * item can be processed even if the acknowledgement is outstanding. Acknowledged rows can still have old millisecond
+ * dates or lack a date added later. Bring those dates up to date with the fields and preserve the other stages'
+ * results.
  */
-data class WorkFieldFillEvent(val type: String)
-
-/**
- * The fields of every marked and rated work of the [type] computed by the models as they are now: the models of the
- * grades made of them next (docs/computations.md, 1: the third stage).
- */
-data class RatedWorkValueFillEvent(val type: String)
+internal fun ListRow.withModelFields(kept: KeptRow?, awaitingListing: Set<Long>, at: Instant): ListRow? =
+    if (kept == null || (key.id in awaitingListing && datedOtherThan(kept))) null
+    else over(kept).dated(WorkDatum.MODEL_FIELD_VALUES, at)
 
 /**
  * THE FIELDS THE MODELS COMPUTE, WRITTEN INTO THE INDEX OF THE LIST — THE STAGE [WorkStage.WORK_FIELD_FILLING]
@@ -43,8 +41,7 @@ data class RatedWorkValueFillEvent(val type: String)
  * models were fitted anew ([fitted]); one background task of a type, the marked and rated works not told apart from the
  * others (owner, 2026-12-15), a [PORTION] of them a turn ([turn]) — those it did longest ago first —: the values the
  * models give each made now ([WorkModelValues]), the documents of those other than kept made anew and dated so, every
- * one marked done. The last of the marked and rated done, the models of the grades are made of them
- * ([RatedWorkValueFillEvent]).
+ * one marked done. Only after the commit are [WorkFieldFills] published, once per applicable category.
  */
 @Component
 class WorkFields(
@@ -80,10 +77,26 @@ class WorkFields(
         plan(type.id, "chances")
     }
 
-    /** The documents of works written anew, of what the fields are made of changed: their fields computed. */
+    /** A write can also release a deferred field update, even if the write itself only changed a grade. */
     @EventListener
     fun documentsWritten(event: WorkDocumentWriteEvent) {
-        if (STAGE in event.stages) plan(event.type, "items")
+        if (STAGE in event.stages || deferred(event)) plan(event.type, "items")
+    }
+
+    private fun deferred(event: WorkDocumentWriteEvent): Boolean {
+        val type = requireNotNull(stores.type(event.type))
+        val sources = sourcesOf(type).intersect(event.items.map { it.source }.toSet())
+        if (sources.isEmpty()) return false
+        val index = indexes.of(event.type)
+        return NextWorks.anyAmong(index, StageDue.of(index, STAGE, sources), event.items)
+    }
+
+    private fun sourcesOf(type: TypeStore) = type.sources.filter { s -> s.schema.facets.any { it.infer } }.map { it.id }
+
+    /** An answered field alone has no bearing on training a grade or interest model. */
+    @EventListener(AnsweredWorkFieldFillEvent::class)
+    fun answeredFieldFilled() {
+        log.trace("Model fields of works with answers written")
     }
 
     /** The fields of the works of the [typeId] planned, for the [reason]. */
@@ -102,55 +115,50 @@ class WorkFields(
      */
     internal fun turn(typeId: String, portion: Int = PORTION): Boolean {
         val type = stores.type(typeId) ?: return false
-        // Of the sources whose models work out a field
-        val sources = type.sources.filter { s -> s.schema.facets.any { it.infer } }.map { it.id }
+        val sources = sourcesOf(type)
         val taken = portions.next(STAGE, typeId, sources, portion)
-        if (taken.works.isNotEmpty()) {
-            val index = indexes.of(typeId)
-            val marked = markedAmong(index, taken.keys).isNotEmpty()
-            filled(type, index, taken)
-            if (!taken.more) events.publishEvent(WorkFieldFillEvent(typeId))
-            // The last of the marked and rated done: the models of the grades made of them
-            if (marked && !portions.anyMarkedDue(STAGE, typeId, sources))
-                events.publishEvent(RatedWorkValueFillEvent(typeId))
-        }
-        return taken.more
+        val waiting = if (taken.works.isEmpty()) 0 else filled(type, indexes.of(typeId), taken)
+        // A blocked portion would take exactly the same keys again. The document write wakes it instead.
+        return taken.more && waiting < taken.works.size
     }
 
-    /** The fields of the works [taken] of the [type] computed, written where they changed, told. */
-    private fun filled(type: TypeStore, index: ListIndex, taken: TakenPortion) {
+    /** Compute the fields of the works [taken] and write changes. How many still await the list writer. */
+    private fun filled(type: TypeStore, index: ListIndex, taken: TakenPortion): Int {
         val started = System.currentTimeMillis()
         val items = taken.works
         val clusters = works.ofKeys(type, items.map { it.key })
         // Where the model of interest places the neutral, read once for the portion
         val neutral = kept.neutral(type)
+        val fills = WorkFieldFills()
         val written =
             items.groupBy({ it.key.source }, { it.key.id }).mapNotNull { (source, ids) ->
                 val s = type.source(source) ?: return@mapNotNull null
                 val known = EveryItemFacets(s.items.facetsOf(ids), s.corrections.facetsOf(ids))
                 val fresh = modelValues.of(s, ids, known)
-                index.written { write(s, index, taken.at, clusters, fresh, ids, neutral) }
+                index.written { write(s, index, taken.at, clusters, fresh, ids, neutral, fills) }
             }
         val changed = written.sumOf { it.changed }
         // A work whose document waits for the writing of the index stays due: done again once it is written anew
         val waiting = written.flatMap { it.waiting }.toSet()
-        portions.done(STAGE, type.id, taken, taken.keys.filter { it !in waiting })
-        index.commit()
+        val completed = taken.keys.filter { it !in waiting }
+        portions.done(STAGE, type.id, taken, completed)
+        fills.commit(index, events, completed.size)
+        if (fills.languageChanged) events.publishEvent(WorkLanguageChangeEvent(type.id))
         log.info(
-            "{}: the fields of {} works computed in {} ms, {} of them other than kept",
+            "{}: the fields of {} works computed in {} ms, {} rewritten, {} awaiting listing",
             type.id,
-            items.size,
+            completed.size,
             System.currentTimeMillis() - started,
             changed,
+            waiting.size,
         )
+        return waiting.size
     }
 
     /**
      * Of the items [ids] of the source [s], the documents of those whose values [fresh] are not those the [index] keeps
      * made anew, with their stages and dates as written, what the models gave them dated by when the portion was taken
-     * [at]: the expectation and whatever reads the fields see them — but of a document whose data the databases date
-     * otherwise than it was written: the writing of the index makes it anew, telling the stages reading that data, and
-     * this stage does it again after it, the work left due. How many changed, and the works left so.
+     * [at]. A document still awaiting the list writer stays due. How many changed, and the works left so.
      */
     private fun write(
         s: SourceStore,
@@ -160,20 +168,26 @@ class WorkFields(
         fresh: Map<Long, Map<String, List<ValueKey>>>,
         ids: List<Long>,
         neutral: Double?,
+        fills: WorkFieldFills,
     ): Written {
         val kept = index.written { ListModelValues.of(it, s, ids) }
         val other = ids.filter { id -> asSets(fresh[id]) != asSets(kept[id]) }
         if (other.isEmpty()) return Written(0, emptyList())
         val (predicted, written) =
             index.written { ListPredictions.of(it, s.id, other) to ListKeptRows.of(it, s.id, other) }
-        // A document whose data changed since it was written is the writing's of the index, which tells the stages
-        // reading that data: written here, its change was in it and told to none
-        val (alike, waiting) =
-            ListRows.read(s, other, clusters, fresh, predicted, neutral).partition { r ->
-                written[r.key.id]?.let { !r.datedOtherThan(it) } == true
-            }
-        index.replace(alike.map { r -> r.over(written.getValue(r.key.id)).dated(WorkDatum.MODEL_FIELD_VALUES, at) })
-        return Written(other.size, waiting.map { it.key })
+        val awaitingListing = HashSet<Long>()
+        val rows = ListRows.read(s, other, clusters, fresh, predicted, neutral, awaitingListing)
+        val waiting = ArrayList<ItemKey>()
+        val language = s.languageFilter()
+        val ready = rows.mapNotNull { r ->
+            val before = written[r.key.id]
+            val row = r.withModelFields(before, awaitingListing, at)
+            if (row == null) waiting += r.key
+            row?.datingLanguage(before, language, at) { fills.languageChanged = true }
+        }
+        index.replace(ready)
+        ready.forEach { fills.written(it.values) }
+        return Written(ready.size, waiting)
     }
 
     /** Of the works of one source, how many came out other than kept, and those whose documents wait to be written. */
@@ -183,8 +197,8 @@ class WorkFields(
         /** The task of the queue computing the works' fields. */
         private val KIND = KeyedKind.FILL_WORK_FIELDS
 
-        /** The works a turn takes (owner, 2026-11-19: "each of the tasks does at most N operations, say, 1000"). */
-        const val PORTION = 1000
+        /** Up to ten thousand works per field computation, one list commit and one set of events per turn. */
+        const val PORTION = 10_000
 
         /** The stage of the tasks over the works it is. */
         private val STAGE = WorkStage.WORK_FIELD_FILLING

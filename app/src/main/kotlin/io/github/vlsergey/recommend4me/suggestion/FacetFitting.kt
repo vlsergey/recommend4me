@@ -13,13 +13,8 @@ import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger(FacetFitting::class.java)
 
-/**
- * What a pass over a facet came to: its model [CURRENT] — nothing it reads changed since its inputs were held, nothing
- * read —, made again the [SAME] as it was, or [CHANGED] — fitted again, its values or its cutoff other: what the facets
- * after it in the chain read of it other.
- */
+/** A change of either the model or its cutoff changes what later fields read. */
 internal enum class FacetFit {
-    CURRENT,
     SAME,
     CHANGED,
 }
@@ -46,47 +41,36 @@ internal class FacetFitting(
     private val locks = ConcurrentHashMap<String, ReentrantLock>()
 
     /**
-     * The model of the [k]-th of the [facets] fitted again when what it learns from changed — every setting tried anew
+     * The model of the [facet] at position [k] fitted again when what it learns from changed — every setting tried anew
      * when [anew], the user asked for it ([FacetRefits.searchAnew]) — and of a calibrated one its cutoff made of every
      * work's chances ([FacetScoring]); the values it gives the works filled after ([FieldModelFitEvent]). [stop] is
      * asked between the portions and the stages, and by the fitting between its steps: the application stops, and the
      * work is given up with a [CancellationException] before anything half made is kept. [once]: what the pass over the
      * source's facets read once — the dictionary's characters, the user's word on the works —, as the inputs were
-     * [inputsAt], the date the model is kept holding them by. Nothing read of a model current by its dates unless
-     * [anew] or a facet [before] it in the chain changed in the pass.
+     * [inputsAt], the date the model is kept holding them by. [FacetRefresh] has already checked the dates.
      */
     fun fit(
         store: SourceStore,
-        facets: List<FacetDef>,
+        facet: FacetDef,
         k: Int,
-        suggester: FacetSuggester?,
+        suggester: FacetSuggester,
         encoder: TextEncoder,
         once: SourcePassRead,
         inputsAt: Instant,
         stop: () -> Boolean,
         anew: Boolean = false,
-        before: Boolean = false,
-    ): FacetFit {
-        val facet = facets[k]
-        val current = !anew && !before && suggester?.let { store.facetDates.of(facet.key)?.current(it.id) } == true
-        return when {
-            // Of no suggester, the drafts and the models of their own alone: nothing to fit
-            suggester == null -> FacetFit.SAME
-            current -> FacetFit.CURRENT
-            else ->
-                locks
-                    .computeIfAbsent("${store.id}/${facet.key}") { ReentrantLock() }
-                    .withLock {
-                        walked(
-                            FacetPass(store, facet, k, encoder, once, reading, checkpoint(store, facet, stop)),
-                            suggester,
-                            inputsAt,
-                            stop,
-                            anew,
-                        )
-                    }
-        }
-    }
+    ): FacetFit =
+        locks
+            .computeIfAbsent("${store.id}/${facet.key}") { ReentrantLock() }
+            .withLock {
+                walked(
+                    FacetPass(store, facet, k, encoder, once, reading, checkpoint(store, facet, stop)),
+                    suggester,
+                    inputsAt,
+                    stop,
+                    anew,
+                )
+            }
 
     /** What is asked between the portions and the stages: throws once the application stops. */
     private fun checkpoint(store: SourceStore, facet: FacetDef, stop: () -> Boolean): () -> Unit = {
@@ -106,8 +90,9 @@ internal class FacetFitting(
     ): FacetFit {
         val modelled = modelled(pass, suggester, stop, anew, checkpoint(pass.store, pass.facet, stop))
         val moved = modelled?.let { scoring.walk(pass, it.model, it.fitted) } ?: false
-        pass.store.facetDates.held(pass.facet.key, inputsAt)
-        return if (modelled?.changed == true || moved) FacetFit.CHANGED else FacetFit.SAME
+        val changed = modelled?.changed == true || moved
+        pass.store.facetDates.held(pass.facet.key, inputsAt, changed)
+        return if (changed) FacetFit.CHANGED else FacetFit.SAME
     }
 
     /**

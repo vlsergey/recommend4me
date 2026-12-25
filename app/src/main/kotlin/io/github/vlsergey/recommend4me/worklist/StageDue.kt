@@ -28,7 +28,12 @@ private constructor(
     val done: Field<Instant?>,
     /** Of every kind of data the stage reads, whether the item's changed since the stage did it. */
     val changed: Map<WorkDatum, Condition> = emptyMap(),
+    /** Includes items still waiting for an earlier stage. */
+    private val outstanding: Condition = condition,
 ) {
+    /** A partial result must not stand for the whole catalogue while some items cannot yet be taken. */
+    fun hasOutstanding(index: ListIndex): Boolean = index.written { it.fetchExists(items, outstanding) }
+
     companion object {
         /** Every item, whatever is to be done of it: the order the [stage] takes the works in. */
         fun every(stage: WorkStage) = StageDue(ITEM, DSL.trueCondition(), stage.column)
@@ -51,22 +56,24 @@ private constructor(
             val required = stages.indices.map { dates.field("$REQUIRED$it") as Field<Instant?> }
             val changed = stage.reads.associateWith { changedSince(it, stage.column) }
             val before = stage.column.lt(required[0])
-            val own = stage.column.isNull.or(before).or(DSL.or(changed.values))
+            val first = if (stage.needsInput) DSL.falseCondition() else stage.column.isNull
+            val own = first.or(before).or(DSL.or(changed.values))
             val waited = stage.after.mapIndexed { i, before -> settled(before, required[i + 1]) }
             return StageDue(
                 ITEM.join(dates).on(ITEM.SOURCE.eq(dates.field(SOURCE, String::class.java))),
                 DSL.and(listOf(own) + waited),
                 stage.column,
                 changed,
+                own,
             )
         }
 
         /** The key the date the [source] requires the [stage] done after is kept by among the index's dates. */
         fun requiredKey(stage: WorkStage, source: String) = "required:${stage.name}:$source"
 
-        /** Whether the [datum] of an item changed after the stage of the column [done] did it, or it never did. */
+        /** A missing date cannot by itself require a first read of this input. */
         private fun changedSince(datum: WorkDatum, done: Field<Instant?>): Condition =
-            done.isNull.or(datum.due.gt(done))
+            datum.due.isNotNull.and(done.isNull.or(datum.due.gt(done)))
 
         /**
          * Whether the [stage] has nothing to do of an item: done after the date its source [required] and after its own

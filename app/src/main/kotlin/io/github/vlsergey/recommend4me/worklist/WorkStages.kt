@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.worklist
 
 import io.github.vlsergey.recommend4me.database.worklist.tables.references.ITEM
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.source.TypeStore
 import java.time.Instant
 import org.jooq.Field
 import org.jooq.impl.DSL
@@ -56,6 +57,8 @@ enum class WorkDatum(val outer: Boolean) {
     SET_VECTORS(true),
     /** The values the models of the fields give it. */
     MODEL_FIELD_VALUES(false),
+    /** The effective language shown in the list, whatever supplied it. */
+    WORK_LANGUAGE(false),
     /** The manners of the texts of its work, of its authors' and of its series' works. */
     TEXT_MANNERS(false);
 
@@ -84,6 +87,8 @@ enum class WorkStage(
     val output: WorkDatum?,
     /** The reason the stages after it are planned for as it filled its works. */
     private val reason: String,
+    /** Wait for the first dated input when there is nothing to compute for an empty row. */
+    val needsInput: Boolean = false,
 ) {
     WORK_FIELD_FILLING(
         listOf(
@@ -99,20 +104,13 @@ enum class WorkStage(
         WorkDatum.MODEL_FIELD_VALUES,
         "fields",
     ),
-    // The manners of the texts: of the work's own items, of its authors' and its series' works
+    // A later change of the effective language will itself make the work due again.
     WORK_MANNER_MAKING(
-        // The language of the work too: the site's, the user's word, the model's kept
-        listOf(
-            WorkDatum.ITEM_TEXT_FIELDS,
-            WorkDatum.ITEM_OTHER_FIELDS,
-            WorkDatum.ITEM_CHAPTER_TEXTS,
-            WorkDatum.WORK_ITEMS,
-            WorkDatum.USER_VALUE_ANSWERS,
-            WorkDatum.MODEL_FIELD_VALUES,
-        ),
-        listOf(WORK_FIELD_FILLING),
+        listOf(WorkDatum.ITEM_CHAPTER_TEXTS, WorkDatum.WORK_LANGUAGE),
+        emptyList(),
         WorkDatum.TEXT_MANNERS,
         "manner",
+        needsInput = true,
     ),
     WORK_PREDICTING(
         listOf(
@@ -169,21 +167,14 @@ class WorkStages(private val at: Map<WorkStage, Instant>) {
     }
 }
 
-/**
- * Of the items [keys] of the [index], those the user marked their works of or rated ([ListDocuments.MARKED]): what the
- * models of the grades learn of — a feature of another work changed trains them nothing.
- */
-fun markedAmong(index: ListIndex, keys: Collection<ItemKey>): Set<ItemKey> =
-    if (keys.isEmpty()) emptySet()
-    else
-        index.written { db ->
-            ListAmong.of(db, keys.map { it.toString() }) {
-                    db.select(ITEM.ITEM_KEY).from(ITEM).where(ListIndex.AMONG, ITEM.MARKED.eq(true)).fetch {
-                        ItemKey.parse(it.value1()!!)
-                    }
-                }
-                .toSet()
-        }
+/** The distinct items with a grade or an explicit interest mark. Field answers alone supply neither. */
+internal fun trainingAmong(type: TypeStore, keys: Collection<ItemKey>): Set<ItemKey> = buildSet {
+    keys.groupBy({ it.source }, { it.id }).forEach { (source, ids) ->
+        val store = type.source(source) ?: return@forEach
+        store.ratings.ofItems(ids).forEach { if (it.current) add(ItemKey(source, it.itemId)) }
+        store.interest.ofItems(ids).keys.forEach { add(ItemKey(source, it)) }
+    }
+}
 
 /** The items [keys] of the [index] done of the [stage] by the portion taken [at] — in place, an item of no row left. */
 fun WorkStage.done(index: ListIndex, keys: Collection<ItemKey>, at: Instant) =

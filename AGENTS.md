@@ -4,9 +4,16 @@
 
 For AI-assisted marking of works, follow [docs/tagging.md](docs/tagging.md). Section 7 describes the application's
 MCP server at `http://127.0.0.1:8095/api/plugins/ai-notes/mcp`. Use its tools, keeping reading separate from matching.
+Each agent covers every topic to the fullest extent its own rules allow. Follow the
+[evidence rules in §7](docs/tagging.md#evidence-and-omissions) for individual quotes or statements it must omit.
+Continue with the rest. An omission alone never justifies a negative answer or closing a field.
 Check unfinished works and the six current tops when choosing the next book. Preserve the owner's answers.
 Submit matches together by field. Once the whole text is read and all universes are known, mark the field
 complete. A crossover discovered later can be added without reopening it.
+
+The tagging session handles the dictionary while readers and matchers analyse works. Compare proposals
+across portions. When two distinct works support the same meaning, apply [§9.7](docs/tagging.md#9-the-rules-of-the-dictionary-for-the-ai),
+review the hierarchy, and match the result back to both works. Keep proposals and verified matches separate in reports.
 
 The owner authorizes automatic requests to the `recommend4me (data)` session for missing canonical characters.
 After saving the work's statements, send the request without asking again, even if that session is busy.
@@ -219,7 +226,8 @@ training or duplicate search, a comparison or the model for an opened graded wor
 `background`, including automatic updates after user edits and every batch over works and chapters.
 A task inherits the priority of the running task that triggered it, including through event listeners
 (`InheritedPriority`, a `ScopedValue`), unless it names its own. Within each priority the longest waiting task
-runs first. Each stage over the works of a type takes a thousand at a time, oldest stage date first
+runs first. Model fields take up to 10,000 works per turn (`WorkFields`, owner, 2026-12-24).
+Manners and predictions take up to 1,000 each. All three start with the oldest stage date
 (`NextWorks`), irrespective of marking or rating. Each further batch (`Tasks.again`) joins the back of the
 background queue. A task running is never stopped, but one that can go on from where it
 stopped — the encoding of the works' texts and chapters, from its cursor — asks between its steps whether

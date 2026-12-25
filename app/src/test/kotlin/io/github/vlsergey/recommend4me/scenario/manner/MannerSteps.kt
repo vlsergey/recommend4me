@@ -2,16 +2,23 @@ package io.github.vlsergey.recommend4me.scenario.manner
 
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
+import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.model.FacetCorrection
+import io.github.vlsergey.recommend4me.api.model.TaskKind
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.contenttype.StandardLanguages
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemsController
+import io.github.vlsergey.recommend4me.manner.MannerGroup
 import io.github.vlsergey.recommend4me.manner.TypeManners
 import io.github.vlsergey.recommend4me.scenario.site.SiteWorkSteps
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.task.TasksController
+import java.time.OffsetDateTime
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
@@ -25,6 +32,7 @@ class MannerSteps(
     private val corrections: CorrectionsController,
     private val items: ItemsController,
     private val background: HeldBackground,
+    private val tasks: TasksController,
 ) {
     /** The item of the work [work] of the site. */
     private fun key(work: String) = ItemKey(SITE, stores.source(SITE)!!.items.idOf(work) ?: error("No work $work"))
@@ -102,6 +110,64 @@ class MannerSteps(
                 features.singleOrNull { it.feature == manner } ?: error("$manner among ${features.map { it.feature }}")
             assertTrue(feature.present, "$feature")
         }
+    }
+
+    @When("the user leaves the worded work {string} outside the series")
+    fun leaveSeries(work: String) {
+        val type = requireNotNull(stores.type(TYPE))
+        type.seriesGroups.leave(type.works.worksOf(listOf(key(work))).values)
+        background.run()
+    }
+
+    private lateinit var beforeLanguage: Map<TaskKind, OffsetDateTime>
+
+    private fun lastRuns() =
+        tasks
+            .listTasks()
+            .body!!
+            .rows
+            .filter {
+                it.last != null && (it.type == TYPE || it.what == TaskKind.MAKE_AUTHOR_MANNERS)
+            }
+            .associate { it.what to it.last!!.ended }
+
+    @When("the user sets the language of the worded work {string} to {string}")
+    fun language(work: String, language: String) {
+        beforeLanguage = lastRuns()
+        corrections.correctFacet(
+            SITE,
+            key(work).id,
+            FacetCorrection(facet = StandardLanguages.KEY, added = true, key = language),
+        )
+        background.run()
+    }
+
+    @Then("only the work and language statistics ran again on the tasks page")
+    fun languageRuns() {
+        val after = lastRuns()
+        for (kind in listOf(TaskKind.MAKE_WORK_MANNERS, TaskKind.MAKE_LANGUAGE_TOPS)) assertNotEquals(
+            beforeLanguage.getValue(kind),
+            after.getValue(kind),
+            kind.value,
+        )
+        for (kind in listOf(TaskKind.MAKE_AUTHOR_MANNERS, TaskKind.MAKE_SERIES_MANNERS)) assertEquals(
+            beforeLanguage.getValue(kind),
+            after.getValue(kind),
+            kind.value,
+        )
+    }
+
+    @Then("work {string} in {string} has {long} words, its author {string} has {long} and its series has {long}")
+    fun words(work: String, language: String, words: Long, author: String, byAuthor: Long, inSeries: Long) {
+        val type = requireNotNull(stores.type(TYPE))
+        val item = key(work)
+        val kept = type.mannerTops.items.of(listOf(item)).getValue(item)
+        assertEquals(language, kept.language)
+        assertEquals(words, kept.top.total)
+        val writer = type.authors.bindingsOf(SITE, listOf(author)).getValue(author)
+        val series = type.series.ofWorks(type.works.worksOf(listOf(item)).values).values.single()
+        assertEquals(byAuthor, type.groupTops.of(MannerGroup.AUTHOR, listOf(writer))[writer]?.total)
+        assertEquals(inSeries, type.groupTops.of(MannerGroup.SERIES, listOf(series))[series]?.total)
     }
 
     companion object {

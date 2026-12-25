@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.item
 
+import io.github.vlsergey.recommend4me.author.AuthorWorksChangeEvent
 import io.github.vlsergey.recommend4me.author.authorFacetOf
 import io.github.vlsergey.recommend4me.series.SeriesBinding
 import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
@@ -110,6 +111,7 @@ class ItemRemoval(
             type.series.worksOf(series).values.flatten() + type.works.worksOf(remaining).values,
         )
         store.authors.works.changed(authors, Instant.now())
+        if (authors.isNotEmpty()) events.publishEvent(AuthorWorksChangeEvent)
         events.publishEvent(SiteItemRemoveEvent(type.id, key.source, key.id, remaining, graded))
     }
 

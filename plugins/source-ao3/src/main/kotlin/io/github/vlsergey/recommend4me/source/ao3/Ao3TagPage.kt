@@ -42,8 +42,11 @@ internal class Ao3TagPage(private val items: ItemStore) {
         items.setFacetValueParents(facet, mapOf(tag to metatags.map(::key)))
         if (subtags.isNotEmpty())
             items.setFacetValueParents(facet, subtags.associate { key(it) to listOf(tag) }, whole = false)
-        // Of a tag, the fandoms its wranglers put it in, "Parent tags (more general)": every one, none of a general tag
-        if (facet == TAG) items.setTagFandoms(mapOf(tag to names("div.parent > ul > li > a.tag")))
+        // On a tag page AO3 uses "No Fandom" for general tags. Send the empty set to clear an older binding.
+        if (facet == TAG) {
+            val fandoms = names("div.parent > ul > li > a.tag").filterNot { it.equals("No Fandom", ignoreCase = true) }
+            items.setTagFandoms(mapOf(tag to fandoms))
+        }
     }
 
     private companion object {

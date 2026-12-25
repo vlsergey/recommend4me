@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.author.AuthorCandidateRepository
 import io.github.vlsergey.recommend4me.author.AuthorListingRepository
 import io.github.vlsergey.recommend4me.author.AuthorRepository
 import io.github.vlsergey.recommend4me.author.AuthorWorkDates
+import io.github.vlsergey.recommend4me.author.AuthorWorksChangeEvent
 import io.github.vlsergey.recommend4me.capture.CapturedPageRepository
 import io.github.vlsergey.recommend4me.capture.WantedPageRepository
 import io.github.vlsergey.recommend4me.character.CharacterEntries
@@ -19,6 +20,7 @@ import io.github.vlsergey.recommend4me.database.Databases
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.database.WholeReads
 import io.github.vlsergey.recommend4me.draft.DictionaryChanges
+import io.github.vlsergey.recommend4me.draft.DictionaryDates
 import io.github.vlsergey.recommend4me.draft.DraftDictionary
 import io.github.vlsergey.recommend4me.duplicate.DuplicateRepository
 import io.github.vlsergey.recommend4me.folder.DataFolder
@@ -324,6 +326,7 @@ class SourceStore(
     /** The normalized authors: the authors of every site bound to them. */
     val authors =
         AuthorRepository(databases.dictionaries.dsl) { gone ->
+            events.publishEvent(AuthorWorksChangeEvent)
             events.publishEvent(WorkGroupChangeEvent(contentType.id, goneAuthors = listOfNotNull(gone)))
         }
 
@@ -407,6 +410,7 @@ class TypeStore(
 
     val authors =
         AuthorRepository(databases.dictionaries.dsl) { gone ->
+            events.publishEvent(AuthorWorksChangeEvent)
             events.publishEvent(WorkGroupChangeEvent(type.id, goneAuthors = listOfNotNull(gone)))
         }
 
@@ -491,6 +495,8 @@ class Stores(
 
     /** The journal of the changes of the dictionaries the works are drafted by, of every type. */
     val dictionaryChanges = DictionaryChanges(databases.dictionaries.dsl)
+
+    val dictionaryDates = DictionaryDates(databases.dictionaries.dsl)
 
     /** When the lists of the normalized authors' works changed and their manners were made, of every type. */
     val authorWorks = AuthorWorkDates(databases.dictionaries.dsl)

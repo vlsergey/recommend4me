@@ -3,6 +3,7 @@
 
 /** The one namespace the parts of the page share (page.js). */
 interface Window {
+  __recommend4meAddress: string;
   __recommend4mePage: any;
 }
 

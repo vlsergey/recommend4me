@@ -59,18 +59,22 @@
   async function readByText(item, facet) {
     const s = item.summary;
     const state = stateOf(item, facet);
-    clearTimeout(state.timer);
+    if (!state.open) return;
+    state.cancel?.();
+    const request = ++state.request;
     try {
       const fresh = await api("GET", `/api/items/${enc(s.source)}/${enc(s.item)}/tags/by-text`);
+      if (request !== state.request) return;
       state.error = null;
       takeByText(state, fresh);
     } catch (e) {
+      if (request !== state.request) return;
       state.error = e.message;
       render();
     }
     if (!state.open) return;
     const next = state.list?.pending ? BY_TEXT_POLL_MS : state.every;
-    if (next) state.timer = setTimeout(() => readByText(item, facet), next);
+    if (next) state.cancel = r4m.refreshLater(() => readByText(item, facet), next);
   }
 
   /** Into [box], the quote of the [tag]'s place, the words whose pieces matched its name best marked. */
@@ -228,8 +232,7 @@
   /** The window of the tags by the text, over the page: closed by its ✕, by Escape or by a press beside it. */
   function byTextDialog(item, facet, state) {
     const close = () => {
-      state.open = false;
-      clearTimeout(state.timer);
+      closeDialog(state);
       render();
     };
     const backdrop = el("r4m-dialog-backdrop");
@@ -388,7 +391,7 @@
     const key = `${keyOf(item)}|${facet}`;
     let state = byText.get(key);
     if (!state) {
-      state = { work: keyOf(item), facet, open: false, list: null, error: null, timer: null, scroll: 0, locked: false, waiting: null, every: BY_TEXT_EVERY };
+      state = { work: keyOf(item), facet, open: false, list: null, error: null, request: 0, scroll: 0, locked: false, waiting: null, every: BY_TEXT_EVERY };
       byText.set(key, state);
     }
     return state;
@@ -401,5 +404,18 @@
     });
   }
 
-  Object.assign(r4m, { byTextBlock, openByText, drawByTextDialogs });
+  function closeDialog(state) {
+    state.open = false;
+    state.request++;
+    state.cancel?.();
+    state.cancel = null;
+  }
+
+  function closeOtherDialogs(item) {
+    for (const state of byText.values()) {
+      if (state.open && (!item || state.work !== keyOf(item))) closeDialog(state);
+    }
+  }
+
+  Object.assign(r4m, { byTextBlock, openByText, drawByTextDialogs, closeOtherDialogs });
 })();

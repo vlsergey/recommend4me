@@ -125,6 +125,8 @@ class ListIndexing(
         s.changes.listed(portion.taken, started)
         s.removedItems.unlisted(removed, started)
         val committed = System.currentTimeMillis()
+        if (WorkDatum.ITEM_CHAPTER_TEXTS in changed) events.publishEvent(WorkChapterTextChangeEvent(type.id))
+        if (WorkDatum.WORK_LANGUAGE in changed) events.publishEvent(WorkLanguageChangeEvent(type.id))
         if (due.isNotEmpty() || made.isNotEmpty()) events.publishEvent(WorkDocumentWriteEvent(type.id, due, made))
         tasks.running?.let { run ->
             run.result(TaskResultKey.COMPARED, named.values.sumOf { it.size }.toLong())
@@ -181,12 +183,13 @@ class ListIndexing(
             )
         val found = rows.mapTo(HashSet()) { it.key.id }
         val filters = ListRows.filterIds(s)
+        val language = s.languageFilter()
         val drafted = HashSet<Long>()
         val other = rows.mapNotNull { r ->
             val before = written[r.key.id]
             when {
                 before == null -> r.also { changed += it.changedOf(null) }
-                r.sameAs(before) -> null
+                !r.languageChanged(before, language) && r.sameAs(before) -> null
                 r.datedOtherThan(before) -> r.over(before).also { changed += it.changedOf(before) }
                 r.draftedOtherThan(before, filters) -> r.over(before).also { drafted += it.key.id }
                 else -> r.over(before)
@@ -200,7 +203,10 @@ class ListIndexing(
             changed += WorkDatum.ITEM_OTHER_FIELDS
         }
         index.replace(
-            other.map { if (it.key.id in drafted) it.dated(WorkDatum.ITEM_OTHER_FIELDS, now) else it },
+            other.map { row ->
+                val dated = if (row.key.id in drafted) row.dated(WorkDatum.ITEM_OTHER_FIELDS, now) else row
+                dated.datingLanguage(written[row.key.id], language, now) { changed += WorkDatum.WORK_LANGUAGE }
+            },
             ids.filter { it !in found }.map { ItemKey(s.id, it) },
         )
         other.mapTo(made) { it.key }

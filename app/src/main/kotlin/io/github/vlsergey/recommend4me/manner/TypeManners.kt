@@ -63,12 +63,12 @@ private constructor(
         ): TypeManners {
             val members = keys.flatMapTo(LinkedHashSet()) { clusters.members(it) }
             val works = members.map(clusters::representative).distinct()
-            val authorsOf = HashMap<ItemKey, MutableSet<GroupRef>>()
+            val authorsOf = HashMap<ItemKey, MutableSet<Long>>()
             MannerGroups.authorsOf(type, members, read).forEach { (item, groups) ->
                 authorsOf.getOrPut(clusters.representative(item)) { HashSet() } += groups
             }
             val seriesOf = ItemSeries.of(type, works)
-            val authorTops = type.groupTops.of(MannerGroup.AUTHOR, authorsOf.values.flatten().map { it.id })
+            val authorTops = type.groupTops.of(MannerGroup.AUTHOR, authorsOf.values.flatten())
             val seriesTops = type.groupTops.of(MannerGroup.SERIES, seriesOf.values)
             val own = type.mannerTops.items.ofWorks(clusters, works).mapValues { it.value.second }
             val listed = WorkManners.languagesOf(type, index, works.filter { own[it]?.language == null })
@@ -81,7 +81,7 @@ private constructor(
                 val blocks = HashMap<String, FloatArray>()
                 own[work]?.let { blocks[WORK] = words.of(it.top) }
                 authorsOf[work]
-                    ?.mapNotNull { authorTops[it.id] }
+                    ?.mapNotNull(authorTops::get)
                     ?.takeIf { it.isNotEmpty() }
                     ?.let { blocks[AUTHOR] = words.of(sum(it)) }
                 seriesOf[work]?.let(seriesTops::get)?.let { blocks[SERIES] = words.of(it) }

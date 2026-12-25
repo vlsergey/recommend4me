@@ -2,7 +2,6 @@ package io.github.vlsergey.recommend4me.manner
 
 import io.github.vlsergey.recommend4me.author.authorFacetOf
 import io.github.vlsergey.recommend4me.item.ItemKey
-import io.github.vlsergey.recommend4me.series.ItemSeries
 import io.github.vlsergey.recommend4me.source.TypeStore
 import io.github.vlsergey.recommend4me.work.WorkClusters
 
@@ -15,61 +14,44 @@ enum class MannerGroup {
     SERIES,
 }
 
-/** A normalized author's or series' group of works: its kind and id. */
-data class GroupRef(val kind: MannerGroup, val id: Long)
-
-/**
- * THE TOPS OF THE NORMALIZED AUTHORS AND OF THE NORMALIZED SERIES, kept as properties of each ([GroupTopRepository],
- * owner, 2026-12-01): of every author the sum of the tops of all their works that have one, of every series of those of
- * its works, in whatever language. Made of the groups asked — of the works whose own tops changed ([Manners]), of the
- * groups whose lists of works changed ([GroupMannerChanges]) — each of what it holds now ([membersOf]): an author's
- * items found by the authors of the sites bound to them, a series' by the works kept of it
- * ([io.github.vlsergey.recommend4me.series.NormalizedSeriesRepository]); written where it came out other than it was,
- * taken away of no work with a top. Everything read by keys, a work's top its item's it is read by
- * ([ItemTops.ofWorks]), in the order of their keys.
- */
+/** Sum one representative text per normalized work. Authors are shared across content types. */
 internal object MannerGroups {
-    /**
-     * Of the groups made, how many tops were written or taken away, how many of them of authors, and every item whose
-     * groups' tops did.
-     */
-    class Made(val groups: Int, val authors: Int, val dated: Set<ItemKey>) {
-        companion object {
-            val NONE = Made(0, 0, emptySet())
-        }
-    }
-
-    /**
-     * The tops of the [groups] of the [type] made anew of what they hold now, written where they came out other than
-     * they were.
-     */
-    fun refresh(type: TypeStore, groups: Set<GroupRef>): Made {
-        if (groups.isEmpty()) return Made.NONE
-        val members = membersOf(type, groups)
-        val clusters = WorkClusters.of(type.links.groupsOf(members.values.flatten().distinct()))
-        val stored =
-            groups
-                .groupBy({ it.kind }, { it.id })
-                .flatMap { (kind, ids) -> type.groupTops.of(kind, ids).map { (id, top) -> GroupRef(kind, id) to top } }
-                .toMap()
-        val changed = HashSet<GroupRef>()
-        members.entries.chunked(PORTION).forEach { portion ->
-            val works = portion.associate { (group, items) -> group to items.map(clusters::representative).distinct() }
-            val tops = type.mannerTops.items.ofWorks(clusters, works.values.flatten().distinct())
-            works.forEach { (group, own) ->
-                // In the order of the items: the same works summed alike, a top of the same words written as it was
-                val sum = sumOf(own.mapNotNull(tops::get).sortedWith(compareBy({ it.first.source }, { it.first.id })))
-                val before = stored[group]
-                if (sum?.pack()?.contentEquals(before?.pack()) ?: (before == null)) return@forEach
-                type.groupTops.save(group.kind, group.id, sum)
-                changed += group
+    /** A series has one type. An author has one stored top for all their works across all types. */
+    fun refresh(types: List<TypeStore>, kind: MannerGroup, ids: List<Long>): Map<TypeStore, Set<ItemKey>> {
+        if (ids.isEmpty() || types.isEmpty()) return emptyMap()
+        val repository = types.first().groupTops
+        val stored = repository.of(kind, ids)
+        val affected = HashMap<TypeStore, MutableSet<ItemKey>>()
+        ids.chunked(PORTION).forEach { portion ->
+            val members =
+                when (kind) {
+                    MannerGroup.AUTHOR -> authorItems(types, portion)
+                    MannerGroup.SERIES -> mapOf(types.single() to seriesItems(types.single(), portion))
+                }
+            val inputs = members.mapValues { (type, groups) -> Inputs(type, groups) }
+            for (id in portion) {
+                val texts = inputs.values.flatMap { it.topsOf(id) }
+                val sum = sumOf(texts.sortedWith(compareBy({ it.first.source }, { it.first.id })))
+                if (sum?.pack()?.contentEquals(stored[id]?.pack()) ?: (stored[id] == null)) continue
+                repository.save(kind, id, sum)
+                inputs.forEach { (type, input) ->
+                    val items = input.itemsOf(id)
+                    if (items.isNotEmpty()) affected.getOrPut(type) { HashSet() } += items
+                }
             }
         }
-        return Made(
-            changed.size,
-            changed.count { it.kind == MannerGroup.AUTHOR },
-            changed.flatMapTo(HashSet()) { members[it].orEmpty() },
-        )
+        return affected
+    }
+
+    /** Read each work's top once per portion, including editions on other sites of the same type. */
+    private class Inputs(type: TypeStore, groups: Map<Long, List<ItemKey>>) {
+        private val clusters = WorkClusters.of(type.links.groupsOf(groups.values.flatten().distinct()))
+        private val works = groups.mapValues { (_, items) -> items.map(clusters::representative).distinct() }
+        private val tops = type.mannerTops.items.ofWorks(clusters, works.values.flatten().distinct())
+
+        fun topsOf(id: Long) = works[id].orEmpty().mapNotNull(tops::get)
+
+        fun itemsOf(id: Long) = works[id].orEmpty().flatMap(clusters::members)
     }
 
     /** The top of a group of the tops its works are read by [kept]: their sum; none of none. */
@@ -78,13 +60,9 @@ internal object MannerGroups {
             .takeIf { it.isNotEmpty() }
             ?.let { WordSums().also { sums -> kept.forEach { sums.add(it.second.top) } }.top(WordTop.WORDS) }
 
-    /** The groups of the works of the [items] of the [type]: the authors every item of them names, their series. */
-    fun ofItems(type: TypeStore, items: Collection<ItemKey>): Set<GroupRef> {
-        val clusters = WorkClusters.of(type.links.groupsOf(items))
-        val all = items.flatMapTo(LinkedHashSet()) { clusters.members(it) }
-        return authorsOf(type, all).values.flatten().toSet() +
-            ItemSeries.of(type, all).values.map { GroupRef(MannerGroup.SERIES, it) }
-    }
+    /** Authors of the normalized works, including authors named by a different site of the same work. */
+    fun authorsOfWorks(type: TypeStore, works: Collection<Long>): Set<Long> =
+        authorsOf(type, type.works.itemsOf(works).values.flatten()).values.flatten().toSet()
 
     /**
      * Of the [items], the normalized authors each names, as groups: the site's values of those [read] already by source
@@ -94,8 +72,8 @@ internal object MannerGroups {
         type: TypeStore,
         items: Collection<ItemKey>,
         read: Map<String, Map<Long, Map<String, List<String>>>> = emptyMap(),
-    ): Map<ItemKey, Set<GroupRef>> {
-        val out = HashMap<ItemKey, MutableSet<GroupRef>>()
+    ): Map<ItemKey, Set<Long>> {
+        val out = HashMap<ItemKey, MutableSet<Long>>()
         items.groupBy({ it.source }, { it.id }).forEach { (source, ids) ->
             val s = type.source(source) ?: return@forEach
             val facet = authorFacetOf(s) ?: return@forEach
@@ -103,36 +81,34 @@ internal object MannerGroups {
             val bound = s.authors.bindingsOf(s.id, named.values.flatten())
             named.forEach { (id, authors) ->
                 val own = authors.mapNotNull(bound::get)
-                if (own.isNotEmpty())
-                    out.getOrPut(ItemKey(source, id)) { HashSet() } += own.map { GroupRef(MannerGroup.AUTHOR, it) }
+                if (own.isNotEmpty()) out.getOrPut(ItemKey(source, id)) { HashSet() } += own
             }
         }
         return out
     }
 
-    /**
-     * The items every one of the [groups] holds now: of an author those naming the authors of the sites bound to them,
-     * of a series those of its works kept; none of a group that is no more.
-     */
-    fun membersOf(type: TypeStore, groups: Set<GroupRef>): Map<GroupRef, List<ItemKey>> {
-        val out = groups.associateWithTo(HashMap()) { ArrayList<ItemKey>() }
-        val authors = groups.filter { it.kind == MannerGroup.AUTHOR }.map { it.id }
-        type.authors.sitesOf(authors).forEach { (author, sites) ->
-            sites.groupBy({ it.source }, { it.author }).forEach { (source, named) ->
-                val s = type.source(source) ?: return@forEach
-                val facet = authorFacetOf(s) ?: return@forEach
-                s.items.itemsWith(facet, named).values.flatten().forEach {
-                    out.getValue(GroupRef(MannerGroup.AUTHOR, author)) += ItemKey(source, it)
-                }
+    /** Resolve all site accounts together, then read the works by author key once per site. */
+    private fun authorItems(types: List<TypeStore>, ids: List<Long>): Map<TypeStore, Map<Long, List<ItemKey>>> {
+        val sites = types.first().authors.sitesOf(ids)
+        val bySource = sites.flatMap { (author, refs) -> refs.map { it to author } }.groupBy { it.first.source }
+        val out = HashMap<TypeStore, MutableMap<Long, MutableList<ItemKey>>>()
+        bySource.forEach { (source, accounts) ->
+            val type = types.firstOrNull { it.source(source) != null } ?: return@forEach
+            val s = type.source(source) ?: return@forEach
+            val facet = authorFacetOf(s) ?: return@forEach
+            val authors = accounts.associate { it.first.author to it.second }
+            val groups = out.getOrPut(type) { HashMap() }
+            s.items.itemsWith(facet, authors.keys).forEach { (account, items) ->
+                items.mapTo(groups.getOrPut(authors.getValue(account)) { ArrayList() }) { ItemKey(source, it) }
             }
         }
-        val ofSeries = groups.filter { it.kind == MannerGroup.SERIES }.associateBy { it.id }
-        val worksOf = type.series.worksOf(ofSeries.keys)
-        val itemsOf = type.works.itemsOf(worksOf.values.flatten())
-        worksOf.forEach { (series, works) ->
-            ofSeries[series]?.let { group -> out.getValue(group) += works.flatMap { itemsOf[it].orEmpty() } }
-        }
         return out
+    }
+
+    private fun seriesItems(type: TypeStore, ids: List<Long>): Map<Long, List<ItemKey>> {
+        val groups = type.series.worksOf(ids)
+        val items = type.works.itemsOf(groups.values.flatten())
+        return groups.mapValues { (_, works) -> works.flatMap { items[it].orEmpty() } }
     }
 
     /** The groups whose works' tops one portion reads: a bound on the memory, not a meaning. */

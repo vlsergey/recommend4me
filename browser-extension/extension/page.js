@@ -46,6 +46,7 @@
  * the parts' state, their timers and their listeners stay those of the first time.
  */
 (() => {
+  window.__recommend4meAddress = location.href;
   window.__recommend4mePage = window.__recommend4mePage || {};
   const r4m = window.__recommend4mePage;
   if (r4m.started) {

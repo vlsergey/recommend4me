@@ -91,7 +91,7 @@ object ListPredictions {
                             prediction = null,
                             interest = Interest.of(mark.level, null, null),
                             expected = null,
-                            marked = true,
+                            interestMarked = true,
                         )
                 }
             )

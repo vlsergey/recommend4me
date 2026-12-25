@@ -12,6 +12,9 @@ import org.springframework.context.event.EventListener
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
 
+/** The membership of one or more normalized series changed. */
+data class SeriesWorksChangeEvent(val type: String)
+
 /**
  * THE NORMALIZED SERIES MADE ANEW AROUND THE WORKS THEY CHANGE OF ([NormalizedSeriesRepository]): of works whose items'
  * series of the sites were written, of works merged or taken apart, of works put in a series of the user's or out of
@@ -81,6 +84,7 @@ class SeriesBinding(private val stores: Stores, private val events: ApplicationE
                 }
         val gone = before.keys - taken
         val ids = repository.write(made, gone, now)
+        if (made.any { it.worksChanged }) events.publishEvent(SeriesWorksChangeEvent(type.id))
         // A work of another series now, or of none: its feature of the series changed
         val inSeries = made.flatMapTo(HashSet()) { it.works }
         val moved =

@@ -22,17 +22,18 @@ import java.time.Instant
 /**
  * WHAT CHANGES OF A ROW OF THE LIST WITHOUT ITS ITEM CHANGING — of its work: whether it is graded, its prediction, its
  * interest of 0..1 and the two multiplied, the order of the list by the formula ([Interest.expected]); null of none.
- * And whether the user [marked] the work — graded it, marked it of interest, answered on a value of it: the tasks over
- * the works go over the marked apart from the rest (docs/computations.md, 9). Of the interest, the model's own too
- * ([modelInterest]): what stands when the user's mark is taken back.
+ * [fieldsSet] concerns answers on fields alone. A grade and an explicit mark of interest are independent of it.
+ * [modelInterest] is what stands when the user's mark is taken back.
  */
 class RowValues(
     val ratedAt: Instant?,
     val prediction: Double?,
     val interest: Double?,
     val expected: Double?,
-    val marked: Boolean = ratedAt != null,
+    val fieldsSet: Boolean = false,
     val modelInterest: Double? = null,
+    /** The user's own mark, even when its numeric effect equals the model's prediction. */
+    val interestMarked: Boolean = false,
 ) {
     val graded: Boolean
         get() = ratedAt != null
@@ -55,8 +56,9 @@ class RowValues(
                 prediction = predicted?.score,
                 interest = interest,
                 expected = predicted?.let { Interest.expected(it.score, interest) },
-                marked = !ratings.isNullOrEmpty() || mark != null || answered,
+                fieldsSet = answered,
                 modelInterest = predicted?.interest,
+                interestMarked = mark != null,
             )
         }
     }
@@ -128,7 +130,7 @@ internal object ListRows {
      * The rows of the items [ids] of the source [s], of the works [clusters] tells; [model]: of every item, by the
      * facet's key, the values the models give it beyond the site's own ([ListModelValues]); [predicted]: of every item,
      * its prediction as the index kept it ([ListPredictions]). The [stages] of every item — when the tasks over the
-     * works did it —, none of an item not told.
+     * works did it —, none of an item not told. [awaitingListing] collects items waiting for the list in either store.
      */
     fun read(
         s: SourceStore,
@@ -137,20 +139,22 @@ internal object ListRows {
         model: Map<Long, Map<String, List<ValueKey>>>,
         predicted: Map<Long, Predicted>,
         neutral: Double?,
+        awaitingListing: MutableSet<Long>? = null,
         stages: (Long) -> WorkStages = { WorkStages.NONE },
     ): List<ListRow> {
         val heads = s.items.heads(ids)
         if (heads.isEmpty()) return emptyList()
         // A mark made during the reading must leave a newer date for the next writing, even after a stop.
-        val workDates = s.works.changes.ofItems(s.id, ids)
+        val workDates = s.works.changes.ofItems(s.id, ids, awaitingListing)
         val ratings = s.ratings.ofItems(ids).groupBy { it.itemId }
         val marks = s.interest.ofItems(ids)
         val corrections = s.corrections.facetsOf(ids)
-        val facets = facetsOf(s, ids, model, corrections)
+        val complete = s.corrections.completeOf(ids)
+        val facets = facetsOf(s, ids, model, corrections, complete)
         val numbers = numbersOf(s, ids)
         val titles = heads.mapValues { (_, h) -> h.title }
         val texts = textsOf(s, ids)
-        val itemDates = s.changes.of(ids)
+        val itemDates = s.changes.of(ids, awaitingListing)
         return heads.map { (id, h) ->
             val key = ItemKey(s.id, id)
             val members = clusters.fullestFirst(key)
@@ -167,7 +171,7 @@ internal object ListRows {
                         predicted[id],
                         marks[id],
                         neutral,
-                        !corrections[id].isNullOrEmpty(),
+                        !corrections[id].isNullOrEmpty() || !complete[id].isNullOrEmpty(),
                     ),
                 facets = facets.mapValues { (_, byItem) -> byItem[id].orEmpty() },
                 numbers = numbers[id].orEmpty(),
@@ -210,9 +214,9 @@ internal object ListRows {
         ids: Collection<Long> = predicted.keys,
     ): Map<Long, RowValues> {
         val ratings = s.ratings.ofItems(ids).groupBy { it.itemId }
-        val answered = s.corrections.facetsOf(ids).filterValues { it.isNotEmpty() }.keys
         return ids.associateWith { id ->
-            RowValues.of(ratings[id], predicted[id], marks[id], neutral, id in answered)
+            // Partial grade and prediction updates never write fields_set.
+            RowValues.of(ratings[id], predicted[id], marks[id], neutral, answered = false)
         }
     }
 
@@ -230,6 +234,7 @@ internal object ListRows {
         model: Map<Long, Map<String, List<ValueKey>>>,
         /** The user's answers on the facets of the items, read by the caller already; read now when not. */
         answers: Map<Long, List<FacetCorrection>>? = null,
+        completed: Map<Long, Set<String>>? = null,
     ): Map<String, Map<Long, List<String>>> {
         val fandoms = UniverseFacet.fandomFacet(s.schema)
         // The site's own facets the tags are drafted of kept too: what a change of the dictionaries finds the works by
@@ -242,7 +247,7 @@ internal object ListRows {
         val site = s.items.facetsOf(ids)
         val corrections = answers ?: s.corrections.facetsOf(ids)
         // The facets the user said the work's values of are all named: every value else counts as rejected
-        val complete = s.corrections.completeOf(ids)
+        val complete = completed ?: s.corrections.completeOf(ids)
         // The drafts of the layer — the site's words bound to the layer's values, a site's tag to a tag — given as the
         // model's are, before any model is fitted
         val drafts = HashMap<String, HashMap<Long, MutableList<ValueKey>>>()

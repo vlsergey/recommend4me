@@ -14,14 +14,13 @@ export type GraphLayout = {
 };
 
 /**
- * What a graph is drawn of, whatever lays it out: the boxes joined by arrows, the arrows drawn — of what a box leads to,
- * those no longer way reaches too —, and the boxes of no arrow, apart.
+ * The connected boxes, the arrows chosen for display and the boxes without arrows, shared by all layouts.
  */
 export type GraphShape = { nodes: string[]; edges: (readonly [string, string])[]; alone: string[] };
 
 /** The shape of the graph of [ids] and what each [leadsTo]. */
-export function shapeOf(ids: readonly string[], leadsTo: Readonly<Record<string, readonly string[]>>): GraphShape {
-  const edges = reduced(leadsTo);
+export function shapeOf(ids: readonly string[], leadsTo: Readonly<Record<string, readonly string[]>>, hideShortcuts: boolean): GraphShape {
+  const edges = hideShortcuts ? reduced(leadsTo) : Object.entries(leadsTo).flatMap(([from, targets]) => targets.map((to) => [from, to] as const));
   const linked = new Set(edges.flat());
   return { nodes: ids.filter((k) => linked.has(k)), edges, alone: ids.filter((k) => !linked.has(k)) };
 }

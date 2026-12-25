@@ -21,38 +21,46 @@
   const FITTING_POLL_MS = 1000;
   /** The work ("source/item") whose explanation is being asked for: one asking at a time, not one more a reading. */
   let asking = null;
+  let cancelRetry = null;
+  let latest = 0;
 
   /**
    * What moves the work's prediction; of a graded work, of the model that had not seen it — the one
    * of every grade has seen the user's grade and partly learnt it by heart — with that model's score
    * ([heldOut]): the parts are of that score, not of the prediction shown.
    */
-  async function readExplanation(item, again = false) {
+  async function readExplanation(item, again = false, delay = FITTING_POLL_MS) {
     const of = keyOf(item);
     // Asked already, and not by its own asking again: that one answers
     if (asking === of && !again) return;
+    cancelRetry?.();
+    cancelRetry = null;
+    const request = ++latest;
     asking = of;
     const path = `/api/items/${enc(item.summary.source)}/${enc(item.summary.item)}`;
     try {
       if (item.summary.grade) {
         const answer = await apiAnswer("GET", `${path}/held-out`);
+        if (request !== latest) return;
         if (answer.status === 202) {
-          // Being fitted in the queue of the computations: the request never waits for it, so it is asked again
-          setTimeout(() => {
-            if (r4m.view?.item && keyOf(r4m.view.item) === of) readExplanation(r4m.view.item, true);
+          // The queue can be paused for hours. Space out retries while it is still pending.
+          cancelRetry = r4m.refreshLater(() => {
+            if (r4m.view?.item && keyOf(r4m.view.item) === of) readExplanation(r4m.view.item, true, Math.min(delay * 2, 30000));
             else if (asking === of) asking = null;
-          }, FITTING_POLL_MS);
+          }, delay);
           return;
         }
         // No content: too few graded works for a model that had not seen it
         const held = answer.data;
         explanation = { of, parts: held ? held.explanation : [], heldOut: held ? held.score : null };
       } else {
-        explanation = { of, parts: await api("GET", `${path}/explanation`), heldOut: null };
+        const parts = await api("GET", `${path}/explanation`);
+        if (request !== latest) return;
+        explanation = { of, parts, heldOut: null };
       }
     } catch {
       // The panel goes without it
-      if (asking === of) asking = null;
+      if (request === latest) asking = null;
       return;
     }
     if (asking === of) asking = null;
