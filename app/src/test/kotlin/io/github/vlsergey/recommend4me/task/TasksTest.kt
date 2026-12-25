@@ -82,6 +82,31 @@ class TasksTest {
     }
 
     @Test
+    fun `startup clears only the anchors nobody resumed and keeps them until a replacement plan is saved`() {
+        val tasks = tasks()
+        val grade = Task(KeyedKind.PREDICT_WORKS_BY_GRADE, type = "books")
+        val interest = Task(KeyedKind.PREDICT_WORKS_BY_INTEREST, type = "books")
+        val now = Instant.now()
+        fun previous(work: Task<*>, anchor: String) =
+            records.planned(0, PlannedTask(work, now, now, mapOf("sweep" to 1), TaskPriority.BACKGROUND, anchor))
+        previous(grade, "8.5")
+        previous(interest, "0.7")
+        // Reading a plan must leave its anchor recoverable if the application stops again during startup.
+        assertEquals("8.5", records.left(grade.what).single().anchor)
+        tasks.resumption.resumes(grade.kind) { left, reason ->
+            tasks.plan(grade, null, reason, anchor = left.anchor) {}
+        }
+        tasks.resumption.resumeLeft()
+        records.forget()
+        val kept = records.rows().associateBy { it.work }
+        assertEquals("8.5", kept.getValue(grade).nextAnchor)
+        assertEquals("8.5", tasks.planned.single().anchor)
+        assertNull(kept.getValue(interest).nextAnchor)
+        assertNull(kept.getValue(interest).plannedSince)
+        assertTrue(records.left(interest.what).isEmpty())
+    }
+
+    @Test
     fun `an older continuation cannot overwrite the restart for a new model`() {
         val tasks = tasks()
         val work = Task(KeyedKind.PREDICT_WORKS_BY_INTEREST, type = "books")
