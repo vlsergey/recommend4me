@@ -1,7 +1,10 @@
 package io.github.vlsergey.recommend4me.series
 
+import io.github.vlsergey.recommend4me.author.AuthorRepository
 import io.github.vlsergey.recommend4me.database.Database
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.manner.GroupTopRepository
+import io.github.vlsergey.recommend4me.manner.MannerGroup
 import io.github.vlsergey.recommend4me.work.WorkRepository
 import java.nio.file.Path
 import java.time.Instant
@@ -90,6 +93,34 @@ class SeriesFilterTest {
                 emptyList(),
                 NormalizedSeriesRepository(dictionaries.dsl, "games").list.page(SeriesFilter(), 0, 10).second,
             )
+        }
+
+    @Test
+    fun `newer word dates survive late delivery and stay pending if a change overlaps a computation`() =
+        written { series, ids, _, dictionaries ->
+            val authors = AuthorRepository(dictionaries.dsl) {}
+            val tops = GroupTopRepository(dictionaries.dsl)
+            val start = Instant.now().plusSeconds(1)
+            authors.bindNew("site", listOf("a", "b"), start)
+            val both = authors.bindingsOf("site", listOf("a", "b"))
+            val author = both.getValue("b")
+            val cycle = ids.first()
+            authors.works.mannerMade(both.values, start)
+            series.mannerMade(ids, start)
+            val latest = start.plusSeconds(3)
+            listOf(latest, start.plusSeconds(1)).forEach { at ->
+                tops.wordsChanged(MannerGroup.AUTHOR, listOf(author, author), at)
+                tops.wordsChanged(MannerGroup.SERIES, listOf(cycle, cycle), at)
+            }
+            val during = start.plusSeconds(2)
+            authors.works.mannerMade(listOf(author), during)
+            series.mannerMade(listOf(cycle), during)
+            assertEquals(listOf(author), authors.works.mannerWaiting(WAITING))
+            assertEquals(listOf(cycle), series.mannerWaiting(WAITING))
+            authors.works.mannerMade(listOf(author), latest)
+            series.mannerMade(listOf(cycle), latest)
+            assertEquals(emptyList(), authors.works.mannerWaiting(WAITING))
+            assertEquals(emptyList(), series.mannerWaiting(WAITING))
         }
 
     @Test

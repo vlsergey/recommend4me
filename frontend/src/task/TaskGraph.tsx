@@ -40,12 +40,6 @@ const LINE_ROOM = 7;
 /** The room of a box's name, in characters: a box is no narrower, whatever its lines. */
 const NAME_ROOM = 22;
 
-/**
- * The graph's shape, of the file the code made (TaskGraphTest), the same for every reading: of the kinds alone, what
- * each leads to through any events; or with the events between them.
- */
-const KINDS = shapeOf(graph.kinds, graph.leadsTo);
-const WITH_EVENTS = shapeOf([...graph.kinds, ...graph.events], graph.flow);
 const EVENTS = new Set<string>(graph.events);
 const FLOW = graph.flow as Readonly<Record<string, readonly string[]>>;
 
@@ -53,8 +47,8 @@ const FLOW = graph.flow as Readonly<Record<string, readonly string[]>>;
  * The graph with the events but the [hidden] ones: an arrow into a hidden event goes on to where that event leads,
  * through every hidden one after it.
  */
-function withEventsBut(hidden: ReadonlySet<string>): GraphShape {
-  if (hidden.size === 0) return WITH_EVENTS;
+function withEventsBut(hidden: ReadonlySet<string>, hideShortcuts: boolean): GraphShape {
+  if (hidden.size === 0) return shapeOf([...graph.kinds, ...graph.events], graph.flow, hideShortcuts);
   const shown = [...graph.kinds, ...graph.events.filter((e) => !hidden.has(e))];
   const after = (id: string, seen: Set<string>): string[] =>
     (FLOW[id] ?? []).flatMap((n) => {
@@ -63,7 +57,8 @@ function withEventsBut(hidden: ReadonlySet<string>): GraphShape {
       seen.add(n);
       return after(n, seen);
     });
-  return shapeOf(shown, Object.fromEntries(shown.map((id) => [id, [...new Set(after(id, new Set()))]])));
+  const links = Object.fromEntries(shown.map((id) => [id, [...new Set(after(id, new Set()))]]));
+  return shapeOf(shown, links, hideShortcuts);
 }
 
 /** The height of a box of [lines] lines; of its name alone, with no statistics shown or of an event. */
@@ -81,6 +76,7 @@ export function TaskGraph() {
   const { t } = useTranslation("task");
   const [stats, setStats] = usePref("tasks.graph.stats", true);
   const [events, setEvents] = usePref("tasks.graph.events", false);
+  const [hideShortcuts, setHideShortcuts] = usePref("tasks.graph.hideShortcuts", false);
   const [strategyKept, setStrategy] = usePref<string>("tasks.graph.layout", "table");
   const strategy = STRATEGIES.find((s) => s === strategyKept) ?? "table";
   // The events the user hid, of those the graph still has
@@ -88,7 +84,10 @@ export function TaskGraph() {
   const hidden = graph.events.filter((e) => hiddenKept.includes(e));
   const hiddenKey = hidden.join(",");
   // biome-ignore lint/correctness/useExhaustiveDependencies: [hiddenKey] names the events hidden, [hidden] a new array every drawing
-  const shape = useMemo(() => (events ? withEventsBut(new Set(hidden)) : KINDS), [events, hiddenKey]);
+  const shape = useMemo(
+    () => (events ? withEventsBut(new Set(hidden), hideShortcuts) : shapeOf(graph.kinds, graph.leadsTo, hideShortcuts)),
+    [events, hiddenKey, hideShortcuts],
+  );
   const hide = (event: string) => setHidden([...hidden, event]);
   return (
     <RefreshableSection
@@ -117,6 +116,7 @@ export function TaskGraph() {
           </label>
           <Toggle on={stats} set={setStats} word={t("TaskGraph.stats")} hint={t("TaskGraph.stats.hint")} />
           <Toggle on={events} set={setEvents} word={t("TaskGraph.events")} hint={t("TaskGraph.events.hint")} />
+          <Toggle on={hideShortcuts} set={setHideShortcuts} word={t("TaskGraph.hideShortcuts")} hint={t("TaskGraph.hideShortcuts.hint")} />
           {events && hidden.length > 0 && (
             <button
               type="button"
@@ -157,8 +157,8 @@ function KindsGraph({ queue, stats, shape, strategy, hide }: { queue?: Queue; st
   const rows = rowsByKind(queue?.rows ?? []);
   const lines = new Map<string, RunLine[] | undefined>(graph.kinds.map((k) => [k, stats ? linesOf(rows.get(k) ?? [], (r) => told(r, t)) : undefined]));
   const height = (id: string) => boxHeight(lines.get(id)?.length);
-  // What a drawing is of: the way it is laid out, its boxes and their heights; the arrows are of the boxes
-  const key = `${strategy}|${shape.nodes.map((id) => `${id}:${height(id)}`).join(",")}`;
+  // Hiding direct arrows changes the drawing even when every box stays the same.
+  const key = `${strategy}|${shape.nodes.map((id) => `${id}:${height(id)}`).join(",")}|${shape.edges.join("|")}`;
   const [shown, setShown] = useState<{ key: string; drawing: Drawing; failed?: string }>();
   const moves = useBoxMoves(shown?.key ?? "");
   // biome-ignore lint/correctness/useExhaustiveDependencies: [key] names everything the drawing is made of

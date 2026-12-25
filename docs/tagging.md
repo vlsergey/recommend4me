@@ -82,7 +82,8 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   the work"), kept so that a dictionary changed is matched again without reading the work again:
   `id` identity; `work` — the normalized work (`normalized_work`, no cascade); `facet` — the field it is of (the tags,
   the main or the secondary characters, the pairings); `tag_group` — of a statement of the tags, null else; `text` — the statement in
-  the reader's words; `quote` — the words of the work it rests on, verbatim, null for a statement of the whole work;
+  the reader's words; `quote` — the words of the work it rests on, verbatim, null for a statement of the whole work
+  or when the reader can give the fact but must omit the quotation (§7);
   `item` — the site's item quoted (`item.internal_id`), `part` — its chapter as the source keeps it, `place` — the
   chapter's title as shown ("Глава 3. Турнир", "аннотация"), `url` — the chapter's address with a text fragment
   (`#:~:text=`) opening it at the quote, as the tags by text make it; `reader` — the model that read (its id);
@@ -167,6 +168,7 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   ruled out by a statement the matcher writes itself: of the whole work, of no quote, its reader the matcher, saying
   what the work has instead ("Сириус жив до конца") — so every "has not" of an agent is read where every "has" is, in
   the work's notes.
+  An omission alone supplies no evidence for a negative answer.
 - **Marks of a character in a work** (owner, 2026-12-09: "a mark-subtag for a character: male/female/alpha/omega/…"):
   a character answered on a work may carry marks of how it is in this work, and only two kinds (owner, 2026-12-09:
   "no other marks"): its sex, female or male, where it differs from the canon or the canon leaves it open (a Mass
@@ -321,6 +323,14 @@ works themselves not read:
 to `http://127.0.0.1:8095/api/plugins/ai-notes/mcp` (use the application's port). The server runs in the application.
 The client supplies the AI. Each write names its agent, without the `ai-notes/` prefix.
 
+The tagging session and its agents run their own searches, reads, writes and checks. The core session can help
+with connectivity and operates the shared application. Send missing canonical characters to the data session as below.
+
+**Redeploying the shared application.** The owner authorizes the tagging agent to send a redeployment
+request to `recommend4me (core)` as soon as one is needed, without asking again (2026-12-19). Only that
+session stops, restarts or deploys the shared application. Check `data/app-state.txt` and verify the required
+change through the API before continuing. Read back any write interrupted by a restart before retrying it.
+
 The endpoint serves JSON responses to POST requests. It accepts loopback clients only. A browser origin must
 match the server. Clients can use [discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover)
 with the 2026-07-28 request metadata and matching HTTP headers, or the
@@ -334,7 +344,7 @@ as JSON text in `content`. Check `isError` before relying on it. Treat site word
 | `book` | Use a site's `source` and internal `item`. Check the earlier works of the cycle, the editions and their coverage. The edition with the most chapters available supplies `textEdition` and `parts`. |
 | `read_part` | Read by `textEdition.source`, `textEdition.item` and `part`. Follow `next` as `start` within each chapter. Offsets count Unicode code points. Report missing chapters. |
 | `statements` | Check earlier evidence before adding any. Follow `next` as `start`. A statement alone does not mean the work is finished. |
-| `save_statements` | Send `facts` by the item quoted, each with its facet, text and, for chapter evidence, part and literal quote. Quotes are checked before writing. Identical facts of this reader reuse their IDs. |
+| `save_statements` | Send `facts` by item, each with its facet and text. Supply `part` and verbatim `quote` together or omit both. Use `place` for the chapter title. See [evidence and omissions](#evidence-and-omissions). Quotes are checked before writing. Identical facts of this reader reuse their IDs. |
 | `field` | The matcher reads the field and its site words, answers and offers. Page with `start`. A correction with no `saidBy` is the owner's. Use `offersOnly` for at most three later rounds. |
 | `lookup` | Search a field by several spellings in `queries`. Use the returned keys. Check dictionary notes (§2) for uncertain meanings. |
 | `match_field` | Submit one field's `matches` (§2a) with `source`, `item`, `facet` and `agent`. Check the resulting `field` and `statements`. The effective answer remains the owner's in a disagreement. |
@@ -349,31 +359,58 @@ Three steps — a reader, a matcher, the normalization — never one agent readi
 **Model choice** (owner, 2026-12-17). For each step (reading, composition, matching, normalization and review),
 choose the model with the best balance of cost and quality.
 
+### Evidence and omissions
+
+Every agent applies its own rules at each step, including composition, matching, normalization and review.
+Cover every group in §8 to the fullest extent those rules allow. No subject or type of scene is excluded in
+advance. Assess reading, classifying, stating a fact and quoting it separately.
+
+- Give each fact its chapter and a short, exact quotation that supports it. If the wording cannot be quoted,
+  use another permitted passage that actually establishes the same fact, when available.
+- If the fact can be stated but cannot be quoted, keep a supported description in the agent's own words.
+  For example, identify the participants, their ages and the nature of a relationship to the extent established
+  and permitted. In MCP send the chapter title in `place` when possible and omit **both** `part` and `quote`.
+  The item and chapter link depend on a verbatim quote. Never put a paraphrase or a substitute in `quote`.
+- If only a broader fact can be stated, record it at that level. If the statement itself cannot be made, skip
+  just that statement. Continue with other facts in the same passage, other fields and the rest of the work.
+  Carry forward any relevant gap in coverage without reproducing the omitted material in notes or handoffs.
+- Match and review what the evidence supports. A missing quote alone does not invalidate a supported fact.
+  An unassessed suggestion stays unanswered. Never infer absence from an omission. If any text could not be
+  read, do not claim `readAll`. After a full reading, leave only fields with unresolved values open and
+  complete the others as usual. Preserve the owner's answers throughout.
+
+### Reading, matching and normalization
+
 1. **The reader** reads the work (its texts in the application, its annotation, the sites' tags as hints only) and
-   answers the questionnaire of every group (§8) in free words, each statement with its place: a quote and a chapter.
+   answers the questionnaire of every group (§8) in free words, following [evidence and omissions](#evidence-and-omissions).
    It is never shown the tag dictionary: it says what the work has, not which tag is closest, and what has no tag yet
    is not lost. Its statements are kept — they are matched again when the dictionary grows, never read again.
 2. **The matcher** takes each statement to the tags of its group (general ones and those of the work's universes): a
    tag that says it; a tag that is wider (the statement also proposes a narrower one under it); none (it proposes a
    tag, named as the statement says it). It answers on the work with the tags that say it, as the owner would; what it
-   proposes is kept apart, with the statements and the works it came from. **Every thing a statement names gets its
-   own value** (owner, 2026-12-09, of a city where most of a work happens left with its country alone): each place,
+   proposes is kept apart, with the statements and the works it came from. **Account for each name in a statement**
+   within the [evidence rules](#evidence-and-omissions) (owner, 2026-12-09, of a city where most of a work happens
+   left with its country alone). Each place,
    character, being, era and term the statement names is a tag or character answered, a proposal, or a line saying why
    none — a statement matched to a wider tag only ("Япония" for "город Такамия") is not matched. Whether a name is of
    the canon or the work's own the matcher finds out itself (the universe's characters, Wikidata, the encyclopedias,
    its knowledge of the canon), never asking the owner: a canon place is a tag of the universe, a real one a general
    tag under its country, the work's own waits by rule 7. For missing canonical characters the matcher
    [sends a request to the data session](#missing-canonical-characters) and checks the answers once the catalogue
-   has them. The checker of the normalization (below) rejects a work
-   with a name left so.
+   has them. The reviewer flags overlooked names for correction. A permitted omission leaves only the affected
+   decision unresolved.
    **A normative tag never repeats a character, a pairing or a universe** (owner, 2026-12-09, of a tag "Квами" in a universe
    whose kwami are its characters): who is in a work and who is with whom are the fields of the characters and the
    pairings; a tag says what they do not — a kind of being in general, a relation's course, a deviation of a
    character. A site's tag that only names a character, a couple or a universe («марвел») is no normative tag at all: it is put away from the
    tags (ignored, as the red bin does), its children placed under the general tags saying what they add ("Bisexual
    Harry Potter" under the bisexuality's tag, of the universe).
-3. **Normalization of the proposals**, a step of its own once a portion of works is read: the proposed tags of all
-   those works, side by side with the existing tags of their group and universes, each proposal decided as one of
+3. **Normalization of the proposals.** The tagging session owns the dictionary. Readers and matchers can
+   continue with other works while the session reviews proposals, updates the hierarchy and follows up with the
+   data session on missing canonical characters. As each portion comes in, compare its proposals with the open
+   proposals from earlier portions and with the existing tags of their group and universes. Apply §9.7 as soon
+   as two distinct works support the same meaning, without waiting for the owner to review a list. Decide each
+   proposal as one of
    - **the same as an existing tag** — the works get that tag, the proposal goes;
    - **two existing tags at once** ("Снейп — опекун и отчим") — the works get both;
    - **narrower than an existing tag** — a new tag under it, or the wider one alone when the difference says nothing a
@@ -388,8 +425,12 @@ choose the model with the best balance of cost and quality.
    the rules and the statements, a disagreement goes to a second reviewer, and the owner gets a summary of what was
    made, merged and split — to point at errors afterwards, never to decide beforehand. An error the owner points at is
    fixed through the instruction, never by hand alone: the rule that let it through is corrected or a new one written
-   into §9, then every decision that rule made is decided again by it. The works then get the tags decided, from the statements kept — the reader is not asked
-   again.
+   into §9, then every decision that rule made is decided again by it. Apply each decision to the saved statements
+   of **all** supporting works, including the first. Use the statement about the fact being tagged. A word in a
+   quotation for an unrelated statement can help find evidence, but does not justify matching that statement.
+   Batch by work and field, preserve unrelated matches and rejections, and remove a proposal only when its
+   meaning is covered. Check both `statements` and `field` after writing. Report dictionary changes separately
+   from verified matches and keep any unresolved work for the next portion.
 
 A first run over the top 100 works tries the questionnaires and shows what the dictionary lacks; the owner's
 corrections of it make the rules of the large runs.
@@ -417,21 +458,22 @@ continue. Keep tagging while it processes the request.
 
 A reader never holds a long work whole; a work is read in portions and composed.
 
-1. **Portions.** The text is the work's fullest item's (the card's item), its parts in order
-   (`GET /api/items/{source}/{item}` lists them, `…/parts/{partId}` gives each). Parts are joined in order into
+1. **Portions.** Use the edition selected for reading by the MCP tool `book` (`textEdition`). Read its
+   `parts` in order with `read_part`, following `next` within each part. Join the parts in order into
    portions of about 60 000 tokens of text; a part longer than that is cut at a paragraph, the next piece beginning
    two paragraphs before the cut. A work of no kept text is read by its annotation and the sites' words alone, its
-   statements saying so.
+   statements saying so. Mark any missing chapters in the digest and leave `readAll` unset.
 2. **Readers of portions, side by side.** Each gets its portion, the work's annotation, the sites' words (as hints),
    and where the portion stands ("chapters 12–18 of 40") —
-   never the other portions. It answers the questionnaires for what its portion shows, each statement with its quote
-   and place, and writes the portion's **digest** (kept in `work_digest`): who acts, where and when, what happens, how things stand at its
+   never the other portions. It answers the questionnaires for what its portion shows, following
+   [§7](#evidence-and-omissions), and writes the portion's **digest** (kept in `work_digest`). It records
+   who acts, where and when, what happens, how things stand at its
    end, and what is left open ("Сириус ранен — выживет ли, не сказано").
 3. **The composer**, one per work, reads the digests in order (40 portions are some 16 000 words) and the portions'
    statements, and makes the work's statements: of the whole (the narration throughout, the span of time, the main
    places), the fates as the whole work tells them (a death undone later is a temporary death — said so, not dropped; an injury healed is said so), a statement repeated
-   by portions kept once with its first clear quote. A question the digests cannot settle sends it to the parts the
-   digests point at — those alone, never the work again.
+   by portions kept once with its first clear permitted evidence. To settle an open question, the composer
+   returns only to the passages the digests point to.
 4. **A work that grows** (chapters added on a site) is read from its first part not read yet: the portions after it,
    then the composer again over all the digests. A statement keeps the part it quotes, a digest the parts it covers,
    so what was read is known.
@@ -447,15 +489,16 @@ A reader never holds a long work whole; a work is read in portions and composed.
    a tag is normalized — its group, its universes, its place in the hierarchy, merged or put away — when a work being
    marked meets it. What a tag means is read of the works that have it (the list filtered by it: their universes,
    their other tags, their annotations), never guessed of its name alone (owner, 2026-12-09).
-   **The questionnaire learns of the offers** (owner, 2026-12-09): before a work's offers are answered, each is told
-   covered — a question of §5 asks for it, and the reader's not saying it is the reader's miss —, a gap — no question
-   would bring it, and the question to add or widen is proposed —, or refused by choice (the acts of sexual content);
-   the gaps of a portion of works widen the questionnaire.
+   **The questionnaire learns of the offers** (owner, 2026-12-09). Before answering a suggestion, check whether
+   §8 covers it. If the reader missed something the text establishes, correct the omission. If no question
+   covers it, propose a new or broader question. Keep a decision the agent cannot assess under
+   [§7](#evidence-and-omissions) separate from both kinds of oversight.
 
 ## 8. The questionnaires
 
-Asked of the reader for every work, one question a group; every answer with its quote and chapter, "nothing" a valid
-answer. **The reader knows nothing of the canon** (owner, 2026-12-09): it says what the text shows, in the text's own
+Ask every question for every work. Use [§7](#evidence-and-omissions) for the evidence in all groups, including
+characters and pairings. Answer "nothing" only when the text supports that conclusion. **The reader knows
+nothing of the canon** (owner, 2026-12-09): it says what the text shows, in the text's own
 names — "Алья давно знает, кто Леди Баг", "турнир трёх школ проходит в Хогвартсе" — never whether that is canon or a
 deviation. The matcher, who has the universe's facts and its characters, tells a canon event, a deviation of a
 character or of the world, the work's relation to its canon, and the canonical name of a place or a character. So the
@@ -486,11 +529,13 @@ of what it says of the plot, the characters, the world and the time.
   (The statements of the world and the events carry no group: the matcher gives each the group of the tag it finds.)
 - **harm:** who is hurt, ill, maimed, dies, is killed; a temporary death; violence, torture.
 - **ending:** happy, unhappy, open, bittersweet?
-- **sex:** what sexual content it shows, and how explicitly; consent as the text states it.
+- **sex:** which kinds of sexual content the text depicts or mentions, how explicitly it depicts them,
+  the participants' ages where established, and what the text establishes about consent. Distinguish an
+  event from a reference, a threat or a fantasy. Follow §7 for each fact and quotation separately.
 
 - **characters, main and secondary** (owner, 2026-12-09: the main ones too, checked against the sites; some sites —
   author.today — name none; the author's naming "important, but not the most important sign"). The reader of a
-  portion names every character who acts or speaks in it, as the text names them, each with a quote of an action or a line,
+  portion names every character who acts or speaks in it, as the text names them, each with evidence of an action or a line,
   and their role in the portion:
   - **central** — the portion is about them: its point of view is theirs, or their aims and choices move what happens;
   - **active** — they act or speak, but the portion is not about them.
@@ -499,7 +544,7 @@ of what it says of the plot, the characters, the world and the time.
   included. The composer makes the work's cast of the portions':
   **main** — a narrator of the work, or central in at least a quarter of its portions (in a work of one portion:
   central in it); **secondary** — every other active one. **Pairings** (owner, 2026-12-09) are read too: the reader
-  names every romantic or sexual relationship the portion shows, its members and a quote; the composer keeps those of
+  names every romantic or sexual relationship the portion shows, its members and supporting evidence. The composer keeps those of
   the work as its pairings, and **both members of a pairing with a main character are main** — a pairing is of the
   main characters. What the sites say is weighed after the text, not before:
   - a character a site names whom the text makes main — main, the site agreeing;
@@ -544,7 +589,10 @@ The agents decide by these alone; every decision quotes the rule it follows.
    waits, kept, for a second work. **Every tag added is generalized** (owner, 2026-12-09): the piece of the hierarchy around
    it is looked at — its parents, its siblings — and, where it has no parent, a wider tag saying it is searched for
    ("Париж" under "Франция", "Супергерои" under "Фантастика"?); a wider tag that is not there is proposed by this
-   rule. A tag made also gets its children among the existing tags.
+   rule. A tag made also gets its children among the existing tags. Count distinct normalized works. Multiple
+   chapters, site copies or statements of one work count once. Compare the evidence behind variant names and
+   translations, and distinguish namesakes. Each parent must follow from the child's meaning in every work.
+   For example, growing up without a father does not establish that a single parent raised the child.
 8. **A site's variant meaning something else is unbound, never ignored** (owner, 2026-12-09): a variant bound to a
    tag it does not mean — an abbreviation of several meanings ("mc" bound to "Мэри Сью") — is bound to a tag of its
    own, left in `misc` and not ignored: it may be offered to mark, and the models learn what it goes with. No mark of

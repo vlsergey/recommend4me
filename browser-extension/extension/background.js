@@ -93,7 +93,13 @@ async function inject(tabId, url) {
   if (enabled) {
     try {
       await browser.scripting.executeScript({ target: { tabId }, files: ["watch.js"] });
-      await browser.scripting.executeScript({ target: { tabId }, func: (blocks) => watchPage(blocks), args: [late] });
+      await browser.scripting.executeScript({
+        target: { tabId },
+        func: (address, blocks) => {
+          if (location.href === address) watchPage(blocks);
+        },
+        args: [url, late],
+      });
     } catch (e) {
       console.warn("recommend4me: cannot watch", url, e);
     }
@@ -116,17 +122,21 @@ browser.webNavigation.onDOMContentLoaded.addListener((details) => {
 // A site that changes its address without loading a page (a reader turning to the next chapter)
 browser.webNavigation.onHistoryStateUpdated.addListener(async (details) => {
   if (details.frameId !== 0) return;
+  // replaceState can update a reader's position without changing the chapter.
   try {
-    await browser.scripting.executeScript({
+    const [page] = await browser.scripting.executeScript({
       target: { tabId: details.tabId },
-      func: () => {
-        window.__recommend4meWatching = false;
+      func: (address) => {
+        if (location.href !== address || window.__recommend4meAddress === address) return false;
+        window.__recommend4meAddress = address;
+        return true;
       },
+      args: [details.url],
     });
+    if (page?.result) inject(details.tabId, details.url);
   } catch {
     // The page is gone
   }
-  inject(details.tabId, details.url);
 });
 
 async function capture(url, html, tabId) {

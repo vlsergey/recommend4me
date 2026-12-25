@@ -11,6 +11,7 @@ import io.github.vlsergey.recommend4me.task.Tasks
 import io.github.vlsergey.recommend4me.work.Works
 import io.github.vlsergey.recommend4me.worklist.ListIndex
 import io.github.vlsergey.recommend4me.worklist.ListIndexes
+import io.github.vlsergey.recommend4me.worklist.StageDue
 import io.github.vlsergey.recommend4me.worklist.StagePortions
 import io.github.vlsergey.recommend4me.worklist.StageWork
 import io.github.vlsergey.recommend4me.worklist.TakenPortion
@@ -101,7 +102,7 @@ class WorkPredictions(
         val model = kept.load(type) ?: return false
         val taken = portions.next(STAGE, typeId, type.sources.map { it.id }, portion)
         if (taken.works.isNotEmpty()) scored(type, index, model, taken)
-        if (!taken.more) finish(type)
+        if (!taken.more) finish(type, index)
         return taken.more
     }
 
@@ -168,8 +169,10 @@ class WorkPredictions(
      * Every work expected: of a pass by a new model, the average work counted kept for the next training, the pass
      * forgotten. Nothing of no pass under way.
      */
-    private fun finish(type: TypeStore) {
+    private fun finish(type: TypeStore, index: ListIndex) {
         val state = type.sweep.load() ?: return
+        // The last ready work may precede the next field batch. Keep the sums until those works can be scored.
+        if (StageDue.of(index, STAGE, type.sources.map { it.id }).hasOutstanding(index)) return
         if (state.counted != null) type.averageWork.save(counted(type, state).made(), state.basis)
         type.sweep.forget()
         log.info(

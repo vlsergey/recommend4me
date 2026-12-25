@@ -10,6 +10,9 @@ import org.jooq.impl.DSL
 /** The changes of no word of the user's counted beside a model since it was fitted, and of how many works it learnt. */
 class AutoChangesCounted(val changes: Int, val learnt: Int?)
 
+/** A source may be waiting because of a single answer. Only [worksAt] concerns the training set of every field. */
+class FieldChanges(val waiting: Boolean, val fittedAt: Instant?, val worksAt: Instant?, val counted: Int)
+
 /**
  * THE CHANGES OF NO WORD OF THE USER'S A MODEL LEARNS FROM, COUNTED BESIDE IT, in the model database of the type
  * (owner, 2026-11-24): a chapter of a work the user rated, its texts' or its sets' vectors, its pictures — each a
@@ -61,13 +64,20 @@ class ModelAutoChanges(private val db: DSLContext) {
             .execute()
     }
 
-    /** What the [model] learns of changed [at]: it waits to be fitted again ([waiting]). */
-    fun changed(model: String, at: Instant) {
-        db.insertInto(MODEL_AUTO_CHANGES)
-            .set(MODEL_AUTO_CHANGES.MODEL, model)
-            .set(MODEL_AUTO_CHANGES.CHANGED_AT, at)
+    /** A source has work waiting. A regrouping or a batch of automatic changes dates the shared [works] too. */
+    fun changed(model: String, at: Instant, works: Boolean) {
+        val m = MODEL_AUTO_CHANGES
+        val date = DSL.inline(at)
+        db.insertInto(m)
+            .set(m.MODEL, model)
+            .set(m.CHANGED_AT, at)
+            .set(m.WORKS_CHANGED_AT, at.takeIf { works })
             .onDuplicateKeyUpdate()
-            .set(MODEL_AUTO_CHANGES.CHANGED_AT, at)
+            .set(m.CHANGED_AT, DSL.greatest(DSL.coalesce(m.CHANGED_AT, date), date))
+            .set(
+                m.WORKS_CHANGED_AT,
+                if (works) DSL.greatest(DSL.coalesce(m.WORKS_CHANGED_AT, date), date) else m.WORKS_CHANGED_AT,
+            )
             .execute()
     }
 
@@ -79,15 +89,18 @@ class ModelAutoChanges(private val db: DSLContext) {
             .execute()
     }
 
-    /** Of the [models], those whose inputs changed after they were last fitted ([changed], [fitted]). */
-    fun waiting(models: Collection<String>): Set<String> =
-        if (models.isEmpty()) emptySet()
-        else
-            db.select(MODEL_AUTO_CHANGES.MODEL)
-                .from(MODEL_AUTO_CHANGES)
-                .where(MODEL_AUTO_CHANGES.MODEL.oneOf(models), MODEL_AUTO_CHANGES.FITTING_WAITS.isNotNull)
-                .fetchSet(MODEL_AUTO_CHANGES.MODEL)
-                .filterNotNullTo(HashSet())
+    /** The sources' own dates and counts, read together before taking the inputs of the type. */
+    fun fieldChanges(models: Collection<String>): Map<String, FieldChanges> {
+        if (models.isEmpty()) return emptyMap()
+        val m = MODEL_AUTO_CHANGES
+        return db.select(m.MODEL, m.FITTING_WAITS, m.FITTED_AT, m.WORKS_CHANGED_AT, m.CHANGES)
+            .from(m)
+            .where(m.MODEL.oneOf(models))
+            .fetchMap(
+                { it.value1()!! },
+                { FieldChanges(it.value2() != null, it.value3(), it.value4(), it.value5()!!) },
+            )
+    }
 
     /** The [changes] a fitting of the [model] read let go: those counted while it ran stay. */
     fun letGo(model: String, changes: Int) {

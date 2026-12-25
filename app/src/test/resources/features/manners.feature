@@ -15,6 +15,47 @@ Feature: The manner of a work's text: the top of its words, of its author's, of 
   tells what its manner and its authors' move it by. Of a content type of its own and its site ("worded"): its
   languages of these works alone, the grades a scenario gives its works taken back after it.
 
+  Scenario: Word statistics follow the chapters and language, then the works of each author and series
+    Given the work "mw11" by the author "mw-ira" in "ru", its text:
+      """
+      Дождь шёл весь день.
+      """
+    And the work "mw12" by the author "mw-max" in "ru", its text:
+      """
+      Город был серым.
+      """
+    When the user says of the pairs of works of "worded":
+      | first           | second          | word   |
+      | mw11 of wordeda | mw12 of wordeda | SERIES |
+    Then work "mw11" in "ru" has 4 words, its author "mw-ira" has 4 and its series has 7
+    When the work "mw11" of "wordeda" has the chapters:
+      """
+      Дождь шёл весь день и ночь.
+      """
+    Then work "mw11" in "ru" has 6 words, its author "mw-ira" has 6 and its series has 9
+    And work "mw12" in "ru" has 3 words, its author "mw-max" has 3 and its series has 9
+    When the user sets the language of the worded work "mw11" to "uk"
+    Then work "mw11" in "uk" has 6 words, its author "mw-ira" has 6 and its series has 9
+    And only the work and language statistics ran again on the tasks page
+    When the user says of the pairs of authors:
+      | first             | second            | word |
+      | mw-ira of wordeda | mw-max of wordeda | SAME |
+    Then work "mw11" in "uk" has 6 words, its author "mw-ira" has 9 and its series has 9
+    When the user takes the author "mw-max" of "wordeda" out of its author
+    And the background has run
+    Then work "mw11" in "uk" has 6 words, its author "mw-ira" has 6 and its series has 9
+    And work "mw12" in "ru" has 3 words, its author "mw-max" has 3 and its series has 9
+    Given the work "mw13" by the author "mw-lee" in "ru", its text:
+      """
+      Было тихо.
+      """
+    When the user says of the pairs of works of "worded":
+      | first           | second          | word   |
+      | mw12 of wordeda | mw13 of wordeda | SERIES |
+    Then work "mw11" in "uk" has 6 words, its author "mw-ira" has 6 and its series has 11
+    When the user leaves the worded work "mw13" outside the series
+    Then work "mw11" in "uk" has 6 words, its author "mw-ira" has 6 and its series has 9
+
   Scenario: A work's top, its author's, its language's: the window of a pair compares them, the model reads them
     Given the work "mw1" by the author "mw-ann" in "ru", its text:
       """

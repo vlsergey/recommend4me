@@ -1,0 +1,48 @@
+package io.github.vlsergey.recommend4me.worklist
+
+import io.github.vlsergey.recommend4me.task.KeyedKind
+import io.github.vlsergey.recommend4me.task.Tasks
+import org.springframework.context.ApplicationEventPublisher
+
+/** The list has committed at least one work. Each following stage selects the works ready for it. */
+object WorkFieldFillEvent
+
+/** Model fields written for a work with at least one answered field. */
+object AnsweredWorkFieldFillEvent
+
+/** Model fields written for a work with an explicit interest mark of any level. */
+object InterestMarkedWorkFieldFillEvent
+
+/** Model fields written for a work with a current grade. */
+object RatedWorkFieldFillEvent
+
+/** These listeners run synchronously in the field task. The task already supplies the content type. */
+internal fun Tasks.fieldType(): String {
+    val task = checkNotNull(running).work
+    check(task.kind == KeyedKind.FILL_WORK_FIELDS)
+    return checkNotNull(task.type)
+}
+
+/** Overlapping categories of documents actually rewritten. The stage also dates unchanged results. */
+internal class WorkFieldFills {
+    var languageChanged = false
+    private var answered = false
+    private var interest = false
+    private var rated = false
+
+    fun written(values: RowValues) {
+        answered = answered || values.fieldsSet
+        interest = interest || values.interestMarked
+        rated = rated || values.graded
+    }
+
+    /** No listener can observe an uncommitted portion. A fully deferred portion has no result to report. */
+    fun commit(index: ListIndex, events: ApplicationEventPublisher, completed: Int) {
+        index.commit()
+        if (completed == 0) return
+        if (answered) events.publishEvent(AnsweredWorkFieldFillEvent)
+        if (interest) events.publishEvent(InterestMarkedWorkFieldFillEvent)
+        if (rated) events.publishEvent(RatedWorkFieldFillEvent)
+        events.publishEvent(WorkFieldFillEvent)
+    }
+}

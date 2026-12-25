@@ -39,6 +39,23 @@
 
   const keyOf = (item) => `${item.summary.source}/${item.summary.item}`;
 
+  // A refresh due in a hidden tab waits for a single return to the page.
+  function refreshLater(read, delay) {
+    const resume = () => {
+      if (document.hidden) return;
+      document.removeEventListener("visibilitychange", resume);
+      read();
+    };
+    const timer = setTimeout(() => {
+      if (document.hidden) document.addEventListener("visibilitychange", resume);
+      else read();
+    }, delay);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }
+
   // --- Loading ---
 
   /**
@@ -64,6 +81,7 @@
         return;
       }
       r4m.view = view;
+      r4m.closeOtherDialogs(view.item);
       r4m.unread = null;
       if (r4m.unmeasured === undefined) readModel(view.type);
       // The work read anew: the candidates the fields offer may be others now
@@ -170,5 +188,5 @@
     if (item) r4m.drawByTextDialogs(item);
   }
 
-  Object.assign(r4m, { el, keyOf, load, loadIfStale, render });
+  Object.assign(r4m, { el, keyOf, refreshLater, load, loadIfStale, render });
 })();

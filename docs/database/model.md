@@ -11,11 +11,11 @@
 | `held_out_explained` | what a model that had not seen a graded work says of it — score, where the grade stands, what moves it — worked out in the queue once the work is opened, gone with every training and every word on the work; when a page last asked for it (`asked_at`) and when it was worked out (`explained_at`), waiting between the two (`explaining_waits`): what the work of the site takes, the one asked last first |
 | `comparison` | the comparison of the plugins of a kind last started on the page of the models — the scorers of the grades or of interest, the plugins of the pairs of works or of authors, the methods of a site's field, the ways a site's fandom is read — of what it compares (the site and the field, or nothing), as the page shows it (its JSON of the API), written after every plugin measured: the last measuring outlives a restart (#75); of the methods of a site's field, when the user asked for it (`asked_at`) and when it was compared (`compared_at`), waiting between the two (`comparing_waits`): what the work of the site compares, the one asked longest ago first |
 | `fandom_likeness` | the likeness of the names of the sites' fandoms learnt of the user's word on the universes: a weight of every dimension of their vectors, of how many universes it was learnt, how many of the pairs of the universes held out it put in the user's order beside the encoder's own, and the changes of no word of the user's counted since (learnt again at a hundredth of the universes); kept in the model database of the first content type of universes |
-| `model_auto_changes` | the changes of no word of the user's counted beside a model since it was fitted — the models of the grades (`grades`), of the fields of a source (`fields:<source>`): a chapter of a rated work, its texts' or sets' vectors, its pictures — with of how many works it learnt; fitted again at a hundredth of them, the count let go by the fitting that read it; of the fields of a source, when what they learn of last changed (`changed_at`) and when they were last fitted (`fitted_at`), the source waiting between the two (`fitting_waits`): the sources the refresh of the type's fields takes |
+| `model_auto_changes` | automatic changes counted toward the one percent threshold for grades (`grades`) or a site's field models (`fields:<source>`). A source request dates `changed_at`. A regrouping or reaching the threshold also dates `works_changed_at` for the shared training set. `fitted_at` records the last completed pass. A later request remains pending in `fitting_waits`. |
 | `mark_likeness` | how every work is alike what the user marked |
 | `mark_likeness_strength` | every work's strength of likeness to every mark |
 | `mark_likeness_axes` | a work's four axes of likeness to the marks |
-| `facet_suggester` | the fitted state of the suggester of a facet — the model the chances of a work's values are made by when the work is read, none of them kept — the values it chooses from, its scoring of them apart from their names (every value's coordinates and bias, read by a page in place of the dictionary), its calibration by the user's answers with the cutoff of the likely (`calibration`), and how it was fitted: the report of what it tried and chose, how long it took, how many works and values it learnt from; and the dates it is judged current by (#22): up to when it holds every input it reads (`inputs_at`, none of a model to be fitted again at the next pass) and when the user's word on the facet last changed (`answered_at`) — a pass over the source's facets reads nothing of a model current by them; when the user asked for it to be fitted anew, every setting tried again (`anew_asked_at`), and when it was (`anew_fitted_at`), waiting between the two (`anew_waits`) |
+| `facet_suggester` | a field's fitted state, values, scoring weights, calibration, cutoff and fit report. `inputs_at` records the start of the last completed read, `answered_at` the last answer or withdrawal, and `output_at` the input date of the last pass that changed the model or cutoff. Later fields use `output_at` to resume the chain. A manual fit waits between `anew_asked_at` and `anew_fitted_at` (`anew_waits`). |
 | `search_score` | the reranker's score of a work for a line searched |
 | `search_query_shift` | the closeness of a line and a passage by meaning corrected by the user's judgments: q·p + (q·a)(b·p), the two vectors of weights of the dimensions of the text encoder's vectors; the line's vector moved by it before it is searched |
 | `search_fit` | how the search last learnt of the user's judgments, as every model is told: when, how long, of how many lines judged, how the order learnt ranks the lines it never saw (`held_out`, mean NDCG) beside the reranker's own (`reranked`), and the measure of every line whole as the window of the search's quality shows it (`quality`, JSON) — measured in the queue, read as kept |
@@ -68,6 +68,7 @@ erDiagram
         TIMESTAMPTZ anew_asked_at "null"
         TIMESTAMPTZ anew_fitted_at "null"
         TIMESTAMPTZ anew_waits "null"
+        TIMESTAMPTZ output_at "null"
     }
     fandom_likeness {
         BIGINT id PK
@@ -127,6 +128,7 @@ erDiagram
         TIMESTAMPTZ changed_at "null"
         TIMESTAMPTZ fitted_at "null"
         TIMESTAMPTZ fitting_waits "null"
+        TIMESTAMPTZ works_changed_at "null"
     }
     score_sweep {
         INTEGER id PK

@@ -347,16 +347,33 @@ thousand words then kept were cut to 250 by another, the counts of the languages
 them (`V69__item_word_tops_cut`). An author's and a series' top keeps 250 words as well; a
 language's, which every other is read against, a thousand (`LanguageTops.WORDS`).
 
-The top of every normalized author — the sum of the tops of their works — and of every normalized
-series is a property of each (`normalized_author.word_top`, `normalized_series.word_top`,
-`GroupTopRepository`, `MannerGroups`), made again of what it holds now — when an item's top came
-out other than it was, an item written (its authors, its series), the user's word that puts works,
-series or authors together or apart (`WorkGroupChangeEvent`) — and written where it comes out other
-than it was. An author and a series keep when their list of works last changed (`works_at`) and when
-their top was last made of it (`manner_at`), and wait between the two: `makeAuthorManners`, of every
-type at once, and `makeSeriesManners`, of a type, take those waiting longest first (`GroupMannerChanges`).
+The queue computes word statistics at three levels.
 
-The model reads three blocks of it (`TypeManners`), of the first hundred words of the top of the
+* `makeWorkManners` reads the dates of the chapter texts and of the effective language in the list
+  (`item_chapter_texts_at`, `work_language_at`). After a list commit, `WorkChapterTextChangeEvent` or
+  `WorkLanguageChangeEvent` schedules it. Both writers compare the language the reader actually sees,
+  including corrections, model suggestions and the site's values. For a language change alone the task
+  compares the first language in the list with the marker in the item's RocksDB record (`KeptTop.language`).
+  If they agree, even after an edit was undone, it skips decoding the counts. Otherwise it transfers the
+  saved counts between languages without reading the chapters. A chapter edit always checks the text.
+* A change to word or character counts produces `WorkWordStatisticsChangeEvent` with the type, the
+  distinct normalized work IDs for the batch and the event time. One listener resolves all the authors,
+  including coauthors and authors on other editions. It dates their `normalized_author.work_words_at`
+  and schedules `makeAuthorManners`. Each author has a single aggregate across content types.
+* A second listener resolves the series of those works, sets `normalized_series.work_words_at` to the
+  same time and schedules `makeSeriesManners` for that type. Both sums are independent of language.
+  The language listener schedules `makeLanguageTops` on `LanguageWordCountsChangeEvent` when words
+  enter or leave a language's totals, including when the marker alone changes.
+
+A change in membership updates `works_at` and schedules the affected kind of group through
+`AuthorWorksChangeEvent` or `SeriesWorksChangeEvent`. The queued tasks carry no work IDs. They select
+up to 1,000 groups in `manner_waits` order when either input is newer than `manner_at`. They read one
+stored top per normalized work and date the result as of the start of the batch, so a concurrent
+change remains pending. A changed aggregate dates the members' `text_manners_at` for predictions.
+
+Each model compares against its own `LanguageSnapshot` when reading features. A work's language
+selects the reference top in that snapshot, so different models can use different tops for the same
+language. The model reads three blocks of it (`TypeManners`), of the first hundred words of the top of the
 work's language, in its order: the shift of the work's own top from the language's
 (`manner:work`), of its normalized authors' (`manner:author`, of several their sum) and of its
 normalized series' (`manner:series`) (`LanguageShifts`). A top is read within the language alone:
@@ -475,20 +492,32 @@ ALONE, NEVER IN A DATABASE (user, 2026-11-18): a filter of the list runs no mode
 VALUES GO IN STAGES, BY TASKS OVER THE WORKS (owner, 2026-11-19, `docs/computations.md`): the pass of
 a source's facets fits their models alone (and a calibrated facet's cutoff) and tells it
 (`FieldModelFitEvent`); then three tasks over the works, each one of a type over every work after every
-other task, the marked and rated told apart from no others (owner, 2026-12-15), a thousand works a turn, those the stage did longest ago first — those it never did before
+other task, the marked and rated told apart from no others (owner, 2026-12-15), up to 10,000 works per turn
+for model fields and 1,000 for manners and predictions, those the stage did longest ago first — those it never did before
 every other —, nothing kept of where a stage stands but when it did each work (`NextWorks`): the fields the models give (`WorkFields`, the task
 `fillWorkFields`) — made (`WorkModelValues`), compared with those the documents keep, the documents
 whose values changed made anew —, after the vectors of the site's text fields are dated (`TextVectors`,
 `encodeSiteItemTexts`, a task of the site's items; of a work the user waits on, at once), and the expected grade and
-interest (`WorkPredictions`, `predictWorks`), each planning the next of the works it did (`WorkFieldFillEvent`). The
+interest (`WorkPredictions`, `predictWorks`). The
 two documents of the search by words are updated independently per site (`WorkTexts`). `indexSiteFields`
 reads site fields changed since `site_indexed_at`. `indexChapterTexts` reads chapters changed since
 `chapter_indexed_at`. Neither depends on answers, normalized dictionaries or list updates. When each stage was last done of an item is
 kept in its document (`WorkStages`); a stage is done again of the documents done before what it
 depends on changed. A document made anew of a changed work keeps its fields of before, every stage
-of it to be done again, the vectors first (`WorkDocumentWriteEvent`). The fields of the last of the marked and rated works computed, the models of the grade
-and of interest are made of them (`RatedWorkValueFillEvent`), their values read of the index of the
-list, no chain run (`CatalogueReader.gradedWorks`).
+of it to be done again, the vectors first (`WorkDocumentWriteEvent`).
+
+Each commit that dates at least one work publishes `WorkFieldFillEvent` for predictions. Word statistics
+run independently of field batches. A field commit schedules them only if the effective language changed. Each stage selects ready works by their own dates in DuckDB
+(`StageDue`). A prediction run keeps its partial sums for the catalogue average while any work still
+needs a prediction, including works waiting for earlier stages. A fully deferred field batch publishes
+nothing. All four field events carry no data. Synchronous listeners get the content type from the running task.
+
+Rewritten documents can also produce one empty event per applicable category.
+`AnsweredWorkFieldFillEvent` covers works with field answers (`item.fields_set`). Any answer on a value or
+a field marked complete counts, including automatic language detection and answers by AI agents. An explicit interest mark
+of any level produces `InterestMarkedWorkFieldFillEvent` and a current grade produces `RatedWorkFieldFillEvent`.
+Only the latter two request the joint grade and interest training, once per field task run. A prediction alone gives no
+training label. Training reads the values already stored in the list (`CatalogueReader.gradedWorks`).
 The vectors of the site's text fields — of the texts the models read (`TextDef.block`), and those searched by meaning,
 not the title (V65) — are kept a byte a number (`ByteVectors`: the vector's scale in half precision, then every number a signed
 byte of it; V54, owner, 2026-12-05: ficbook's 3.8 million vectors took 7.5 GB in half precision) and read in half
@@ -625,6 +654,15 @@ reads the works' tags so, and the suggester of the tags learns from the answers 
 and every tag the user said something of to it, has four words to press and press again: the same
 tag (merged), a tag under it, a tag above it, a different one; every site's tag bound to it is a
 row of its own, merged, unpressed to take it out.
+
+On an AO3 tag page, “No Fandom” means the tag has no universe of its own. The AO3 parser omits
+that parent from the tag's fandoms. Other parents, the fandoms listed on works and manual assignments
+stay intact. Migration V115 removes existing AO3 “No Fandom” rows from `site_tag_fandom`.
+
+`SiteTagWords` applies each synonym or parent reported by a site in its own transaction. A conflict
+with the tag hierarchy or its universes rolls back that relation. The queue logs the refused pair,
+continues with the rest and marks the site's statement as processed. Other failures still fail the
+batch. The same conflict in a manual edit returns HTTP 400.
 
 A tag is shown by the name the user gave it; else by the label of the entries of the catalogues the
 user bound it to, in the user's first language one of them has it in, of the one bound first; else

@@ -3,6 +3,8 @@ package io.github.vlsergey.recommend4me.tag
 import io.github.vlsergey.recommend4me.database.Which
 import io.github.vlsergey.recommend4me.item.SiteTagParentChangeEvent
 import io.github.vlsergey.recommend4me.item.SiteTagSynonymChangeEvent
+import io.github.vlsergey.recommend4me.refusal.Refusal
+import io.github.vlsergey.recommend4me.refusal.Refused
 import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
 import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.task.KeyedKind
@@ -104,8 +106,24 @@ class SiteTagWords(
         val other = bound[said.other]
         if (tag == null || other == null || tag == other) return
         val alone = scope.tags.stats.siteTags(Which.of(listOf(tag))).size == 1
-        if (said.kind == SYNONYM) synonym(scope, said, ref, tag, other, alone = alone)
-        else under(scope, said, tag, other)
+        try {
+            if (said.kind == SYNONYM) synonym(scope, said, ref, tag, other, alone = alone)
+            else under(scope, said, tag, other)
+        } catch (refused: Refused) {
+            // TagEditing has rolled back just this pair. Date the site's statement as seen with the rest of the
+            // portion. Unexpected failures must still leave the portion pending.
+            if (refused.refusal !in CONFLICTS) throw refused
+            log.warn(
+                "{}: refused {} of {} ({}) and {} ({}): {}",
+                said.source,
+                said.kind,
+                said.key,
+                tag,
+                said.other,
+                other,
+                refused.message,
+            )
+        }
     }
 
     /** The synonym's tag of it [alone] merged into the tag, all the user said of it with it; else it alone moved. */
@@ -142,6 +160,13 @@ class SiteTagWords(
         private val KIND = KeyedKind.RELATE_TAGS_BY_SITES
         const val SYNONYM = "synonym"
         const val UNDER = "under"
+        private val CONFLICTS =
+            setOf(
+                Refusal.TAG_GENERAL_UNDER_UNIVERSE,
+                Refusal.TAG_UNDER_OTHER_UNIVERSE,
+                Refusal.TAG_ABOVE,
+                Refusal.TAG_BELOW,
+            )
 
         /** The synonyms and the tags under others a turn takes of each. */
         const val PORTION = 1000

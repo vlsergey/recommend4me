@@ -49,7 +49,7 @@ internal class FacetRefitItemEvents(private val refits: FacetRefits, private val
             .groupBy({ it.source }, { it.id })
             .filter { (source, ids) -> learnt(source, ids) > 0 }
             .keys
-            .forEach { refits.everyFacetChanged(it, "regrouped") }
+            .forEach { refits.changed(it, "regrouped", works = true) }
     }
 
     @EventListener
