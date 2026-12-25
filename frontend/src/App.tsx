@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { FilterXIcon, KeyboardIcon, LayoutGridIcon, ListIcon, Loader2Icon, RefreshCcwIcon, SettingsIcon, TelescopeIcon } from "lucide-react";
 import type { ContentTypeInfo, ItemView } from "@/api/client";
+import { AsyncButton } from "@/components/AsyncButton";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -178,10 +179,10 @@ function TypeScreen({ type, types, screen }: { type: ContentTypeInfo; types: Con
     if (shownTrainedAt.current === undefined) shownTrainedAt.current = trainedAt;
     else if (trainedAt !== shownTrainedAt.current && !model.data.training) setFresh(true);
   }, [model.data]);
-  const resort = () => {
+  const refreshList = () => {
     shownTrainedAt.current = model.data?.trainedAt ?? "";
     setFresh(false);
-    queryClient.invalidateQueries({ queryKey: [ITEMS, type.id] });
+    return queryClient.invalidateQueries({ queryKey: [ITEMS, type.id] });
   };
 
   const onListState = useCallback((state: ListState) => setListed(state), []);
@@ -278,10 +279,18 @@ function TypeScreen({ type, types, screen }: { type: ContentTypeInfo; types: Con
           <span role="status" className="sr-only">
             {listed.pending ? t("App.listPending") : total !== undefined ? t("App.listTotal", { count: total }) : ""}
           </span>
-          <Tabs value={view} onValueChange={(v) => setView(v as ItemView)} className="max-[27rem]:w-full">
-            <TabsList className="max-[27rem]:grid max-[27rem]:w-full max-[27rem]:grid-cols-2 max-[27rem]:group-data-horizontal/tabs:h-auto">
+          <AsyncButton
+            variant="outline"
+            size="icon"
+            icon={<RefreshCcwIcon />}
+            aria-label={t("App.refreshList")}
+            title={t("App.refreshList")}
+            onClick={refreshList}
+          />
+          <Tabs value={view} onValueChange={(v) => setView(v as ItemView)} className="max-[32rem]:min-w-0 max-[32rem]:flex-1">
+            <TabsList className="max-[32rem]:grid max-[32rem]:w-full max-[32rem]:grid-cols-2 max-[32rem]:group-data-horizontal/tabs:h-auto">
               {VIEWS.map((v) => (
-                <TabsTrigger key={v} value={v} className="px-1.5 max-[27rem]:h-9 sm:px-3">
+                <TabsTrigger key={v} value={v} className="px-1.5 max-[32rem]:h-10 max-[32rem]:flex-wrap max-[32rem]:gap-y-0 sm:px-3">
                   {t(`App.view.${v}`)}
                   {/* The number of the list shown is the old list's while a new one is asked for: a wait in its place */}
                   {view === v &&
@@ -301,7 +310,7 @@ function TypeScreen({ type, types, screen }: { type: ContentTypeInfo; types: Con
           <SortMenu type={type} view={view} value={sort} searching={search !== ""} onChange={setSort} />
 
           {fresh && (
-            <Button variant="secondary" size="sm" onClick={resort}>
+            <Button variant="secondary" size="sm" onClick={refreshList}>
               <RefreshCcwIcon /> {t("App.resort")}
             </Button>
           )}

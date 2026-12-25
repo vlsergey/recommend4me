@@ -125,6 +125,9 @@ A filter of a list, a sort, a tab that says how a list is shown is kept in the b
 (`lib/usePref.ts`) under the screen's own key, by the content type when it depends on it
 (`universes.has.<type>`). Changing one starts the list again from its first page.
 
+The first button in the works filter bar refreshes the loaded pages and their count, keeping the
+current tab, search, filters, sort order and layout.
+
 ## 9. What is compared is the server's word
 
 A screen that tells how alike two things are lays out what the server sends, never guesses it
