@@ -87,11 +87,12 @@ internal class Turns {
         reasons: Map<String, Int>,
         joinAlike: Boolean,
         priority: TaskPriority,
+        anchor: String?,
     ): Pair<Waiter, Boolean> = lock.withLock {
         val alike = if (joinAlike) joinedTo(work, reasons, priority) else null
         val entered =
             alike?.let { it to false }
-                ?: (Waiter(work, Instant.now(), reasons, joinAlike, priority).also { waiting += it } to true)
+                ?: (Waiter(work, Instant.now(), reasons, joinAlike, priority, anchor).also { waiting += it } to true)
         // The waiting changed: whoever waits for them looks again
         turn.signalAll()
         entered
@@ -101,9 +102,10 @@ internal class Turns {
      * Whether a work alike the [work] waits its turn, not begun: then the [work] is that one — its [reasons] added to
      * it, put ahead to the [priority] — and need not be done again: it reads the data as they are when it begins.
      */
-    fun joined(work: Task<*>, reasons: Map<String, Int>, priority: TaskPriority): Boolean = lock.withLock {
-        joinedTo(work, reasons, priority) != null
-    }
+    fun joined(work: Task<*>, reasons: Map<String, Int>, priority: TaskPriority, update: (Waiter) -> Unit): Boolean =
+        lock.withLock {
+            joinedTo(work, reasons, priority)?.also(update) != null
+        }
 
     /** The work alike the [work] still waiting, joined by it as [joined] tells; none. Under [lock]. */
     private fun joinedTo(work: Task<*>, reasons: Map<String, Int>, priority: TaskPriority): Waiter? {
@@ -158,7 +160,7 @@ internal class Turns {
     fun waiting(until: (List<RunningTask>) -> Boolean = { true }): List<RunningTask> = lock.withLock {
         var now: List<RunningTask>
         while (true) {
-            now = waiting.sortedWith(ORDER).map { RunningTask(it.work, it.since, it.reasons, it.priority) }
+            now = waiting.sortedWith(ORDER).map { RunningTask(it.work, it.since, it.reasons, it.priority, it.anchor) }
             if (until(now)) break
             turn.await()
         }
@@ -206,6 +208,7 @@ internal class Waiter(
     @Volatile var reasons: Map<String, Int>,
     val joinable: Boolean,
     @Volatile var priority: TaskPriority,
+    var anchor: String?,
 ) {
     val result = CompletableFuture<Any?>()
 

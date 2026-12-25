@@ -18,8 +18,7 @@ private val log = LoggerFactory.getLogger(Tasks::class.java)
 /**
  * What a work does — [what], a key the interface words as "tasks.<what>" — and of what: common to every work and site,
  * a content type, or a source, named by itself (owner, 2026-12-15: "the key is the code, the type of the source and the
- * key of the source"; "task arguments are not allowed; only an anchor, and it must be a date"). Two works alike are the
- * same work: planned twice, it is planned once.
+ * key of the source"). The anchor is a position within a task and does not change its identity.
  */
 data class Task<out K : QueueKind>(val kind: K, val type: String? = null, val source: String? = null) {
     init {
@@ -49,6 +48,8 @@ class RunningTask(
     val since: Instant,
     val reasons: Map<String, Int>,
     val priority: TaskPriority,
+    /** Opaque position chosen by the owner of this task. Null starts at the beginning. */
+    val anchor: String?,
 ) {
     /** What it told it made so far ([result]): by a key the interface words, its value. */
     internal val results = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -73,7 +74,7 @@ class RunningTask(
 }
 
 /** A tail a work left ([Tasks.again]): planned again for the [reason], [count] times. */
-internal class Again(val reason: String, val count: Int)
+internal class Again(val reason: String, val count: Int, val anchor: String?)
 
 /**
  * A work planned for later: when it is due (it may be put off by newer changes), since when it is planned, why, and its
@@ -85,17 +86,18 @@ class PlannedTask(
     val since: Instant,
     val reasons: Map<String, Int>,
     val priority: TaskPriority,
+    val anchor: String?,
 )
 
 /**
- * A work done: what it went on from ([anchor]: since when it was planned, or when it began of no plan), when it began
- * and ended, why it ran, what it told it made ([results]), whether it failed — or was [givenUp]: newer data came while
- * it ran, and it is done again on them (a [CancellationException]), no failure. And whether it [wentOn], leaving the
- * rest to the run planned again ([Tasks.again]); one that did not went to the end of its works. /
+ * A work done: what it went on from ([anchor]), when it was planned ([plannedSince]), when it began and ended, why it
+ * ran, what it told it made ([results]), whether it failed — or was [givenUp]: newer data came while it ran, and it is
+ * done again on them (a [CancellationException]), no failure. And whether it [wentOn], leaving the rest to the run
+ * planned again ([Tasks.again]); one that did not went to the end of its works. /
  */
 class FinishedTask(
     val work: Task<*>,
-    val anchor: Instant,
+    val plannedSince: Instant,
     val began: Instant,
     val ended: Instant,
     val reasons: Map<String, Int>,
@@ -103,6 +105,7 @@ class FinishedTask(
     val failed: Boolean,
     val givenUp: Boolean,
     val wentOn: Boolean,
+    val anchor: String? = null,
 )
 
 /**
@@ -227,7 +230,7 @@ class Tasks(background: Background, private val records: TaskRecords) {
         if (turns.heldHere()) return body()
         val plan = if (reasons == null) plans.take(work) else null
         val ranked = InheritedPriority.of(priority ?: plan?.priority)
-        val (entry, own) = turns.enter(work, reasons ?: plan?.reasons.orEmpty(), joinAlike, ranked)
+        val (entry, own) = turns.enter(work, reasons ?: plan?.reasons.orEmpty(), joinAlike, ranked, plan?.anchor)
         return try {
             if (own) InheritedPriority.under(entry.priority) { runOwn(entry, plan?.since, body, null) }
             else entry.answer()
@@ -238,17 +241,16 @@ class Tasks(background: Background, private val records: TaskRecords) {
 
     /**
      * Runs [body] as the work [entry], the caller's own, once its turn comes: what it answers, or its failure, handed
-     * to the callers joined to it as well; the run kept as the work's last, going on from [anchor] (since when it was
-     * planned; of no plan, as it begins), and the turn given back after it.
+     * to the callers joined to it as well. Record the plan date separately from the position at which it began.
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun <T> runOwn(entry: Waiter, anchor: Instant?, body: () -> T, goesOn: ((Again) -> Unit)?): T {
+    private fun <T> runOwn(entry: Waiter, plannedSince: Instant?, body: () -> T, goesOn: ((Again) -> Unit)?): T {
         turns.take(entry)
         try {
             val waited = Duration.between(entry.since, Instant.now())
             if (waited > NOTED) log.info("{} waited {} s for the works before it", entry.work, waited.toSeconds())
             val began = Instant.now()
-            val running = RunningTask(entry.work, began, entry.reasons, entry.priority)
+            val running = RunningTask(entry.work, began, entry.reasons, entry.priority, entry.anchor)
             current = running
             records.began(entry.work)
             var failed = true
@@ -278,7 +280,7 @@ class Tasks(background: Background, private val records: TaskRecords) {
                 records.ran(
                     FinishedTask(
                         running.work,
-                        anchor ?: began,
+                        plannedSince ?: began,
                         running.since,
                         Instant.now(),
                         running.reasons,
@@ -286,6 +288,7 @@ class Tasks(background: Background, private val records: TaskRecords) {
                         failed,
                         givenUp,
                         wentOn = running.again != null,
+                        anchor = running.anchor,
                     )
                 )
             }
@@ -303,8 +306,8 @@ class Tasks(background: Background, private val records: TaskRecords) {
      * — for one more [reason], [count] times; of its [priority], when null the inherited ([InheritedPriority]). When
      * its turn comes, [body] runs, and [after] of what it answers once the turn is given back: what is told of it — an
      * event whose listeners may do works of their own — is told out of the queue; both of the work's priority,
-     * inherited by what they plan. Planned again before it begins, the newer [body] is the one run. A failure of either
-     * is told in the log. /
+     * inherited by what they plan. A new plan starts at [anchor], even if the previous plan was already waiting.
+     * Planned again before it begins, the newer [body] is the one run. A failure of either is told in the log. /
      */
     fun <T> plan(
         work: Task<KeyedKind>,
@@ -312,9 +315,10 @@ class Tasks(background: Background, private val records: TaskRecords) {
         reason: String,
         count: Int = 1,
         priority: TaskPriority? = null,
+        anchor: String? = null,
         after: (T) -> Unit = {},
         body: () -> T,
-    ) = planOf(work, due, reason, count, priority, after) { byKeys(body) }
+    ) = planOf(work, due, reason, count, priority, Position(anchor), after) { byKeys(body) }
 
     /** A work reading everything planned as [plan] plans one, its [body] given what reads whole ([WholeReads]). */
     fun <T> plan(
@@ -323,9 +327,10 @@ class Tasks(background: Background, private val records: TaskRecords) {
         reason: String,
         count: Int = 1,
         priority: TaskPriority? = null,
+        anchor: String? = null,
         after: (T) -> Unit = {},
         body: (WholeReads) -> T,
-    ) = planOf(work, due, reason, count, priority, after) { whole(body) }
+    ) = planOf(work, due, reason, count, priority, Position(anchor), after) { whole(body) }
 
     private fun <T> planOf(
         work: Task<*>,
@@ -333,17 +338,18 @@ class Tasks(background: Background, private val records: TaskRecords) {
         reason: String,
         count: Int,
         priority: TaskPriority?,
+        position: Position,
         after: (T) -> Unit,
         body: () -> T,
     ) {
         val reasons = mapOf(TaskReasonKey.forValue(reason).value to count)
-        plans.plan(work, due, reasons, InheritedPriority.of(priority)) { entry, since ->
+        plans.plan(work, due, reasons, InheritedPriority.of(priority), position) { entry, since ->
             InheritedPriority.under(entry.priority) {
                 // A tail left: the same work planned again, of the same body and priority, after it — at the end of
                 // the works of its priority; a continuation, not a new cause
                 val answer =
                     runOwn(entry, since, body) { a ->
-                        planOf(work, null, a.reason, a.count, entry.priority, after, body)
+                        planOf(work, null, a.reason, a.count, entry.priority, Position(a.anchor, true), after, body)
                     }
                 after(answer)
             }
@@ -356,8 +362,8 @@ class Tasks(background: Background, private val records: TaskRecords) {
      * its body and priority the same, for the [reason], [count] times; going on from what its owner keeps (the queue's
      * keys, its state, the works a sweep did). Of a work run, not planned ([run]), nothing: its caller goes on itself.
      */
-    fun again(reason: String, count: Int = 1) {
-        current?.again = Again(TaskReasonKey.forValue(reason).value, count)
+    fun again(reason: String, count: Int = 1, anchor: String? = null) {
+        current?.again = Again(TaskReasonKey.forValue(reason).value, count, anchor)
     }
 
     /**

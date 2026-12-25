@@ -53,6 +53,50 @@ class TasksTest {
     @AfterEach fun close() = opened.forEach { it.destroy() }
 
     @Test
+    fun `a continuation keeps an arbitrary anchor across a restart and clears it on completion`() {
+        val tasks = tasks()
+        val kind = KeyedKind.PREDICT_WORKS_BY_GRADE
+        val work = Task(kind, type = "books")
+        val cursor = "строка / 夏: { \"position\": 0 }"
+        tasks.plan(work, null, "trained", anchor = "start") {
+            tasks.paused = true
+            tasks.again("sweep", anchor = cursor)
+        }
+        background.run()
+        assertEquals("start", records.lastRun(work)?.anchor)
+        assertEquals(cursor, records.rows().single().nextAnchor)
+        val reopened = QueuedTasks(opened.single(), emptyList())
+        val next = Tasks(background, reopened)
+        val seen = mutableListOf<String?>()
+        next.resumption.resumes(kind) { left, reason ->
+            next.plan(work, null, reason, anchor = left.anchor) { seen += next.running!!.anchor }
+        }
+        next.resumption.resumeLeft()
+        assertTrue(next.paused)
+        assertEquals(cursor, next.planned.single().anchor)
+        next.paused = false
+        background.run()
+        assertEquals(listOf<String?>(cursor), seen)
+        assertEquals(cursor, reopened.lastRun(work)?.anchor)
+        assertNull(reopened.rows().single().nextAnchor)
+    }
+
+    @Test
+    fun `an older continuation cannot overwrite the restart for a new model`() {
+        val tasks = tasks()
+        val work = Task(KeyedKind.PREDICT_WORKS_BY_INTEREST, type = "books")
+        val seen = mutableListOf<String?>()
+        tasks.plan(work, null, "sweep", anchor = "0.75") {
+            seen += tasks.running!!.anchor
+            tasks.plan(work, null, "trained") { seen += tasks.running!!.anchor }
+            tasks.again("sweep", anchor = "0.5")
+        }
+        background.run()
+        assertEquals(listOf("0.75", null), seen)
+        assertEquals(mapOf("trained" to 1), records.lastRun(work)?.reasons)
+    }
+
+    @Test
     fun `a planned work begins with the reasons it was planned for, and is planned no longer`() {
         val tasks = tasks()
         val train = Task(WholeKind.FIT_GRADE_MODELS, type = "books")
@@ -102,11 +146,14 @@ class TasksTest {
         started.await()
         val vectors = Task(KeyedKind.ENCODE_TAG_NAMES)
         val runs = AtomicInteger()
-        tasks.plan(vectors, null, "start") { runs.incrementAndGet() }
+        tasks.plan(vectors, null, "start", anchor = "old") { runs.incrementAndGet() }
         // Begun by the background, it waits its turn
         val runner = runHeld()
         tasks.turns.waiting { it.isNotEmpty() }
+        assertEquals("old", tasks.waiting.single().anchor)
         tasks.plan(vectors, null, "tags") { runs.incrementAndGet() }
+        assertNull(tasks.waiting.single().anchor)
+        assertNull(records.rows().single { it.work == vectors }.nextAnchor)
         assertTrue(tasks.planned.isEmpty())
         assertEquals(mapOf("start" to 1, "tags" to 1), tasks.waiting.single().reasons)
         release.countDown()
@@ -396,6 +443,7 @@ class TasksTest {
                 emptyMap(),
                 true,
                 priority,
+                null,
             )
         val works = waiter(KeyedKind.PREDICT_WORKS, HOUR, TaskPriority.BACKGROUND)
         val background = waiter(KeyedKind.ENCODE_TAG_NAMES, 3, TaskPriority.BACKGROUND)

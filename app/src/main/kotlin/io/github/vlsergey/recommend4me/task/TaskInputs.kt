@@ -6,9 +6,8 @@ import io.github.vlsergey.recommend4me.database.WholeReads
 /**
  * HOW A KIND OF WORK OF THE QUEUE FINDS WHAT IT IS TO DO (owner, 2026-11-27: "every task that has inputs remembers the
  * date of the inputs it was run for, and the works — the next portion — are chosen by that date"; "do it at the level
- * of the framework of the tasks, to fix such behaviour"; 2026-12-15: "task arguments are not allowed; only an anchor,
- * and it must be a date"). Two take it by dates or by what lacks of the rows themselves ([KeyedKind]), three read
- * everything ([WholeKind]).
+ * of the framework of the tasks, to fix such behaviour"). An optional anchor records a position within eligible rows.
+ * Two take it by dates or by what lacks of the rows themselves ([KeyedKind]), three read everything ([WholeKind]).
  */
 enum class TaskInput {
     /**
@@ -59,6 +58,9 @@ enum class TaskScope(val value: String) {
  * place that plans it.
  */
 sealed class QueueKind(val what: TaskKind, private val input: TaskInput, val scope: TaskScope) {
+    internal val inPortions: Boolean
+        get() = input == TaskInput.STAGE
+
     override fun toString() = what.value
 
     companion object {
@@ -87,6 +89,8 @@ class KeyedKind private constructor(what: TaskKind, input: TaskInput, scope: Tas
         @JvmField val MAKE_SITE_ITEM_SET_VECTORS = missing(TaskKind.MAKE_SITE_ITEM_SET_VECTORS, TaskScope.SOURCE)
         @JvmField val FILL_WORK_FIELDS = stage(TaskKind.FILL_WORK_FIELDS)
         @JvmField val PREDICT_WORKS = stage(TaskKind.PREDICT_WORKS)
+        @JvmField val PREDICT_WORKS_BY_GRADE = stage(TaskKind.PREDICT_WORKS_BY_GRADE)
+        @JvmField val PREDICT_WORKS_BY_INTEREST = stage(TaskKind.PREDICT_WORKS_BY_INTEREST)
         @JvmField val INDEX_SITE_FIELDS = missing(TaskKind.INDEX_SITE_FIELDS, TaskScope.SOURCE)
         @JvmField val INDEX_CHAPTER_TEXTS = missing(TaskKind.INDEX_CHAPTER_TEXTS, TaskScope.SOURCE)
         @JvmField val MAKE_WORK_MANNERS = stage(TaskKind.MAKE_WORK_MANNERS)

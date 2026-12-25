@@ -1,4 +1,5 @@
 import type { TaskRow } from "@/api/client";
+import { intlTag } from "@/i18n/i18n";
 
 /** How a row of the queue stands: it runs, it is planned or waits its turn, or it is done. */
 export type RunState = "RUNNING" | "WAITING" | "DONE";
@@ -9,12 +10,20 @@ export function stateOf(row: TaskRow): RunState {
   return row.planned ? "WAITING" : "DONE";
 }
 
-/**
- * Of a task over the works, as of when its stage's values of every work are current: the date its next run goes on from.
- * Of another, nothing — its anchor is since when it is planned.
- */
+export function ranked(row: TaskRow): boolean {
+  return row.what === "predictWorksByGrade" || row.what === "predictWorksByInterest";
+}
+
+/** The previous prediction at the inclusive upper bound of the next batch. Zero is a valid bound. */
+export function scoreBoundary(row: TaskRow): string | undefined {
+  if (!ranked(row) || row.nextAnchor == null) return undefined;
+  const style = row.what === "predictWorksByInterest" ? "percent" : "decimal";
+  return `≤ ${Number(row.nextAnchor).toLocaleString(intlTag(), { style, maximumFractionDigits: 3 })}`;
+}
+
+/** Only a chronological task advances the date through which the stage is current. */
 export function currentAsOf(row: TaskRow): string | undefined {
-  return row.inPortions ? (row.nextAnchor ?? undefined) : undefined;
+  return row.inPortions && !ranked(row) ? (row.nextAnchor ?? undefined) : undefined;
 }
 
 /** How long a run is expected to take: the mean of the last three runs not given up; nothing of one never run. */

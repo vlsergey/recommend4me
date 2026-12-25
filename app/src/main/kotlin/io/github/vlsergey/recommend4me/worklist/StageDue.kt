@@ -39,7 +39,12 @@ private constructor(
         fun every(stage: WorkStage) = StageDue(ITEM, DSL.trueCondition(), stage.column)
 
         /** The items the [stage] is to do, of the [sources]. */
-        fun of(index: ListIndex, stage: WorkStage, sources: Collection<String>): StageDue {
+        fun of(
+            index: ListIndex,
+            stage: WorkStage,
+            sources: Collection<String>,
+            onlyRequired: Boolean = false,
+        ): StageDue {
             if (sources.isEmpty()) return StageDue(ITEM, DSL.falseCondition(), stage.column)
             val stages = listOf(stage) + stage.after
             val rows = sources.map { source ->
@@ -54,10 +59,11 @@ private constructor(
             val dates = DSL.values(*rows.toTypedArray()).`as`(DATES, *names.toTypedArray())
             @Suppress("UNCHECKED_CAST")
             val required = stages.indices.map { dates.field("$REQUIRED$it") as Field<Instant?> }
-            val changed = stage.reads.associateWith { changedSince(it, stage.column) }
+            // A descending pass covers a model replacement once. Later edits belong to the chronological task.
+            val changed = if (onlyRequired) emptyMap() else stage.reads.associateWith { changedSince(it, stage.column) }
             val before = stage.column.lt(required[0])
             val first = if (stage.needsInput) DSL.falseCondition() else stage.column.isNull
-            val own = first.or(before).or(DSL.or(changed.values))
+            val own = if (onlyRequired) first.or(before) else first.or(before).or(DSL.or(changed.values))
             val waited = stage.after.mapIndexed { i, before -> settled(before, required[i + 1]) }
             return StageDue(
                 ITEM.join(dates).on(ITEM.SOURCE.eq(dates.field(SOURCE, String::class.java))),

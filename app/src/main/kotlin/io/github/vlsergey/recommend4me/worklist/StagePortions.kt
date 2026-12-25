@@ -16,7 +16,12 @@ private val log = LoggerFactory.getLogger(StagePortions::class.java)
  * read anything of them, its models or the sites' data: what every work it did is marked done by and what it made is
  * dated by), and whether more works were due beyond them ([more]: the task plans itself again).
  */
-class TakenPortion(val works: List<TakenWork>, val at: Instant, val more: Boolean) {
+class TakenPortion(
+    val works: List<TakenWork>,
+    val at: Instant,
+    val more: Boolean,
+    val chronological: Boolean = true,
+) {
     /** The keys of the works. */
     val keys: List<ItemKey>
         get() = works.map { it.key }
@@ -91,8 +96,10 @@ class StagePortions(private val lists: ListIndexes, private val tasks: Tasks) {
         val count = taken.works.count { it.key in completed }
         progresses[key]?.advance(count.toLong())
         stage.done(index, keys, taken.at)
-        index.stages.changed(currentKey(stage), taken.current(completed))
-        if (!taken.more && count == taken.works.size) progresses.remove(key)?.endedIfLong()
+        if (taken.chronological) {
+            index.stages.changed(currentKey(stage), taken.current(completed))
+            if (!taken.more && count == taken.works.size) progresses.remove(key)?.endedIfLong()
+        }
         tasks.running?.result(TaskResultKey.WORKS, keys.size.toLong())
     }
 
@@ -117,6 +124,7 @@ class StagePortions(private val lists: ListIndexes, private val tasks: Tasks) {
      * of another, what it reads of a dictionary changed —: done before now; committed.
      */
     fun require(stage: WorkStage, typeId: String, sources: Collection<String>) {
+        progresses.remove("$typeId/$stage")
         val index = lists.of(typeId)
         val now = Instant.now()
         sources.forEach { source ->

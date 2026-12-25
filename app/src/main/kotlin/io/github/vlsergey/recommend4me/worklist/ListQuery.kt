@@ -128,15 +128,19 @@ internal object ListQuery {
         val updated = ITEM.UPDATED.desc()
         val key = ITEM.ITEM_KEY.asc()
         return when (order) {
-            ItemOrder.SCORE -> listOf(down(ITEM.EXPECTED), down(ITEM.PREDICTION), updated, key)
-            ItemOrder.INTEREST -> listOf(down(ITEM.INTEREST), down(ITEM.PREDICTION), updated, key)
-            ItemOrder.GRADE -> listOf(down(ITEM.PREDICTION), down(ITEM.INTEREST), updated, key)
+            ItemOrder.SCORE -> predictions(ITEM.EXPECTED, ITEM.PREDICTION)
+            ItemOrder.INTEREST -> predictions(ITEM.INTEREST, ITEM.PREDICTION)
+            ItemOrder.GRADE -> predictions(ITEM.PREDICTION, ITEM.INTEREST)
             ItemOrder.ADDED -> listOf(ITEM.ADDED.desc(), updated, key)
             ItemOrder.NUMBER -> listOfNotNull(number?.let(::down), updated, key)
             ItemOrder.SURPRISE -> listOfNotNull(ITEM.GRADED.desc(), number?.let(::down), updated, key)
             ItemOrder.UPDATED -> listOf(updated, key)
         }
     }
+
+    /** Break ties the same way when refreshing the top predictions and when showing the list. */
+    internal fun predictions(first: Field<Double?>, second: Field<Double?>): List<SortField<*>> =
+        listOf(down(first), down(second), ITEM.UPDATED.desc(), ITEM.ITEM_KEY.asc())
 
     /** A value of the list's, the greatest first, one of none last. */
     private fun down(field: Field<Double?>) = field.desc().nullsLast()

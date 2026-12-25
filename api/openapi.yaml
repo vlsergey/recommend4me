@@ -7492,6 +7492,8 @@ components:
           - nameFandoms
           - nameTags
           - predictWorks
+          - predictWorksByGrade
+          - predictWorksByInterest
           - relateTagsBySites
           - relistChangedWorks
           - removeSiteItems
@@ -7615,15 +7617,14 @@ components:
             format: int64
         nextAnchor:
           type: string
-          format: date-time
           description: >
-            What its next run goes on from: of a task over the works, the date the values of its stage of every work
-            are current as of - those done longest ago are taken first -; of another, since when it is planned. Left out
-            of a work neither planned nor over the works, or over the works never done
+            The next position in the order used by this task. Chronological stages give an ISO timestamp.
+            Descending predictions give the inclusive upper bound of the previous grade or interest probability.
+            Other tasks can supply an opaque anchor or default to the time they were planned.
         inPortions:
           type: boolean
           description: >
-            Whether it is a task over the works, going over them a portion at a time, those done longest ago first
+            Whether it is a task over the works, going over them a portion at a time
 
     TaskPlanned:
       type: object

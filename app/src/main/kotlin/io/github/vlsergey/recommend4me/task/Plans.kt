@@ -11,6 +11,9 @@ import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger(Plans::class.java)
 
+/** A continuation must never overwrite the starting point of a newer request. */
+internal class Position(val anchor: String?, val continuation: Boolean = false)
+
 /**
  * THE WORKS PLANNED, of the [Tasks]: each with when it is due, since when it is planned, why, its priority, where it
  * goes on from, and what it does — begun here when it is due, among the works waiting their turn ([Turns]). Planned
@@ -38,9 +41,12 @@ internal class Plans(private val turns: Turns, private val background: Backgroun
         val since: Instant,
         val reasons: Map<String, Int>,
         val priority: TaskPriority,
+        val anchor: String?,
         val task: (Waiter, Instant) -> Unit,
     ) {
         @Volatile var timer: Later? = null
+
+        fun details() = PlannedTask(work, due, since, reasons, priority, anchor)
     }
 
     /**
@@ -53,10 +59,20 @@ internal class Plans(private val turns: Turns, private val background: Backgroun
         due: Instant?,
         reasons: Map<String, Int>,
         priority: TaskPriority,
+        position: Position,
         task: (Waiter, Instant) -> Unit,
     ) {
-        if (turns.joined(work, reasons, priority)) return
         synchronized(planned) {
+            if (position.continuation && work in planned) return
+            if (
+                turns.joined(work, reasons, priority) { waiting ->
+                    if (!position.continuation && waiting.anchor != position.anchor) {
+                        records.reanchor(work, position.anchor)
+                        waiting.anchor = position.anchor
+                    }
+                }
+            )
+                return
             val old = planned.remove(work)
             old?.timer?.cancel()
             val now = Instant.now()
@@ -68,10 +84,11 @@ internal class Plans(private val turns: Turns, private val background: Backgroun
                     old?.since ?: now,
                     Turns.merged(old?.reasons.orEmpty(), reasons),
                     old?.priority?.let { minOf(it, priority) } ?: priority,
+                    position.anchor,
                     task,
                 )
             planned[work] = plan
-            records.planned(work, plan.no, plan.due, plan.since, plan.reasons, plan.priority)
+            records.planned(plan.no, plan.details())
             val delay = Duration.between(now, plan.due).toMillis().coerceAtLeast(0)
             plan.timer = background.later("tasks: $work", Duration.ofMillis(delay)) { begin(plan) }
         }
@@ -90,9 +107,7 @@ internal class Plans(private val turns: Turns, private val background: Backgroun
 
     /** The works planned, the soonest due first. */
     fun list(): List<PlannedTask> =
-        synchronized(planned) { planned.values.toList() }
-            .sortedBy { it.due }
-            .map { PlannedTask(it.work, it.due, it.since, it.reasons, it.priority) }
+        synchronized(planned) { planned.values.toList() }.sortedBy { it.due }.map { it.details() }
 
     /**
      * The works paused by the user let go on, or other kinds admitted ([Turns.admitted]): every plan begun anew when it
@@ -122,7 +137,7 @@ internal class Plans(private val turns: Turns, private val background: Backgroun
             synchronized(planned) {
                 if (planned[plan.work] !== plan || turns.paused || !turns.admits(plan.work)) return
                 planned.remove(plan.work)
-                turns.enter(plan.work, plan.reasons, joinAlike = true, plan.priority)
+                turns.enter(plan.work, plan.reasons, joinAlike = true, plan.priority, plan.anchor)
             }
         if (own) run(plan, entry)
     }

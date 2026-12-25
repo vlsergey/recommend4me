@@ -227,8 +227,11 @@ training or duplicate search, a comparison or the model for an opened graded wor
 A task inherits the priority of the running task that triggered it, including through event listeners
 (`InheritedPriority`, a `ScopedValue`), unless it names its own. Within each priority the longest waiting task
 runs first. Model fields take up to 10,000 works per turn (`WorkFields`, owner, 2026-12-24).
-Manners and predictions take up to 1,000 each. All three start with the oldest stage date
-(`NextWorks`), irrespective of marking or rating. Each further batch (`Tasks.again`) joins the back of the
+Manners and predictions take up to 1,000 each. The regular tasks start with the oldest stage date
+(`NextWorks`), irrespective of marking or rating. Fitting the grade and interest models also restarts two
+tasks going down from the highest previous grade and model interest respectively (`PredictionOrder`, owner,
+2026-12-25). All three prediction tasks write both predictions and share the completion date of each work.
+Each further batch (`Tasks.again`) joins the back of the
 background queue. A task running is never stopped, but one that can go on from where it
 stopped — the encoding of the works' texts and chapters, from its cursor — asks between its steps whether
 a task the user asked for waits (`Tasks.outranked`), and gives way: planned again, "yielded" (owner,
@@ -271,7 +274,9 @@ type and its source — common, of a type, of a source and its type —: its sta
 anchor of its next run and its plan, so a stop or a crash leaves it to the next start, where its owner takes it
 (`Tasks.resumption`) and plans it again; the anchor, the dates, the outcome and the results of its last run
 (`RunningTask.result`), and how long its last five runs took. **A work has no arguments: what it is to be done of is told by the rows themselves**
-(owner, 2026-12-15: "task arguments are not allowed, only an anchor, and it must be a date") — a row keeps when what
+The owner of a task may supply one arbitrary anchor (`Tasks.plan`, `Tasks.again`, owner, 2026-12-25).
+The queue stores it as text separately from the plan time and passes it back on resumption.
+A row keeps when what
 the work reads of it changed and when the work did it, and waits between the two (a generated column, its index the
 order the work takes the rows in: `fandom.naming_waits`, `normalized_tag.removal_waits`, `facet_value_synonym.
 relating_waits`), never in the memory alone: a work resumed does what the rows say, not everything because what was
@@ -288,9 +293,10 @@ did it — when its portion was taken, before it read its models and the sites' 
 trigger requires every work done after (`StagePortions.require`: its models fitted anew, an encoder of another). A work
 is due when the stage did it before that date, or before a kind of its own data it declares it reads changed
 (`WorkStage.reads`, `WorkDatum`) — two columns of one row —, and while the stages it waits for (`after`) have nothing to
-do of it; a task takes one portion of them, the one done longest ago first, marks them done, dates what came out other
-than it was by the same moment, and plans itself again while more are due — no other parameter: those done no longer
-pass. No stage resets another's work. The predictions of the works are kept in the index of the list alone
+do of it. A task takes one portion of them in its order, marks them done, dates what came out other
+than it was by the same moment, and plans itself again while more are due. The descending prediction tasks
+keep an inclusive upper bound so that ties can span batches. The shared date excludes completed rows.
+No stage resets another's work. The predictions of the works are kept in the index of the list alone
 (`ListPredictions`), written in place where they change as it keeps them, three digits. A start plans a work only of
 what the data say — an index of another format or not brought to every work (`SearchProvider.current`), a type never
 searched — never every work again in case something changed while the application was down: what changes then is a

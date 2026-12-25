@@ -14,6 +14,7 @@ import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.refusal.assertNotFound
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.task.KeyedKind
+import io.github.vlsergey.recommend4me.task.PlannedTask
 import io.github.vlsergey.recommend4me.task.QueuedTasks
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.TasksController
@@ -61,7 +62,10 @@ class RemovalSteps(
     fun cutShort(siteId: String, source: String, how: String) {
         val now = Instant.now()
         // Of a run before this one: of a number of plan below this run's first
-        records.planned(removing(source), 0, now, now, mapOf("removal" to 1), TaskPriority.BACKGROUND)
+        records.planned(
+            0,
+            PlannedTask(removing(source), now, now, mapOf("removal" to 1), TaskPriority.BACKGROUND, null),
+        )
         stores.source(source)!!.removedItems.begun(idOf(source, siteId), now)
         when (how) {
             "before anything of it went" -> Unit

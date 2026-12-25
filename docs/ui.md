@@ -316,6 +316,10 @@ The queue shows two priorities (owner, 2026-12-21). Urgent tasks (`asked`, light
 Background tasks include automatic updates after edits and batches over works and chapters. Within each
 priority the longest waiting task runs first. The next batch takes a new place at the back of the queue.
 
+The queue and graph show three prediction tasks. The chronological task shows the date through which
+predictions are current. The two descending tasks show the upper bound of the next batch when available,
+as a grade or a percentage of predicted interest (including zero). After training they start at the top again.
+
 The page of the background works draws every kind of computation as a box and what it may start as arrows
 (`task/TaskGraph.tsx`; owner, 2026-12-15): the graph is of the code (`task-graph.ts`, `TaskGraphTest`), laid out of
 its arrows and its boxes' heights alone, left to right, the way chosen in its heading and kept in the browser

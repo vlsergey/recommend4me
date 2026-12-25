@@ -49,7 +49,7 @@ class TasksController(
         // A work waiting its turn of no plan is kept as it begins: its row told of what there is
         val unkept = (waiting.map { it.work } + listOfNotNull(running?.work)).distinct().filter { it !in known }
         val rows =
-            (kept + unkept.map { KeptTask(it, null, null, null, emptyList()) }).map { row ->
+            (kept + unkept.map { KeptTask(it, null, null, null, null, emptyList()) }).map { row ->
                 rowOf(row, running?.takeIf { it.work == row.work }, waiting, planned)
             }
         return ResponseEntity.ok(TaskQueue(rows, pause.paused))
@@ -84,12 +84,11 @@ class TasksController(
         val work = row.work
         val turn = waiting.indexOfFirst { it.work == work }
         val plan = planned.firstOrNull { it.work == work }
-        val stage = stages[work.kind]
         val type = row.type ?: work.type ?: work.source?.let(stores::source)?.type
         return TaskRow(
             what = work.what,
             durations = row.durations,
-            inPortions = stage != null,
+            inPortions = work.kind.inPortions,
             type = type,
             source = work.source,
             planned =
@@ -116,18 +115,20 @@ class TasksController(
                         it.results.map { (key, value) -> TaskResult(TaskResultKey.forValue(key), value) },
                     )
                 },
-            nextAnchor = if (stage != null) currentAsOf(work, type) else (plan?.since ?: row.nextAnchor)?.let(::utc),
+            nextAnchor = nextAnchor(row, type, plan),
         )
     }
 
-    /**
-     * Of a task over the works, the date the values of its stage of every work are current as of
-     * ([StagePortions.currentAsOf]); none of another work, or of a stage of a work never done.
-     */
-    private fun currentAsOf(work: Task<*>, type: String?): OffsetDateTime? {
-        val stage = stages[work.kind]
-        val at = if (stage == null || type == null) null else portions.currentAsOf(stage, type)
-        return at?.takeIf { it > Instant.EPOCH }?.let(::utc)
+    /** Only the task that advances a stage's chronological position shows its date. */
+    private fun nextAnchor(row: KeptTask, type: String?, plan: PlannedTask?): String? {
+        val kind = row.work.kind
+        val stage = stages[kind]
+        return when {
+            stage != null && type != null ->
+                portions.currentAsOf(stage, type)?.takeIf { it > Instant.EPOCH }?.toString()
+            kind.inPortions -> row.nextAnchor
+            else -> row.nextAnchor ?: (plan?.since ?: row.plannedSince)?.toString()
+        }
     }
 
     private fun FinishedTask.toApi() =
@@ -159,7 +160,7 @@ class TasksController(
             state = state,
             type = type,
             source = work.source,
-            inPortions = stages[work.kind] != null,
+            inPortions = work.kind.inPortions,
             since = utc(since),
             reasons = reasonsOf(reasons),
         )

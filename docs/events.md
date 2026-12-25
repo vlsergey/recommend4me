@@ -128,6 +128,8 @@ flowchart LR
     w_nameFandoms{{"nameFandoms"}}
     w_nameTags{{"nameTags"}}
     w_predictWorks{{"predictWorks"}}
+    w_predictWorksByGrade{{"predictWorksByGrade"}}
+    w_predictWorksByInterest{{"predictWorksByInterest"}}
     w_relateTagsBySites{{"relateTagsBySites"}}
     w_relistChangedWorks{{"relistChangedWorks"}}
     w_removeSiteItemTexts{{"removeSiteItemTexts"}}
@@ -210,6 +212,8 @@ flowchart LR
     e_FieldModelFitEvent --> w_fillWorkFields
     e_FieldModelSearchEvent --> w_fitFieldModels
     e_GradeModelFitEvent --> w_predictWorks
+    e_GradeModelFitEvent --> w_predictWorksByGrade
+    e_GradeModelFitEvent --> w_predictWorksByInterest
     e_InterestMarkedWorkFieldFillEvent --> w_fitGradeModels
     e_LanguageWordCountsChangeEvent --> w_makeLanguageTops
     e_RatedWorkFieldFillEvent --> w_fitGradeModels

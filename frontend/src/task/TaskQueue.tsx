@@ -7,7 +7,7 @@ import { AsyncButton } from "@/components/AsyncButton";
 import { type Reading, RefreshableSection } from "@/components/Refreshable";
 import { typeTitle } from "@/contenttype/types";
 import { ago, duration, formatTime, number } from "@/i18n/format";
-import { currentAsOf, expectedOf } from "./kindRuns";
+import { currentAsOf, expectedOf, ranked, scoreBoundary } from "./kindRuns";
 import { label, sourceTitle } from "@/i18n/label";
 import { cn } from "@/lib/utils";
 
@@ -141,8 +141,7 @@ function RowLine({ row, running = false, paused = false }: { row: TaskRow; runni
   const of = [
     row.type && typeTitle(row.type),
     row.source && sourceTitle(row.source),
-    // A task over the works goes over them a portion at a time; one of the works the user waits for, at once
-    row.inPortions && t("TaskQueue.inPortions"),
+    ranked(row) ? scoreBoundary(row) : row.inPortions && t("TaskQueue.inPortions"),
   ].filter(Boolean);
   const current = currentAsOf(row);
   return (

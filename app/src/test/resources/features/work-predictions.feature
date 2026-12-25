@@ -20,8 +20,10 @@ Feature: The expectations of the works
     Then every work of "predictsite" of "books" shows an expectation
     And the works "sea1, sea2, sea3, sea4, sea5, sea6" of "predictsite" of "books" are expected above the works "land1, land2, land3, land4, land5, land6"
     And the page of the background works lists:
-      | work         | of    | state | current       |
-      | predictWorks | books | done  | as of its run |
+      | work                   | of    | state | current       |
+      | predictWorks           | books | done  | as of its run |
+      | predictWorksByGrade    | books | done  |               |
+      | predictWorksByInterest | books | done  |               |
     When the user grades the works "road1, road2, road3, road4, road5, road6" of "predictsite" 1
     And the user presses on the page of the models of "books":
       | press         |

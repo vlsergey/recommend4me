@@ -308,10 +308,17 @@ training (`Recommendations.retrain`, the work `train`, asked when the user's act
 the graded works alone and takes seconds; the average work it centres the vectors and the numbers
 by is kept in the model database (`average_work`, `AverageWorkRepository`) — counted by a pass over
 every work only when none is kept, or the encoders or the directions of the sets changed since
-(`AverageWork.basis`). Its end begins the pass of the expectations (`WorkPredictions`, the tasks
-`predictWorks` of every work of a type, never asked): every work done before the model is to be done
-again, a thousand at a time, those done longest ago first; scored by the model kept of the fields the index of the list keeps, the predictions that
-changed as the index keeps them written into it in place (`ListPredictions`), and the average work counted along — every
+(`AverageWork.basis`). When training finishes, `WorkPredictions` schedules three background tasks per type.
+`predictWorks` continues with the oldest computation date. `predictWorksByGrade` and
+`predictWorksByInterest` restart from the highest previous predicted grade and model interest, respectively,
+down to zero. Each takes up to 1,000 items. The latter two use the last score read before the batch wrote
+its results as an inclusive upper bound. A new model clears these bounds even if a task is already waiting.
+The queue stores each task's arbitrary text anchor separately from the date it was planned.
+
+All three compute both predictions and share `work_predicting_done`. A completed row drops out of all
+three selections, including ties at the bound. The chronological task also handles missing predictions,
+later edits and works that were waiting for their fields. Only this task advances the stage's displayed date.
+Each batch updates changed predictions in place (`ListPredictions`) and counts toward one average work — every
 vector of an item as the scoring reads it, every work's features (`AverageCount`). Where the counting
 stands — the model, the sums counted so far — is kept in the model database (`score_sweep`), so a
 restart of the application goes on with it. At the end of the pass the average work counted is kept for the next
@@ -491,14 +498,12 @@ THE VALUES A WORK IS GIVEN ARE KEPT FOR THE FILTERS (user, 2026-11-17) — IN TH
 ALONE, NEVER IN A DATABASE (user, 2026-11-18): a filter of the list runs no model. THE MODELS AND THE
 VALUES GO IN STAGES, BY TASKS OVER THE WORKS (owner, 2026-11-19, `docs/computations.md`): the pass of
 a source's facets fits their models alone (and a calibrated facet's cutoff) and tells it
-(`FieldModelFitEvent`); then three tasks over the works, each one of a type over every work after every
-other task, the marked and rated told apart from no others (owner, 2026-12-15), up to 10,000 works per turn
-for model fields and 1,000 for manners and predictions, those the stage did longest ago first — those it never did before
-every other —, nothing kept of where a stage stands but when it did each work (`NextWorks`): the fields the models give (`WorkFields`, the task
-`fillWorkFields`) — made (`WorkModelValues`), compared with those the documents keep, the documents
-whose values changed made anew —, after the vectors of the site's text fields are dated (`TextVectors`,
-`encodeSiteItemTexts`, a task of the site's items; of a work the user waits on, at once), and the expected grade and
-interest (`WorkPredictions`, `predictWorks`). The
+(`FieldModelFitEvent`). The regular tasks take the oldest work first (`NextWorks`), irrespective of
+marks or grades (owner, 2026-12-15). They take up to 10,000 works per turn for model fields and 1,000
+for manners and predictions. Once `TextVectors` (`encodeSiteItemTexts`) dates the vectors of the site's
+text fields, `WorkFields` (`fillWorkFields`) compares the model values (`WorkModelValues`) with those in
+the list documents and rewrites changed documents. `WorkPredictions` (`predictWorks`) then updates the
+expected grade and interest. Training also starts the two descending prediction tasks above. The
 two documents of the search by words are updated independently per site (`WorkTexts`). `indexSiteFields`
 reads site fields changed since `site_indexed_at`. `indexChapterTexts` reads chapters changed since
 `chapter_indexed_at`. Neither depends on answers, normalized dictionaries or list updates. When each stage was last done of an item is

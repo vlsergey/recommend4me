@@ -9,7 +9,7 @@ import { formatTime, formatTimeShort, number } from "@/i18n/format";
 import { sourceShort, sourceTitle } from "@/i18n/label";
 import { usePref } from "@/lib/usePref";
 import { cn } from "@/lib/utils";
-import { currentAsOf, expectedOf, linesOf, type RunLine, rowsByKind, stateOf } from "./kindRuns";
+import { currentAsOf, expectedOf, linesOf, type RunLine, rowsByKind, scoreBoundary, stateOf } from "./kindRuns";
 import { span, TASKS_READING } from "./TaskQueue";
 import { graph } from "./task-graph";
 import { type Drawing, drawn, GAP, STRATEGIES, type Strategy } from "./graphDrawing";
@@ -233,11 +233,14 @@ function KindsGraph({ queue, stats, shape, strategy, hide }: { queue?: Queue; st
   );
 }
 
-/** The characters a run's line takes: the site's short name, the state's words, the time of being current, the marks. */
+function position(row: TaskRow): string {
+  return scoreBoundary(row) ?? formatTimeShort(currentAsOf(row));
+}
+
+/** The characters a run's line takes: the site's short name, the state's words, the position, the marks. */
 function lineChars(line: RunLine, t: Translate): number {
   const site = line.source ? sourceShort(line.source).length : 0;
-  const current = currentAsOf(line.row);
-  return site + textOf(line.row, t).length + (current ? formatTimeShort(current).length : 0) + LINE_ROOM;
+  return site + textOf(line.row, t).length + position(line.row).length + LINE_ROOM;
 }
 
 /** A kind's box: its name cut to two lines, a line of every run, if shown — every word whole in its hint. */
@@ -344,7 +347,7 @@ function RunLines({ line }: { line: RunLine }) {
       className: "text-muted-foreground",
     },
   }[stateOf(row)];
-  const current = currentAsOf(row);
+  const current = position(row);
   return (
     <span className="flex items-center gap-1 whitespace-nowrap tabular-nums">
       {TypeIcon && <TypeIcon className="size-3 shrink-0 text-muted-foreground" />}
@@ -353,7 +356,7 @@ function RunLines({ line }: { line: RunLine }) {
         {look.icon}
         {textOf(row, t)}
       </span>
-      {current && <span className="ml-auto pl-1 text-muted-foreground">{formatTimeShort(current)}</span>}
+      {current && <span className="ml-auto pl-1 text-muted-foreground">{current}</span>}
     </span>
   );
 }
@@ -367,7 +370,7 @@ function textOf(row: TaskRow, t: Translate): string {
 
 /** All a box shows of a row, as one text: what tells the sites of a type alike or apart. */
 function told(row: TaskRow, t: Translate): string {
-  return `${stateOf(row)}|${textOf(row, t)}|${formatTimeShort(currentAsOf(row))}`;
+  return `${stateOf(row)}|${textOf(row, t)}|${position(row)}`;
 }
 
 /**
@@ -393,6 +396,7 @@ function hintOf(line: RunLine, t: Translate): string {
     [state, last, where, results].filter(Boolean).join("; "),
     usually && `(${usually})`,
     current && t("TaskQueue.currentAsOf", { time: formatTime(current) }),
+    scoreBoundary(row),
   ]
     .filter(Boolean)
     .join(" ");

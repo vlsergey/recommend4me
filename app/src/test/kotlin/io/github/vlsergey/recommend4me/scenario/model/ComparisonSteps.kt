@@ -13,6 +13,7 @@ import io.github.vlsergey.recommend4me.duplicate.PairComparisonsController
 import io.github.vlsergey.recommend4me.model.ModelController
 import io.github.vlsergey.recommend4me.model.ModelsController
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.task.PlannedTask
 import io.github.vlsergey.recommend4me.task.QueuedTasks
 import io.github.vlsergey.recommend4me.task.Task
 import io.github.vlsergey.recommend4me.task.WholeKind
@@ -67,12 +68,15 @@ class ComparisonSteps(
         val now = Instant.now()
         // Of a run before this one: of a number of plan below this run's first
         records.planned(
-            Task(WholeKind.COMPARE_GRADE_SCORERS, type = type),
             0,
-            now,
-            now,
-            mapOf("asked" to 1),
-            TaskPriority.ASKED,
+            PlannedTask(
+                Task(WholeKind.COMPARE_GRADE_SCORERS, type = type),
+                now,
+                now,
+                mapOf("asked" to 1),
+                TaskPriority.ASKED,
+                null,
+            ),
         )
         stopped = now
     }

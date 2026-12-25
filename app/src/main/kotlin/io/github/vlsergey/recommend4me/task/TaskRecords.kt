@@ -7,17 +7,18 @@ import java.time.Instant
 /**
  * A work the last run of the application left undone: planned, waiting its turn or running; why, and of what priority.
  */
-data class LeftTask(val work: Task<*>, val reasons: Map<String, Int>, val priority: TaskPriority)
+data class LeftTask(val work: Task<*>, val reasons: Map<String, Int>, val priority: TaskPriority, val anchor: String?)
 
 /**
  * The row the queue keeps of a kind of work and of what it is of: the content type it is of ([type], a source's work of
- * the type of its source), when its next run is anchored ([nextAnchor]: since when it is planned), its last run, and
- * how long its last runs not given up took ([durations], in milliseconds, the last first).
+ * the type of its source), when it was planned, the position to resume from, its last run, and how long its last runs
+ * not given up took ([durations], in milliseconds, the last first).
  */
 class KeptTask(
     val work: Task<*>,
     val type: String?,
-    val nextAnchor: Instant?,
+    val plannedSince: Instant?,
+    val nextAnchor: String?,
     val last: FinishedTask?,
     val durations: List<Long>,
 )
@@ -33,15 +34,11 @@ interface TaskRecords {
     /** The first plan's number of this run of the application: those of the runs before are below. */
     val firstPlan: Long
 
-    /** The [work] planned, its plan [planNo], for [due], since [since], for the [reasons], of the [priority]. */
-    fun planned(
-        work: Task<*>,
-        planNo: Long,
-        due: Instant,
-        since: Instant,
-        reasons: Map<String, Int>,
-        priority: TaskPriority,
-    )
+    /** Save the plan and its anchor in the same update. */
+    fun planned(planNo: Long, plan: PlannedTask)
+
+    /** A new request joined a task already waiting its turn. */
+    fun reanchor(work: Task<*>, anchor: String?)
 
     /** The [work] begun: running. */
     fun began(work: Task<*>)
@@ -52,7 +49,7 @@ interface TaskRecords {
     /** The [work] of the plan [planNo] ended — done, failed or given up: done, unless a newer plan came meanwhile. */
     fun ended(work: Task<*>, planNo: Long)
 
-    /** The works of the kind [what] the last run of the application left undone: taken, kept no more. */
+    /** Plans the previous run left for [what]. Keep them recoverable until a new plan replaces them. */
     fun left(what: TaskKind): List<LeftTask>
 
     /** Every row kept, of the kinds still done. */

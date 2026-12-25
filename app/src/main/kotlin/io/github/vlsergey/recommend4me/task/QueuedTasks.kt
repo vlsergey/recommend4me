@@ -8,7 +8,6 @@ import io.github.vlsergey.recommend4me.database.app.tables.references.TASK
 import io.github.vlsergey.recommend4me.settings.Settings
 import io.github.vlsergey.recommend4me.source.Source
 import java.time.Duration
-import java.time.Instant
 import org.jooq.Condition
 import org.slf4j.LoggerFactory
 import org.springframework.boot.context.event.ApplicationReadyEvent
@@ -40,24 +39,22 @@ class QueuedTasks(app: AppDatabase, private val sources: List<Source>) : TaskRec
     /** The plans of the runs of the application before this one. */
     private val leftBehind: Condition = TASK.PLAN_NO.lt(firstPlan)
 
-    override fun planned(
-        work: Task<*>,
-        planNo: Long,
-        due: Instant,
-        since: Instant,
-        reasons: Map<String, Int>,
-        priority: TaskPriority,
-    ) {
-        kept(work)
+    override fun planned(planNo: Long, plan: PlannedTask) {
+        kept(plan.work)
         db.update(TASK)
             .set(TASK.STATUS, SCHEDULED)
             .set(TASK.PLAN_NO, planNo)
-            .set(TASK.DUE, due)
-            .set(TASK.NEXT_ANCHOR, since)
-            .set(TASK.REASONS, told(reasons))
-            .set(TASK.PRIORITY, priority.value)
-            .where(keys.of(work))
+            .set(TASK.DUE, plan.due)
+            .set(TASK.PLANNED_SINCE, plan.since)
+            .set(TASK.NEXT_ANCHOR, plan.anchor)
+            .set(TASK.REASONS, told(plan.reasons))
+            .set(TASK.PRIORITY, plan.priority.value)
+            .where(keys.of(plan.work))
             .execute()
+    }
+
+    override fun reanchor(work: Task<*>, anchor: String?) {
+        db.update(TASK).set(TASK.NEXT_ANCHOR, anchor).where(keys.of(work), TASK.PLAN_NO.isNotNull).execute()
     }
 
     override fun began(work: Task<*>) {
@@ -72,6 +69,7 @@ class QueuedTasks(app: AppDatabase, private val sources: List<Source>) : TaskRec
             if (run.givenUp) row.durations.orEmpty().toList()
             else (listOf(Duration.between(run.began, run.ended).toMillis()) + row.durations.orEmpty()).take(KEPT_RUNS)
         db.update(TASK)
+            .set(TASK.LAST_PLANNED_SINCE, run.plannedSince)
             .set(TASK.LAST_ANCHOR, run.anchor)
             .set(TASK.LAST_BEGAN, run.began)
             .set(TASK.LAST_ENDED, run.ended)
@@ -91,6 +89,7 @@ class QueuedTasks(app: AppDatabase, private val sources: List<Source>) : TaskRec
             .set(TASK.STATUS, DONE)
             .setNull(TASK.PLAN_NO)
             .setNull(TASK.DUE)
+            .setNull(TASK.PLANNED_SINCE)
             .setNull(TASK.NEXT_ANCHOR)
             .setNull(TASK.REASONS)
             .setNull(TASK.PRIORITY)
@@ -101,12 +100,13 @@ class QueuedTasks(app: AppDatabase, private val sources: List<Source>) : TaskRec
     override fun left(what: TaskKind): List<LeftTask> {
         val rows = db.selectFrom(TASK).where(TASK.WHAT.eq(what.value), leftBehind).fetch()
         if (rows.isEmpty()) return emptyList()
-        letGo(TASK.WHAT.eq(what.value).and(leftBehind))
+        // Keep the position until the replacement plan is persisted. forget() retires unclaimed rows.
         return rows.map { r ->
             LeftTask(
                 workOf(r, what),
                 parsed(r.reasons.orEmpty()),
                 TaskPriority.entries.firstOrNull { it.value == r.priority } ?: TaskPriority.BACKGROUND,
+                r.nextAnchor,
             )
         }
     }
@@ -114,7 +114,14 @@ class QueuedTasks(app: AppDatabase, private val sources: List<Source>) : TaskRec
     override fun rows(): List<KeptTask> =
         db.selectFrom(TASK).orderBy(TASK.WHAT, TASK.TYPE_ID, TASK.SOURCE_ID).fetch().mapNotNull { r ->
             val what = kindOf(r.what!!) ?: return@mapNotNull null
-            KeptTask(workOf(r, what), r.typeId, r.nextAnchor, finished(r), r.durations.orEmpty().filterNotNull())
+            KeptTask(
+                workOf(r, what),
+                r.typeId,
+                r.plannedSince,
+                r.nextAnchor,
+                finished(r),
+                r.durations.orEmpty().filterNotNull(),
+            )
         }
 
     override fun lastRun(work: Task<*>): FinishedTask? =
@@ -157,6 +164,7 @@ class QueuedTasks(app: AppDatabase, private val sources: List<Source>) : TaskRec
             .set(TASK.STATUS, DONE)
             .setNull(TASK.PLAN_NO)
             .setNull(TASK.DUE)
+            .setNull(TASK.PLANNED_SINCE)
             .setNull(TASK.NEXT_ANCHOR)
             .setNull(TASK.REASONS)
             .setNull(TASK.PRIORITY)
@@ -188,7 +196,7 @@ class QueuedTasks(app: AppDatabase, private val sources: List<Source>) : TaskRec
             else
                 FinishedTask(
                     workOf(r, what),
-                    r.lastAnchor ?: began,
+                    r.lastPlannedSince ?: began,
                     began,
                     r.lastEnded!!,
                     parsed(r.lastReasons.orEmpty()),
@@ -196,6 +204,7 @@ class QueuedTasks(app: AppDatabase, private val sources: List<Source>) : TaskRec
                     failed = r.lastOutcome == FAILED,
                     givenUp = r.lastOutcome == GIVEN_UP,
                     wentOn = r.lastWentOn == true,
+                    anchor = r.lastAnchor,
                 )
         }
 

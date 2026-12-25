@@ -6,7 +6,7 @@ and the queue of its computations with their last runs.
 | Table | What it holds |
 |---|---|
 | `setting` | a setting by its name ("encoder.text", "source.<id>.…", "job.<id>.running"), its value as text |
-| `task` | the queue of the computations, one row of every kind of work and of what it is of (owner, 2026-12-15): its code (`what`) and its scope — common to every work and site, of a content type (`type_id`), of a source (`source_id`, its type with it) —, the three its key; its status (scheduled, running, done); of a work planned, the anchor of its next run (`next_anchor`: since when it is planned), when it is due, why, its priority and its plan's number — a number below the first of a run of the application is of a run before, planned again at the start by its owner; of its last run, its anchor, when it began and ended, its outcome (done, failed, given up), whether it left the rest to the next run, why it ran and what it told it made (`last_results`); how long its last five runs not given up took (`durations`) |
+| `task` | One row per kind and scope (common, type or source), with its status, plan number, due time, reasons and priority. The plan time (`planned_since`) and optional text position (`next_anchor`) are independent. Each owner resumes its pending plans on startup. The row also records the last run's plan time and position (`last_planned_since`, `last_anchor`), start and end, outcome, continuation, reasons and results, and the durations of the last five runs that were not given up. |
 
 The diagram is made of the migrations by `SchemaDocsTest`: change it with them.
 
@@ -22,12 +22,12 @@ erDiagram
         VARCHAR type_id "null"
         VARCHAR source_id "null"
         VARCHAR status
-        TIMESTAMPTZ next_anchor "null"
+        TIMESTAMPTZ planned_since "null"
         TIMESTAMPTZ due "null"
         VARCHAR reasons "null"
         VARCHAR priority "null"
         BIGINT plan_no "null"
-        TIMESTAMPTZ last_anchor "null"
+        TIMESTAMPTZ last_planned_since "null"
         TIMESTAMPTZ last_began "null"
         TIMESTAMPTZ last_ended "null"
         VARCHAR last_outcome "null"
@@ -35,5 +35,7 @@ erDiagram
         VARCHAR last_reasons "null"
         VARCHAR last_results "null"
         BIGINT_ARRAY durations "null"
+        VARCHAR next_anchor "null"
+        VARCHAR last_anchor "null"
     }
 ```

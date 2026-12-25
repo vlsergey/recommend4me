@@ -10,6 +10,7 @@ import io.github.vlsergey.recommend4me.api.model.TaskRow
 import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.suggestion.CountingSuggester
 import io.github.vlsergey.recommend4me.task.TasksController
+import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -146,8 +147,9 @@ class TaskSteps(
      * milliseconds, as the stage keeps its dates.
      */
     private fun currentSinceBegun(work: TaskRow) =
-        work.last?.let { last -> work.nextAnchor?.let { !it.isBefore(last.began.truncatedTo(ChronoUnit.MILLIS)) } } ==
-            true
+        work.last?.let { last ->
+            work.nextAnchor?.let { !OffsetDateTime.parse(it).isBefore(last.began.truncatedTo(ChronoUnit.MILLIS)) }
+        } == true
 
     /**
      * Where a work over the works stopped, as its last run on the page tells it: the end of the works it was to do, or
