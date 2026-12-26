@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.source.f95zone
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.MemorySourceContext
+import io.github.vlsergey.recommend4me.source.PageNotReady
 import io.github.vlsergey.recommend4me.source.ParsedPage
 import io.github.vlsergey.recommend4me.source.SourceContext
 import java.sql.Connection
@@ -85,8 +86,8 @@ class F95GamesTest {
                 javaClass.getResource("/source-f95zone/pages/reviews/159108-page1.html")!!.readText(),
                 now,
             )
-        // No game known for these reviews yet, so the source did not read them.
-        assertEquals(ParsedPage(emptyList()), source.captureWithKeys(reviews, context))
+        // Real reviews wait for the game without an empty result that would discard the capture.
+        assertFailsWith<PageNotReady> { source.captureWithKeys(reviews, context) }
         val reviewed = memory.items.upsert(ItemHead("159108", F95Client.threadUrl(159108), "Lorem Ipsum", "v0.97"), now)
         for ((page, items) in
             listOf(thread to listOf(game), dictionary to emptyList(), reviews to listOf(reviewed.id))) {

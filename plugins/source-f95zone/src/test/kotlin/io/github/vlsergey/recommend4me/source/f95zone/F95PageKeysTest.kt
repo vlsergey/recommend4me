@@ -1,6 +1,8 @@
 package io.github.vlsergey.recommend4me.source.f95zone
 
 import io.github.vlsergey.recommend4me.source.CapturedPage
+import io.github.vlsergey.recommend4me.source.ItemHead
+import io.github.vlsergey.recommend4me.source.MemorySourceContext
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -55,6 +57,15 @@ class F95PageKeysTest {
         assertTrue(keys("threads/317174/page-2", first).isEmpty())
         assertTrue(keys("threads/317174/post-1", first).isEmpty())
         assertTrue(keys("threads/317174/", html("latest-alpha")).isEmpty())
+    }
+
+    @Test
+    fun `a known game alone gives no information on an empty reviews page`() {
+        val context = MemorySourceContext()
+        val url = "https://f95zone.to/threads/159108/reviews/"
+        context.items.upsert(ItemHead("159108", url, "Game"), Instant.EPOCH)
+        val empty = CapturedPage(url, html("reviews/empty"), Instant.EPOCH)
+        assertTrue(source.captureWithKeys(empty, context).empty)
     }
 
     @Test

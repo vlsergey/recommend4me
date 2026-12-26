@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.source.f95zone
 import io.github.vlsergey.recommend4me.source.BrowserTracking
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.ItemHead
+import io.github.vlsergey.recommend4me.source.PageNotReady
 import io.github.vlsergey.recommend4me.source.ParsedPage
 import io.github.vlsergey.recommend4me.source.SourceContext
 import java.net.URI
@@ -51,8 +52,9 @@ class F95Pages(private val client: SourceClient, private val reading: ReviewRead
 
     /** A page of the reviews of a known game, the site's thread [site]. */
     private fun reviews(site: String, page: CapturedPage, context: SourceContext?): ParsedPage {
-        val id = context?.let { it.items.idOf(site) ?: return EMPTY }
         val parsed = ReviewPageParser.parse(page.html)
+        if (parsed.reviews.isEmpty()) return EMPTY
+        val id = context?.let { it.items.idOf(site) ?: throw PageNotReady("Reviews awaiting their game") }
         if (context != null && id != null)
             F95Reviews(context, client.of(context), ReviewQueue(context.database)).save(id, parsed)
         return ParsedPage(listOfNotNull(id), F95PageKeys.reviews(site, parsed))
