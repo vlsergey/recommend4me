@@ -523,7 +523,8 @@ comparisons and denials. Attribute beliefs and note later corrections.
 
 - **events** — What happens in order, from brief encounters to turning points? Keep each event in one statement.
 - **place** and **time** — Where and when does each scene unfold, even briefly or in a flashback?
-  Name rooms and vehicles. Track dates, duration, time of day, seasons, holidays, eras, school years, jumps and parallel timelines.
+  Track moves within a location, rooms and vehicles. Note dates, duration, time of day, seasons, holidays,
+  eras, school years, jumps and parallel timelines.
 - **society** — Which groups, institutions and social circles shape a scene? Give names, members and leaders.
 - **situations** — What do people actually do together or alone? Notice ordinary routines, journeys, shared
   spaces, gestures, physical contact, care and the objects used, as well as confrontations.
@@ -567,8 +568,10 @@ of individual storylines. A narrator and anyone central in at least a quarter of
 Both members of a pairing with a main character are main. Everyone else who acted or spoke in any portion
 is **secondary** (owner, 2026-12-09).
 
-Compare the cast with the sites after reading. Record agreement, a named lead who only acts in a supporting
-role, a named character who never acts, or a lead the sites missed.
+After reading, compare the cast with the sites. Note agreement, changed roles, inactive names and missing leads.
+Check publication details (`service`) once per work, even for a single portion. Use `book.editions` and
+`book.series` to identify the version and its position on each site. Keep other publication claims attributed
+to their source. A volume number says nothing about when the story takes place.
 
 ### Matcher
 
