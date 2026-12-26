@@ -389,8 +389,9 @@ advance. Assess reading, classifying, stating a fact and quoting it separately.
 2. **The matcher** checks each statement against general tags and tags of the work's universes. Start with
    its group if present and follow the meaning across groups. A hug in a statement about tone can establish
    a situation. Check the participants, timing and outcome. Apply the most specific tag for each supported meaning.
-   If only a broader tag fits, apply it and propose the narrower one. If none fits, propose a tag in the
-   statement's own terms. Keep each proposal with its evidence and work, separate from confirmed matches.
+   If only a broader tag fits, apply it. Propose a narrower one only if the distinction helps a reader
+   choose books (§9.3). Keep scene details in the statement. If no tag fits, propose the useful category
+   in the statement's own terms. Keep proposals with their evidence and work, separate from confirmed matches.
    **Account for each name in a statement**
    within the [evidence rules](#evidence-and-omissions) (owner, 2026-12-09, of a city where most of a work happens
    left with its country alone). Each place,
@@ -563,7 +564,8 @@ of an offstage deed alone gives no acting role. Distinguish each story universe 
 ### Composer
 
 Use the [portion rules](#7a-a-work-larger-than-a-readers-context). Resolve identities and outcomes in story
-order, keeping flashbacks and framing scenes distinct. Record the overall ending separately from the outcomes
+order, keeping flashbacks and framing scenes distinct. When accounts conflict, preserve who said what
+and when. Leave unresolved details open. Record the overall ending separately from the outcomes
 of individual storylines. A narrator and anyone central in at least a quarter of the portions are **main**.
 Both members of a pairing with a main character are main. Everyone else who acted or spoke in any portion
 is **secondary** (owner, 2026-12-09).
@@ -605,8 +607,12 @@ The agents decide by these alone; every decision quotes the rule it follows.
    лорд") is split into the two; its works get both; it is kept only if it is a fixed name of its own (a site's genre
    that means one thing as a whole).
 3. **Wider and narrower.** A narrower tag goes under the wider one; a work gets the narrowest that says what it has,
-   the wider ones follow from the hierarchy. A narrower tag is made only when it is something a reader chooses by
-   (a canon event, a named death, a particular deviation), never for a shade one work alone has.
+   the wider ones follow from the hierarchy. Before proposing or creating a narrower tag, ask what
+   a reader would gain by selecting it instead of its parent. Compare the actual works. If changing
+   a detail leaves the reason to choose the book the same, keep that detail in the evidence.
+   For instance, use «Угроза оружием» or, where the distinction matters, «Угроза холодным оружием».
+   A knife, sword, dagger or kunai in that scene does not warrant a separate threat tag (owner, 2026-12-26).
+   Apply the same test to existing siblings. Merge equivalent choices and check the affected works.
 4. **The universe of a tag.** A tag that names anything of one universe (its people, places, events, terms, years of
    its school) is of that universe; a tag that would fit any work is general. A general idea of one universe
    ("Гарри — девушка") is of the universe; its general form ("смена пола персонажа") is a general tag above it.
@@ -618,7 +624,9 @@ The agents decide by these alone; every decision quotes the rule it follows.
 6. **A name.** In Russian, a noun phrase, as the canon names it (the published translation; a Fandom wiki's title
    when there is none); a deviation as "<who> — <what>" ("Снейп — опекун Гарри"); a time as the century, decade,
    year or the universe's era by its canon name; no site's format, no work's wording.
-7. **A new tag** is made when a statement has no tag saying it, and either two works read so far state it, or it is
+7. **A new tag** must help a reader choose a book (rule 3). Two works establish recurrence.
+   Count them at the level useful for classification, even if the details differ. Create the tag when
+   no existing tag expresses that meaning and either two works read so far state it or it is
    a canon event, a canon place or a canon era of the universe (named by the canon itself). Otherwise the statement
    waits, kept, for a second work. **Every tag added is generalized** (owner, 2026-12-09): the piece of the hierarchy around
    it is looked at — its parents, its siblings — and, where it has no parent, a wider tag saying it is searched for

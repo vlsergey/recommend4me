@@ -12,7 +12,8 @@ Submit matches together by field. Once the whole text is read and all universes 
 complete. A crossover discovered later can be added without reopening it.
 
 The tagging session handles the dictionary while readers and matchers analyse works. Compare proposals
-across portions. When two distinct works support the same meaning, apply [§9.7](docs/tagging.md#9-the-rules-of-the-dictionary-for-the-ai),
+across portions. Group details by what a reader would choose a book for. When two distinct works
+support that meaning, apply [§9.3 and §9.7](docs/tagging.md#9-the-rules-of-the-dictionary-for-the-ai),
 review the hierarchy, and match the result back to both works. Keep proposals and verified matches separate in reports.
 
 The owner authorizes automatic requests to the `recommend4me (data)` session for missing canonical characters.
