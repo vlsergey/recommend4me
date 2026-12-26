@@ -1,6 +1,8 @@
 package io.github.vlsergey.recommend4me.worklist
 
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.item.ItemOrder
+import io.github.vlsergey.recommend4me.model.Predicted
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,6 +32,37 @@ class ListKeptRowsTest {
             numbers = numbers,
             title = title,
         )
+
+    @Test
+    fun `the formula caps each factor before paging and breaks ties by the original grade then interest`() {
+        temporaryIndex { index ->
+            val predictions =
+                listOf(
+                    Predicted(5.0, 1.0),
+                    Predicted(8.0, 0.8),
+                    Predicted(10.0, 0.5),
+                    Predicted(21.0, 0.5),
+                    Predicted(4.0, 1.5),
+                    Predicted(0.0, 0.1),
+                    Predicted(0.0, 0.9),
+                    Predicted(11.0, null),
+                    null,
+                )
+            val items = predictions.indices.map { row(it + 1L) }
+            val values = predictions.map { RowValues.of(null, it, null, null, answered = false) }
+            assertEquals(listOf(5.0, 6.4, 5.0, 5.0, 4.0, 0.0, 0.0, 10.0, null), values.map { it.expected })
+            val byKey = items.map { it.key }.zip(values).toMap()
+            index.replace(items)
+            index.setValues(byKey)
+            index.commit()
+            fun page(order: ItemOrder, offset: Int = 0, limit: Int = items.size) =
+                ListMarking.page(index, emptyMap(), "", byKey.keys, true, order, offset, limit).second.map { it.id }
+            assertEquals(listOf(8L, 2L, 4L), page(ItemOrder.SCORE, limit = 3))
+            assertEquals(listOf(3L, 1L, 5L, 7L, 6L, 9L), page(ItemOrder.SCORE, offset = 3))
+            assertEquals(listOf(4L, 8L, 3L, 2L, 1L, 5L, 7L, 6L, 9L), page(ItemOrder.GRADE))
+            assertEquals(listOf(5L, 1L, 7L, 2L, 4L, 3L, 6L, 8L, 9L), page(ItemOrder.INTEREST))
+        }
+    }
 
     @Test
     fun `a document read as written is its row's, and is no longer of a row changed in anything it holds`() {

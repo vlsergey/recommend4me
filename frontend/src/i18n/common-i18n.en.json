@@ -71,7 +71,7 @@
   "SortMenu.relevance": "By relevance",
   "SortMenu.score": "By the formula",
   "SortMenu.score.short": "Formula",
-  "SortMenu.score.title": "The predicted grade times the chance of interest, the best first",
+  "SortMenu.score.title": "Predicted grade (0–10) × interest (0–100%). Ties go to the higher original grade, then higher interest",
   "SortMenu.searching": "During a search, works are sorted by relevance",
   "SortMenu.surprise": "Unexpected",
   "SortMenu.surprise.short": "Surprises",

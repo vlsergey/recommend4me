@@ -1,13 +1,14 @@
 package io.github.vlsergey.recommend4me.interest
 
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.rating.Grades
 
 /**
  * WHETHER A WORK IS INTERESTING AT ALL — beside how good it is, not instead of it: a work the model would grade 10 may
  * be of no interest to the user. The user marks one of three levels ([LEVELS]: not interesting, neutral, interesting;
  * owner, 2026-12-14: "instead of two marks make three, the middle neutral"). Its interest is of 0..1: not interesting
  * 0, interesting 1, and the neutral where the model of interest places it (owner: "what the neutral is, the model is to
- * work out itself"). The list sorted by the formula puts the works by the prediction times the interest.
+ * work out itself"). The list's formula multiplies the two predictions within their scales.
  *
  * What the user said decides — the mark alone: a grade says nothing of interest, and a mark nothing of the grade (the
  * user's rule: what was once taken over from the grades stays as marks, nothing is taken over by itself). Every other
@@ -40,12 +41,11 @@ object Interest {
         }
 
     /**
-     * What the list sorted by the formula sorts by: the [score] times the [interest] — the score as the scale shows it,
-     * below its 0 a 0: an interest multiplying a negative score would put the more interesting work lower; the interest
-     * within 0..1 — or the score alone without an interest.
+     * Limit each factor before multiplying so an extreme grade cannot outweigh low interest. Without an interest
+     * estimate use the grade on its own scale. The original values break ties.
      */
     fun expected(score: Double, interest: Double?): Double =
-        if (interest != null) score.coerceAtLeast(0.0) * interest.coerceIn(0.0, 1.0) else score
+        score.coerceIn(0.0, Grades.MAX_SCORE) * (interest?.coerceIn(0.0, 1.0) ?: 1.0)
 }
 
 /**

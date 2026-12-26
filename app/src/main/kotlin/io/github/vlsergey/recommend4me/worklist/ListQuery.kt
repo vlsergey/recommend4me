@@ -128,7 +128,7 @@ internal object ListQuery {
         val updated = ITEM.UPDATED.desc()
         val key = ITEM.ITEM_KEY.asc()
         return when (order) {
-            ItemOrder.SCORE -> predictions(ITEM.EXPECTED, ITEM.PREDICTION)
+            ItemOrder.SCORE -> listOf(down(ITEM.EXPECTED)) + predictions(ITEM.PREDICTION, ITEM.INTEREST)
             ItemOrder.INTEREST -> predictions(ITEM.INTEREST, ITEM.PREDICTION)
             ItemOrder.GRADE -> predictions(ITEM.PREDICTION, ITEM.INTEREST)
             ItemOrder.ADDED -> listOf(ITEM.ADDED.desc(), updated, key)

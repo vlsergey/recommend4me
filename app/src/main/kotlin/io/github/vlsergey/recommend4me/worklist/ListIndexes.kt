@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.worklist
 
+import db.worklist.CappedFormula
 import db.worklist.ConsumerPlacesGone
 import db.worklist.ListDatesTyped
 import db.worklist.ListFieldsSet
@@ -51,6 +52,7 @@ class ListIndexes(
                         ListDatesTyped,
                         PiecesKeyGone,
                         ListFieldsSet(databases.dictionaries.dsl),
+                        CappedFormula,
                     ),
                 )
             store to ListIndex(store)

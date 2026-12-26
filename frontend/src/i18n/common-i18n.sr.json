@@ -71,7 +71,7 @@
   "SortMenu.relevance": "Po relevantnosti",
   "SortMenu.score": "Po formuli",
   "SortMenu.score.short": "Formula",
-  "SortMenu.score.title": "Predviđena ocena puta verovatnoća interesa, najbolji prvo",
+  "SortMenu.score.title": "Predviđena ocena (0–10) × interesovanje (0–100%). Ako je proizvod isti, prednost ima viša izvorna ocena, zatim veće interesovanje",
   "SortMenu.searching": "Dok traje pretraga, dela idu po relevantnosti",
   "SortMenu.surprise": "Neočekivana",
   "SortMenu.surprise.short": "Iznenađenja",

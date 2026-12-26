@@ -167,6 +167,11 @@ the line is the same. What comes takes the passage's place in the card and on th
 the card moving; the snippet the user judges stays the passage the card came with. A place not found leaves the
 passage, and nothing says it was asked.
 
+The **Formula** order limits the predicted grade to 0–10 and interest to 0–100% before multiplying.
+For example, a grade of 21 at 50% gives 5 and ranks below 8 at 80% (6.4). Without an interest mark
+or estimate, the limited grade alone counts. Ties go first to the higher original grade and then
+to the higher original interest. The separate grade and interest orders keep their original values.
+
 The list of works counts matching site items before grouping them (#166). The server pages these items
 in order, then sends one card per work in that page. The first item encountered sets the position of
 a work. Its card can come from a different matching item. The board keeps the first card per `work`

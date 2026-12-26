@@ -5408,8 +5408,9 @@ components:
     ItemSort:
       type: string
       description: |
-        SCORE - by the formula: the prediction times the interest (ItemSummary.interest's place, else ItemSummary.modelInterest; the
-        prediction alone without one), then by prediction; INTEREST - by the interest, then by
+        SCORE ranks by predicted grade limited to 0..10 times interest limited to 0..1, then by the original
+        grade and interest, all descending. Interest uses the user's mark or falls back to modelInterest.
+        Without either, the formula uses the limited grade alone. INTEREST - by the interest, then by
         prediction; GRADE - by prediction, then by the interest; UPDATED - newest update first; ADDED - the
         newest in the application first (first seen); NUMBER - by a number, the largest
         first; SURPRISE - the graded works the model that had not seen them (ItemSummary.heldOut)
@@ -5937,8 +5938,8 @@ components:
           format: double
           description: |
             Where the model of interest places the work, 0..1 - the not interesting at 0, the interesting at 1, the
-            neutral where the model learnt it; none without the model. The list sorted by the prediction puts the
-            works by the prediction times the interest - 0 or 1 of what the user marked, the neutral at its place
+            neutral where the model learnt it. Absent without the model. The formula uses the user's mark
+            when available and limits both factors to their scales before multiplying (see ItemSort).
         searchMatch:
           $ref: '#/components/schemas/SearchMatch'
         searchFit:
@@ -9574,7 +9575,7 @@ components:
       default: SCORE
       description: >
         The order of the works to confirm a value on, by what the index of the list holds of each, as the list of the
-        works is sorted (ItemSort): SCORE - the prediction times the interest, then the prediction; INTEREST -
+        works is sorted (ItemSort). SCORE uses the same capped product, then the original grade and interest. INTEREST -
         the interest, then the prediction; GRADE - the prediction, then the interest; UPDATED - the
         newest update first; ADDED - the newest in the application first
     MarkedWorks:

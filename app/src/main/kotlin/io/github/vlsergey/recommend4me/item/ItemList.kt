@@ -29,10 +29,9 @@ enum class ItemView {
     ALL,
 }
 
-/** The orders of the list; ADDED — the newest in the application first, by when it first saw the work. */
 /**
- * The orders of the list: by the formula — the prediction times the chance of interest — by interest first, by the
- * prediction of the grade first; by the dates, a number, the surprise.
+ * SCORE ranks by the product of the capped grade and interest, then by the original grade and interest. ADDED ranks by
+ * when the application first saw the work, newest first.
  */
 enum class ItemOrder {
     SCORE,

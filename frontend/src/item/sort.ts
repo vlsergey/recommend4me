@@ -1,9 +1,8 @@
 import type { ContentTypeInfo, ItemSort, ItemView, NumberInfo } from "@/api/client";
 
 /**
- * The order of the list: by the formula — the prediction times the chance of interest — by
- * interest first, by the prediction of the grade first, by the date of the update, by the date the
- * application first saw the work, by surprise, or by one of the numbers of the content type.
+ * SCORE sorts by the product of the capped grade and interest, then by the original grade and interest.
+ * NUMBER also names the numeric field of the content type.
  */
 export type SortChoice = { sort: ItemSort; number?: string };
 

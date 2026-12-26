@@ -6,7 +6,7 @@
 
 -- Every item: the work it is of and its rank among the work's items, the shown one 0; whether the work is of several;
 -- its dates; whether graded, the standing grade's date, whether any field has an answer, the prediction, the chances of interest, their
--- product, to three digits —; its title as the user corrected it; when every kind of data of its work last changed
+-- product after limiting each to its scale, to three digits —; its title as the user corrected it; when every kind of data of its work last changed
 -- (worklist.WorkDatum, `<datum>_at`) and the sweep of every stage that last did it (worklist.WorkStage,
 -- `<stage>_done`; none of never)
 CREATE TABLE item (
@@ -88,6 +88,7 @@ CREATE TABLE list_mark (
     content VARCHAR(400),
     dated TIMESTAMP WITH TIME ZONE
 );
+INSERT INTO list_mark (name, content) VALUES ('formula:capped', '1');
 
 -- What a writing sets of many items at once — the sweep of a stage, the date of what a stage made, the values of their
 -- works —: appended here and set by one statement, emptied as it is (a statement an item took a million of them)
