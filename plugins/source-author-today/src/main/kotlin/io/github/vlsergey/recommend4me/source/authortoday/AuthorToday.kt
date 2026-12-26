@@ -13,10 +13,10 @@ import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberScale
 import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.PageDownload
+import io.github.vlsergey.recommend4me.source.PageSource
 import io.github.vlsergey.recommend4me.source.PictureDecor
 import io.github.vlsergey.recommend4me.source.ReviewDecor
 import io.github.vlsergey.recommend4me.source.SignalDef
-import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextDef
@@ -28,7 +28,7 @@ import io.github.vlsergey.recommend4me.source.TextRole
  * text of every chapter read; and the user's own marks on the work — the shelf of the library, the like, the reactions,
  * "not interested".
  */
-class AuthorToday : Source {
+class AuthorToday : PageSource {
     override val id = ID
     override val contentType = "books"
     override val homepage = BASE

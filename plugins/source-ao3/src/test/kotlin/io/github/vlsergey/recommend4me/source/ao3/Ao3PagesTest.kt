@@ -28,6 +28,16 @@ class Ao3PagesTest {
     }
 
     @Test
+    fun `the same facts are captured on a card list and in the migration`() {
+        val url = "https://archiveofourown.org/tags/Fullmetal%20Alchemist%20-%20All%20Media%20Types/works"
+        val saved = CapturedPage(url, page("list.html"), now)
+        val parsed = source.captureWithKeys(saved, MemorySourceContext())
+        assertTrue("head:74280956" in parsed.keys)
+        assertEquals(source.pageKeys(saved).toSet(), parsed.keys.toSet())
+        assertTrue("w:74280956" in parsed.keys.map(source::pageKeyGroup))
+    }
+
+    @Test
     fun `the cards of a tag's list give the works with their header`() {
         val context = MemorySourceContext()
         val url = "https://archiveofourown.org/tags/Fullmetal%20Alchemist%20-%20All%20Media%20Types/works"

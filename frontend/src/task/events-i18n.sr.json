@@ -27,6 +27,7 @@
   "SiteItemTextVectorChangeEvent": "Vektori tekstova zapisani",
   "SiteItemValueChangeEvent": "Vrednosti radova su se promenile",
   "SiteItemWriteEvent": "Zapisano šta sajt kaže o radovima",
+  "SitePageReadEvent": "Stranica sajta je pročitana i sačuvana",
   "SiteSeriesPageChangeEvent": "Stranice ciklusa pročitane",
   "SiteStoreOpenEvent": "Fajlovi sajta otvoreni",
   "SiteTagBindingChangeEvent": "Tagovi sajta povezani",

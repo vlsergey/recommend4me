@@ -7455,6 +7455,7 @@ components:
       enum:
           - analyseSiteItemPictures
           - applyDictionaryChanges
+          - cleanCapturedPages
           - compareAuthorPairMethods
           - compareFandomWays
           - compareFieldMethods
@@ -7562,6 +7563,7 @@ components:
           - noModel
           - notFitted
           - page
+          - pageKept
           - pageRead
           - parts
           - pictures
@@ -7711,7 +7713,7 @@ components:
         works, how many works its portion did; asked - the items asked to be written to the index of the list anew;
         changes - the changes of the dictionaries applied; compared - the items the writing of the index compared with
         their documents; rewritten - the documents it wrote anew; removed - the documents of the items removed it took
-        out
+        out. pagesRemoved counts saved pages fully covered by later pages of the same site.
       enum:
         - works
         - asked
@@ -7719,6 +7721,7 @@ components:
         - compared
         - rewritten
         - removed
+        - pagesRemoved
 
     TaskReason:
       type: object

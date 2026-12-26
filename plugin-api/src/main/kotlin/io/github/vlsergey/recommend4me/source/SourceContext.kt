@@ -28,6 +28,9 @@ interface SourceContext {
      */
     fun keepPage(url: String, html: String, itemId: Long?)
 
+    /** A downloaded page with the keys returned after parsing it, dated by the same capture as the parser saw. */
+    fun keepPage(page: CapturedPage, itemId: Long?, keys: List<String>) = keepPage(page.url, page.html, itemId)
+
     /**
      * The places on the web an author's own page on the site lists as theirs — "Места в сети" of fanfics.me: the
      * addresses of their pages on other sites, as the page shows them — in place of those it listed before; an empty

@@ -34,7 +34,10 @@ import org.jsoup.nodes.Element
  * pages of the categories it links ([AffCategories]). A work is written by its card: its page and its reviews add to a
  * work known by one.
  */
-class AffPages(private val context: SourceContext) {
+class AffPages(
+    private val context: SourceContext,
+    private val categories: (Document) -> Unit = { AffCategories(context.database).learn(AffCategories.links(it)) },
+) {
 
     private val items = context.items
     private val fields = AffFields(items)
@@ -47,7 +50,7 @@ class AffPages(private val context: SourceContext) {
         touched += cards(doc, page.capturedAt)
         touched += profiles.read(doc, page.url, page.capturedAt)
         fields.legend(doc)
-        AffCategories(context.database).learn(doc)
+        categories(doc)
         // A work's own pages of a work known by its card alone
         val site = Aff.workOf(page.url)
         val id = site?.let(items::idOf)

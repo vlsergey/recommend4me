@@ -1,7 +1,10 @@
 package io.github.vlsergey.recommend4me.database
 
 import db.source.V19__parts_out_of_database
+import db.source.V94__captured_page_keys_filled
+import io.github.vlsergey.recommend4me.background.HeldBackground
 import io.github.vlsergey.recommend4me.part.PartStore
+import io.github.vlsergey.recommend4me.scenario.site.TestSource
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
@@ -67,7 +70,13 @@ class SchemaTest {
     @AfterEach fun close() = parts.close()
 
     /** The migrations of the [kind] written in code, as the application gives them ([Databases]). */
-    private fun code(kind: String) = if (kind == "source") listOf(V19__parts_out_of_database(parts)) else emptyList()
+    private fun code(kind: String) =
+        if (kind == "source")
+            listOf(
+                V19__parts_out_of_database(parts),
+                V94__captured_page_keys_filled(TestSource(), lazy { parts.pages }, HeldBackground()),
+            )
+        else emptyList()
 
     internal companion object {
         /** The placeholders kept as they are: the script writes them with their values when a file is made. */

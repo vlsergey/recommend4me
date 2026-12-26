@@ -39,6 +39,15 @@ class AffPagesTest {
         capture(context, "https://hp.adult-fanfiction.org/", html)
 
     @Test
+    fun `the same archive links and works are described during capture and migration`() {
+        val saved = CapturedPage("https://hp.adult-fanfiction.org/", page("list.html"), now)
+        val parsed = source.captureWithKeys(saved, database.of(MemorySourceContext()))
+        assertTrue(parsed.keys.any { it.startsWith("x:category:hp:") })
+        assertTrue(parsed.keys.contains("head:$adversary"))
+        assertEquals(source.pageKeys(saved).toSet(), parsed.keys.toSet())
+    }
+
+    @Test
     fun `the cards of an archive's list give the works whole`() {
         val context = MemorySourceContext()
         val read = list(context)

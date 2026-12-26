@@ -1,6 +1,7 @@
 {
   "analyseSiteItemPictures": "Analysing the pictures downloaded",
   "applyDictionaryChanges": "Finding the works the changes of the dictionaries reach, to rewrite them in the list",
+  "cleanCapturedPages": "Removing saved pages covered by newer pages",
   "compareAuthorPairMethods": "Comparing the plugins of authors' pairs",
   "compareFandomWays": "Comparing the ways of reading the sites' fandoms",
   "compareFieldMethods": "Comparing the methods of a field",

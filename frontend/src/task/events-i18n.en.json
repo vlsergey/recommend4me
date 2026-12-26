@@ -27,6 +27,7 @@
   "SiteItemTextVectorChangeEvent": "Texts' vectors written",
   "SiteItemValueChangeEvent": "Works' values changed",
   "SiteItemWriteEvent": "What a site says of works written",
+  "SitePageReadEvent": "Site page read and saved",
   "SiteSeriesPageChangeEvent": "Series' pages read",
   "SiteStoreOpenEvent": "A site's files opened",
   "SiteTagBindingChangeEvent": "A site's tags bound",

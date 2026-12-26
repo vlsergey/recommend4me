@@ -88,7 +88,9 @@ class ThreadPageParserTest {
     fun `compact html can be parsed again with the same result`() {
         val first = page("210009")
         val second = ThreadPageParser.parse(first.compactHtml)
-        assertEquals(first.copy(compactHtml = ""), second.copy(compactHtml = ""))
+        assertTrue(first.fresh)
+        assertFalse(second.fresh)
+        assertEquals(first.copy(compactHtml = "", fresh = false), second.copy(compactHtml = ""))
     }
 
     @Test

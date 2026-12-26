@@ -38,6 +38,18 @@ class FfnPagesTest {
         read(context, url, page(name))
 
     @Test
+    fun `archive and crossover links survive reading with and without the site's database`() {
+        val target = database.of(MemorySourceContext())
+        val archive = CapturedPage("https://www.fanfiction.net/book/Harry-Potter/", page("list.html"), now)
+        val keys = source.captureWithKeys(archive, target).keys
+        assertTrue(keys.any { it.startsWith("x:archive:") })
+        assertEquals(source.pageKeys(archive).toSet(), keys.toSet())
+        val profile = CapturedPage("https://www.fanfiction.net/u/16441913/", page("author.html"), now)
+        assertTrue("head:14589353" in source.pageKeys(profile))
+        assertTrue("head:14589353" in source.captureWithKeys(profile, target).keys)
+    }
+
+    @Test
     fun `the cards of a fandom's list give the works, their fandom of the list's own line`() {
         val context = MemorySourceContext()
         val read = capture(context, "https://www.fanfiction.net/book/Harry-Potter/", "list.html")

@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.source.authortoday
 
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemStore
+import io.github.vlsergey.recommend4me.source.PageContents
 import io.github.vlsergey.recommend4me.source.authortoday.AuthorToday.Companion.FORM
 import io.github.vlsergey.recommend4me.source.authortoday.AuthorToday.Companion.TAG
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
@@ -24,7 +25,8 @@ internal class AuthorTodayGenres(private val items: ItemStore) {
         if (tags != null) items.setFacet(id, TAG, tags + genreTags)
         else if (genreTags.isNotEmpty()) {
             val known = items.facets(id)[TAG].orEmpty()
-            items.setFacet(id, TAG, known.map { FacetValue(it) } + genreTags.filter { it.key !in known })
+            val combined = known.map { FacetValue(it) } + genreTags.filter { it.key !in known }
+            PageContents.merge(items, id, TAG, combined, genreTags)
         }
         if (genres.isNotEmpty()) {
             // The site's genres "Фанфик", "Эротический фанфик" are what fan fiction is filed under, its

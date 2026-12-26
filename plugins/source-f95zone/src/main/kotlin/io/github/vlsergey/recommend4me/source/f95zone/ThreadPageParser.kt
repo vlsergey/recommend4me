@@ -34,6 +34,8 @@ data class ThreadPage(
      * is to be downloaded again.
      */
     val headerOutdated: Boolean,
+    /** True on a full download. A saved compact copy carries a data-compact marker. */
+    val fresh: Boolean,
     /** Compact HTML (title, tags, first post) kept to re-parse later without downloading again. */
     val compactHtml: String,
     /** The title of the thread, its prefixes left out; null without one. */
@@ -43,7 +45,10 @@ data class ThreadPage(
      * changed — the page says nothing of the game, and nothing of it is to be written: not that its texts are empty.
      */
     val hasFirstPost: Boolean,
-)
+) {
+    /** Split the attribute values once for both the written fields and the saved page's keys. */
+    internal val attributeFacets = F95Games.attributeFacets(attributes)
+}
 
 /**
  * Parses a thread page of f95zone.

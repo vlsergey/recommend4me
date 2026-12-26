@@ -4,7 +4,9 @@ import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemHead
+import io.github.vlsergey.recommend4me.source.PageContents
 import io.github.vlsergey.recommend4me.source.PageText
+import io.github.vlsergey.recommend4me.source.ParsedPage
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.Unavailable
@@ -32,7 +34,7 @@ import org.jsoup.nodes.Element
  * collection), a work's header and table of contents, the text of a part, the comments; and what the site's tags mean
  * ([FicbookTagMeanings]) and what its fandoms are of ([FicbookFandoms]).
  */
-class FicbookPages(private val context: SourceContext) {
+class FicbookPages(private val context: SourceContext, private val cardRead: (String) -> Unit = {}) {
 
     private val items = context.items
     private val fields = FicbookFields(items)
@@ -101,7 +103,8 @@ class FicbookPages(private val context: SourceContext) {
         val person = FacetValue(m.groupValues[1], name)
         // Added after those the work has of the facet, kept as they are
         works.forEach { id ->
-            items.setFacet(id, facet, items.facets(id)[facet].orEmpty().map { FacetValue(it) } + person)
+            val previous = items.facets(id)[facet].orEmpty().map { FacetValue(it) }
+            PageContents.merge(items, id, facet, previous + person, listOf(person))
         }
     }
 
@@ -122,6 +125,7 @@ class FicbookPages(private val context: SourceContext) {
             val updated =
                 info.entries.firstOrNull { it.key.startsWith("Дата") }?.value?.text()?.let { PageText.russianDate(it) }
             val id = items.upsert(ItemHead(site, "$BASE/readfic/$site", title, updatedAt = updated), now).id
+            cardRead(site)
             fields.badges(id, card.selectFirst(".fanfic-badges"))
             card.selectFirst(".js-like-count")?.text()?.let(PageText::number)?.let {
                 items.setNumbers(id, mapOf(LIKES to it.toDouble()))
@@ -329,6 +333,31 @@ class FicbookPages(private val context: SourceContext) {
         /** The pages of an author's profile, each with the menu of the profile at its side ([FicbookProfileMenu]). */
         private const val PROFILE = "/authors/"
         private val PROFILE_FACETS = mapOf("coauthor" to COAUTHOR, "beta" to BETA, "gamma" to GAMMA)
+
+        /** A profile adds this person to each card. It cannot speak for every participant in that role. */
+        fun keys(page: CapturedPage): List<String> =
+            ProfileKeys(page).run {
+                PageContents.read(extra = works) { read(it) }
+            }
+
+        fun capture(page: CapturedPage, context: SourceContext): ParsedPage =
+            ProfileKeys(page).run {
+                PageContents.capture(context, extra = works, parse = ::read)
+            }
+
+        private class ProfileKeys(private val page: CapturedPage) {
+            private val path = URI(page.url).path
+            private val owner = WRITTEN.matchEntire(path)?.groupValues?.get(1)
+            val works = mutableListOf<String>()
+
+            fun read(context: SourceContext): List<Long> =
+                FicbookPages(context) { work ->
+                        if (owner != null) works.add(PageContents.key(AUTHOR, work, owner))
+                    }
+                    .read(page)
+        }
+
+        private val WRITTEN = Regex("/authors/([^/]+)/profile/works/?")
 
         /** The marks of a work's header of the people who read it before its readers, not its authors: their facets. */
         private val EDITORS = mapOf("бета" to BETA, "гамма" to GAMMA)

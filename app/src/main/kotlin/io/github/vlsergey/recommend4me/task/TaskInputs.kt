@@ -154,6 +154,7 @@ class WholeKind private constructor(what: TaskKind, input: TaskInput, scope: Tas
         @JvmField val COMPARE_AUTHOR_PAIR_METHODS = asked(TaskKind.COMPARE_AUTHOR_PAIR_METHODS, TaskScope.TYPE)
         @JvmField val SEARCH_DUPLICATES = asked(TaskKind.SEARCH_DUPLICATES, TaskScope.TYPE)
         @JvmField val SEARCH_AUTHOR_DUPLICATES = asked(TaskKind.SEARCH_AUTHOR_DUPLICATES, TaskScope.TYPE)
+        @JvmField val CLEAN_CAPTURED_PAGES = whole(TaskKind.CLEAN_CAPTURED_PAGES, TaskScope.SOURCE)
         @JvmField val LET_GO_UNUSED_FANDOMS = whole(TaskKind.LET_GO_UNUSED_FANDOMS, TaskScope.COMMON)
 
         @JvmField val NAME_TAGS = whole(TaskKind.NAME_TAGS, TaskScope.COMMON)

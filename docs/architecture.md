@@ -1061,6 +1061,19 @@ The two dates in `captured_page` serve different purposes.
   When the source store opens, the application retries pages with a null `read_at` in the background,
   oldest first.
 
+After a successful parse the site's `captureWithKeys` returns the items and the exact keys of the facts it read.
+The original URL can supply the participant and their role, even when two pages show the same cards.
+H2 keeps the keys in `captured_page.content_keys`, alongside the two dates. V94 calls the plugin's `pageKeys`
+for older pages in portions with their original URL, capture date and HTML from RocksDB, without replaying writes.
+
+The background task `cleanCapturedPages` runs per site. The date of its last successful start selects newly read
+keys. A first pass groups keys in memory by the plugin's `pageKeyGroup` to select candidates. For every exact
+key there must be a strictly later capture with that key, possibly on different pages and across queue runs.
+Cleanup checks that the bodies still exist without parsing HTML again. A missing body, an unread page
+or an unknown set of keys cannot justify deletion.
+A concurrent change to the saved pages cancels the deletion and schedules another turn. Only the saved page
+and its HTML are removed. Works, their fields and their texts remain in their own stores.
+
 Changing a parser or a shared helper such as `PageText` does not trigger a reparse. To apply a fix
 to saved HTML, clear `read_at` for the affected pages. The next store opening will pick them up.
 See [migration V67](../app/src/main/resources/db/source/V67__captured_pages_dated.sql) and the

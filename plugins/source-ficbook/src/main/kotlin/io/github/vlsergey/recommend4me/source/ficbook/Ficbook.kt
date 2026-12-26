@@ -13,10 +13,11 @@ import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberScale
 import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.PageDownload
+import io.github.vlsergey.recommend4me.source.PageSource
+import io.github.vlsergey.recommend4me.source.ParsedPage
 import io.github.vlsergey.recommend4me.source.PictureDecor
 import io.github.vlsergey.recommend4me.source.ReviewDecor
 import io.github.vlsergey.recommend4me.source.SignalDef
-import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextDef
@@ -40,7 +41,7 @@ import java.net.URLEncoder
  * the name as well. A page of the site that gives an author of such a name a key gives it every work of the name
  * ([FacetDef.byName]): an account's name is one account, a fandom's or a tag's name may be several.
  */
-class Ficbook : Source {
+class Ficbook : PageSource {
     override val id = ID
     override val contentType = "books"
     override val homepage = BASE
@@ -170,6 +171,11 @@ class Ficbook : Source {
             // The counts of the menu of an author's profile: the works of a role the source keeps fewer or more
             authorCounts = FicbookProfileMenu.DECOR,
         )
+
+    override fun captureWithKeys(page: CapturedPage, context: SourceContext): ParsedPage =
+        FicbookPages.capture(page, context)
+
+    override fun pageKeys(page: CapturedPage): List<String> = FicbookPages.keys(page)
 
     override fun capture(page: CapturedPage, context: SourceContext): List<Long> = FicbookPages(context).read(page)
 

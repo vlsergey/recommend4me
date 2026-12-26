@@ -22,7 +22,7 @@
 | `series_place` | the number of a work in a series of the site, as the site tells it; that the work is of the series is its facet of the series |
 | `part` | a part of a work's text — a chapter: what it has, its text and its vectors kept outside the database, in the source's store of parts (`sources/<source>/parts/`, `PartStore`, RocksDB): the hash of its text (a part has a text when it is written), its characters and words counted as its text is written, and when its text last changed (`text_changed_at`); of its windows' vectors — overlapping by half, what the tags by the work's text are held against and what the full-text vectors the search finds a scene of a chapter by are made of — how many (`windows`); when its vectors were written of its text, as it was read for them (`encoded_at`, since V72), and, computed of these, since when it waits to be encoded — a text kept, on the site, encoded never or before it changed (`encoding_waits`) —, what the encoding of the chapters takes them by, the one waiting longest first, and by when they were encoded those encoded before the encoding of now was required; of the full-text vectors of its windows — what the search finds it by meaning by — the key of the centre they were made by (`full_text`); when a whole table of contents of its site no longer named it (`taken_off_at`), its text kept but nothing of the work made of it |
 | `set_vector` | a work's set — screenshots, reviews, windows of its text — as one vector of fixed length |
-| `captured_page` | a page kept, to be read again when it is unread: its address, its work, when it came and when its source read it — none of a page the source failed on, or one marked to be read again by a query as the source came to read its pages otherwise (owner, 2026-12-09: no versions of the way of reading) — its HTML outside the database, in the store of the parts (`CapturedHtml`, since V61) |
+| `captured_page` | A page's address, the first item read from it, the capture time and the time of the last successful parse. A missing `read_at` marks the page for another attempt. The HTML lives in RocksDB (`CapturedHtml`, since V61). The site's plugin returns `content_keys` after parsing, including roles supplied by the address. A page can be removed only when later captures of the same site cover every exact key and the saved bodies still exist. Unread pages and those without reliable keys are kept. |
 | `wanted_page` | a request of the site the source wants the browser to make for it — what a tag means — asked once, done when the answer came |
 
 The reviews — the opinions of other readers — and their vectors are kept outside the database, in the store of its parts beside the texts and their vectors (`sources/<source>/parts/`, `ReviewStore` of `PartStore`, RocksDB, since V58, the store of the reviews of its own V58 first wrote moved there by V60): a family of the reviews by the work and the review, their texts compressed by the store, and one of their vectors by the encoder, the work and the review, every review's its own.
@@ -36,6 +36,7 @@ erDiagram
         BIGINT item_id "null"
         TIMESTAMPTZ captured_at
         TIMESTAMPTZ read_at "null"
+        VARCHAR_ARRAY content_keys "null"
     }
     facet_value {
         VARCHAR facet PK

@@ -21,7 +21,7 @@ import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import java.util.Locale
 
 /** The fields of a work as its page and its cards tell them alike, written to the work's item. */
-internal class FfnFields(private val items: ItemStore, private val directory: FfnFandoms) {
+internal class FfnFields(private val items: ItemStore, private val directory: FfnDirectory) {
 
     /**
      * What the site's line of a work tells ([FfnLine]): its rating, language, genres as its tags, characters and

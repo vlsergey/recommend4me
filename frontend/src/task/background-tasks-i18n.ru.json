@@ -1,6 +1,7 @@
 {
   "analyseSiteItemPictures": "Анализ скачанных картинок",
   "applyDictionaryChanges": "Поиск работ, затронутых изменениями словарей, для перезаписи в списке",
+  "cleanCapturedPages": "Удаление сохранённых страниц, заменённых более новыми",
   "compareAuthorPairMethods": "Сравнение плагинов пар авторов",
   "compareFandomWays": "Сравнение способов чтения фандомов сайтов",
   "compareFieldMethods": "Сравнение способов поля",

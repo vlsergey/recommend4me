@@ -11,7 +11,6 @@ import io.github.vlsergey.recommend4me.source.ffn.Ffn.Companion.ANNOTATION
 import io.github.vlsergey.recommend4me.source.ffn.Ffn.Companion.AUTHOR
 import io.github.vlsergey.recommend4me.source.ffn.Ffn.Companion.LANGUAGE
 import java.time.Instant
-import org.jooq.DSLContext
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -22,9 +21,9 @@ import org.jsoup.nodes.TextNode
  * search, an author's works and favourites — a work's page with its header, every chapter named and the text of the one
  * it shows, and its reviews.
  */
-internal class FfnPages(private val items: ItemStore, db: DSLContext) {
+internal class FfnPages(private val items: ItemStore, directory: FfnDirectory) {
 
-    private val fields = FfnFields(items, FfnFandoms(db))
+    private val fields = FfnFields(items, directory)
 
     /** The works the page wrote, by their numbers. */
     fun read(page: CapturedPage): List<Long> {

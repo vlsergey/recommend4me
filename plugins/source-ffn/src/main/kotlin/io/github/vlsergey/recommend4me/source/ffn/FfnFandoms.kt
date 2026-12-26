@@ -1,11 +1,42 @@
 package io.github.vlsergey.recommend4me.source.ffn
 
 import io.github.vlsergey.recommend4me.database.oneOf
+import io.github.vlsergey.recommend4me.source.PageContents
 import java.net.URI
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+
+/** The directory consulted when reading a page, or the names and paths that page alone gives. */
+internal interface FfnDirectory {
+    fun learn(paths: Map<String, String>): Set<String>
+
+    fun keysOf(
+        names: List<String>,
+        known: Map<String, String> = emptyMap(),
+        had: Collection<String> = emptyList(),
+    ): List<String>
+
+    fun crossover(text: String): List<String>?
+}
+
+/** Keep an ambiguous crossover as written. A path learned from a different page cannot stand for a link here. */
+internal class LinkedFandoms : FfnDirectory {
+    val links = mutableSetOf<String>()
+
+    override fun learn(paths: Map<String, String>): Set<String> {
+        paths.forEach { (name, path) -> links += PageContents.key("archive", name, path) }
+        return emptySet()
+    }
+
+    override fun keysOf(names: List<String>, known: Map<String, String>, had: Collection<String>): List<String> =
+        names.map {
+            known[it] ?: it
+        }
+
+    override fun crossover(text: String): List<String> = listOf(text)
+}
 
 /**
  * THE FANDOMS OF THE SITE AND THEIR SECTIONS. A fandom is known by its archive's path, "anime/Naruto" — its section and
@@ -14,10 +45,10 @@ import org.jsoup.nodes.Element
  * plugin's own table: a section's list of its fandoms, a fandom's archive itself, the links over a work's header; a
  * fandom a page names alone is the one of its name kept, when exactly one is.
  */
-internal class FfnFandoms(private val db: DSLContext) {
+internal class FfnFandoms(private val db: DSLContext) : FfnDirectory {
 
     /** The fandoms [paths] tells — name to its archive's path — kept where new; the names of those new. */
-    fun learn(paths: Map<String, String>): Set<String> {
+    override fun learn(paths: Map<String, String>): Set<String> {
         if (paths.isEmpty()) return emptySet()
         val kept =
             db.select(NAME, PATH).from(TABLE).where(NAME.oneOf(paths.keys)).fetch().map { it.value1() to it.value2() }
@@ -32,10 +63,10 @@ internal class FfnFandoms(private val db: DSLContext) {
      * tv and of comics, the work's archive told which); the name itself of one never linked, or of two sections and
      * none chosen.
      */
-    fun keysOf(
+    override fun keysOf(
         names: List<String>,
-        known: Map<String, String> = emptyMap(),
-        had: Collection<String> = emptyList(),
+        known: Map<String, String>,
+        had: Collection<String>,
     ): List<String> {
         val unknown = names.filter { it !in known }
         val kept =
@@ -56,7 +87,7 @@ internal class FfnFandoms(private val db: DSLContext) {
      * fandoms kept — "Young Justice & Miraculous: Tales of Ladybug & Cat Noir"; null where the names kept choose no one
      * place: no fandom guessed.
      */
-    fun crossover(text: String): List<String>? {
+    override fun crossover(text: String): List<String>? {
         val splits =
             Regex(Regex.escape(AND)).findAll(text).map {
                 listOf(text.take(it.range.first), text.drop(it.range.last + 1))

@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.source.f95zone
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.MemorySourceContext
+import io.github.vlsergey.recommend4me.source.ParsedPage
 import io.github.vlsergey.recommend4me.source.SourceContext
 import java.sql.Connection
 import java.sql.DriverManager
@@ -66,6 +67,77 @@ class F95GamesTest {
     /** The game of the thread 317174, written: its number. */
     private fun game() =
         memory.items.upsert(ItemHead("317174", "https://f95zone.to/threads/317174/", "Sit Amet", "v1.0"), now).id
+
+    @Test
+    fun `a capture returns the written items and the facts the saved page can supply again`() {
+        val source = F95Zone(RestClient.create())
+        val game = game()
+        val thread = CapturedPage(F95Client.threadUrl(317174), page("317174"), now)
+        val dictionary =
+            CapturedPage(
+                "https://f95zone.to/sam/latest_alpha/",
+                javaClass.getResource("/source-f95zone/pages/latest-alpha.html")!!.readText(),
+                now,
+            )
+        val reviews =
+            CapturedPage(
+                "https://f95zone.to/threads/159108/reviews/?sort=newest",
+                javaClass.getResource("/source-f95zone/pages/reviews/159108-page1.html")!!.readText(),
+                now,
+            )
+        // No game known for these reviews yet, so the source did not read them.
+        assertEquals(ParsedPage(emptyList()), source.captureWithKeys(reviews, context))
+        val reviewed = memory.items.upsert(ItemHead("159108", F95Client.threadUrl(159108), "Lorem Ipsum", "v0.97"), now)
+        for ((page, items) in
+            listOf(thread to listOf(game), dictionary to emptyList(), reviews to listOf(reviewed.id))) {
+            val parsed = source.captureWithKeys(page, context)
+            assertEquals(items, parsed.items)
+            assertTrue(parsed.keys.isNotEmpty())
+            assertEquals(source.pageKeys(page), parsed.keys)
+        }
+        assertEquals(setOf("371318", "370001"), memory.items.reviewIds(reviewed.id))
+        val reply = CapturedPage(thread.url + "post-1", thread.html, now)
+        assertEquals(ParsedPage(listOf(game)), source.captureWithKeys(reply, context))
+    }
+
+    @Test
+    fun `an automatic download saves only the keys of the compact copy`() {
+        val url = F95Client.threadUrl(210009)
+        val id = memory.items.upsert(ItemHead("210009", url, "Lorem Ipsum", ""), now).id
+        val body = page("210009")
+        val http =
+            RestClient.builder()
+                .requestInterceptor { request, _, _ ->
+                    assertEquals(url, request.uri.toString())
+                    object : ClientHttpResponse {
+                        override fun getStatusCode() = HttpStatus.OK
+
+                        override fun getStatusText() = "OK"
+
+                        override fun getHeaders() = HttpHeaders()
+
+                        override fun getBody() = body.byteInputStream()
+
+                        override fun close() = Unit
+                    }
+                }
+                .build()
+        val source = F95Zone(http)
+        var saved = false
+        val recording =
+            object : SourceContext by context {
+                override fun keepPage(page: CapturedPage, itemId: Long?, keys: List<String>) {
+                    assertEquals(url, page.url)
+                    assertEquals(id, itemId)
+                    assertEquals(ThreadPageParser.parse(body).compactHtml, page.html)
+                    assertTrue(keys.isNotEmpty())
+                    assertEquals(source.pageKeys(page), keys)
+                    saved = true
+                }
+            }
+        assertTrue(source.pageDownload.refresh(id, recording))
+        assertTrue(saved)
+    }
 
     @Test
     fun `a browser challenge stops automatic retries at this version without marking the game missing`() {

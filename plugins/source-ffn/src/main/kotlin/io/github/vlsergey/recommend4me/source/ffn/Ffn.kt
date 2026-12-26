@@ -11,9 +11,11 @@ import io.github.vlsergey.recommend4me.source.FacetDecor
 import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberScale
+import io.github.vlsergey.recommend4me.source.PageContents
 import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.PageDownload
-import io.github.vlsergey.recommend4me.source.Source
+import io.github.vlsergey.recommend4me.source.PageSource
+import io.github.vlsergey.recommend4me.source.ParsedPage
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextDef
@@ -28,7 +30,7 @@ import io.github.vlsergey.recommend4me.universe.UniverseFacets
  * Most of what a work is the site writes in one line of its own template ([FfnLine]), on its page and on its card
  * alike; the rest — title, author, description, days, chapters — of elements of their own.
  */
-class Ffn : Source {
+class Ffn : PageSource {
     override val id = ID
     override val contentType = "books"
     override val homepage = HOME
@@ -126,7 +128,25 @@ class Ffn : Source {
         )
 
     override fun capture(page: CapturedPage, context: SourceContext): List<Long> =
-        FfnPages(context.items, context.database).read(page)
+        FfnPages(context.items, FfnFandoms(context.database)).read(page)
+
+    override fun captureWithKeys(page: CapturedPage, context: SourceContext): ParsedPage {
+        val linked = LinkedFandoms()
+        val stored = FfnFandoms(context.database)
+        val directory =
+            object : FfnDirectory by stored {
+                override fun learn(paths: Map<String, String>): Set<String> {
+                    linked.learn(paths)
+                    return stored.learn(paths)
+                }
+            }
+        return PageContents.capture(context, extra = linked.links) { FfnPages(it.items, directory).read(page) }
+    }
+
+    override fun pageKeys(page: CapturedPage): List<String> {
+        val directory = LinkedFandoms()
+        return PageContents.read(extra = directory.links) { FfnPages(it.items, directory).read(page) }
+    }
 
     companion object {
         /** An author's own page: their key. */

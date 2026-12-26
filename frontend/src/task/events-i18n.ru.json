@@ -27,6 +27,7 @@
   "SiteItemTextVectorChangeEvent": "Векторы текстов записаны",
   "SiteItemValueChangeEvent": "Значения работ изменились",
   "SiteItemWriteEvent": "Записано, что сайт говорит о работах",
+  "SitePageReadEvent": "Страница сайта прочитана и сохранена",
   "SiteSeriesPageChangeEvent": "Страницы циклов прочитаны",
   "SiteStoreOpenEvent": "Файлы сайта открыты",
   "SiteTagBindingChangeEvent": "Теги сайта привязаны",

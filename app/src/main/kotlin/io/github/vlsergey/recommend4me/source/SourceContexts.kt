@@ -4,7 +4,9 @@ import io.github.vlsergey.recommend4me.author.AuthorBinding
 import io.github.vlsergey.recommend4me.author.AuthorPlaces
 import io.github.vlsergey.recommend4me.author.SiteAuthorRef
 import io.github.vlsergey.recommend4me.background.Background
+import io.github.vlsergey.recommend4me.capture.PageKeys
 import io.github.vlsergey.recommend4me.capture.PageSecrets
+import io.github.vlsergey.recommend4me.capture.SitePageReadEvent
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemRemoval
 import io.github.vlsergey.recommend4me.picture.SiteItemPictureListEvent
@@ -59,11 +61,16 @@ class SourceContexts(
                     store.writing.withLock { store.signals.set(itemId, signal, value) }
             }
 
-        override fun keepPage(url: String, html: String, itemId: Long?) {
-            val clean = PageSecrets.stripped(html)
+        override fun keepPage(url: String, html: String, itemId: Long?) =
+            keepPage(CapturedPage(url, html, Instant.now()), itemId, emptyList())
+
+        override fun keepPage(page: CapturedPage, itemId: Long?, keys: List<String>) {
+            val clean = PageSecrets.stripped(page.html)
+            val contents = PageKeys.after(page.url, keys)
             store.writing.withLock {
-                Instant.now().let { now -> store.pages.keep(url, clean, itemId, now, now) }
+                store.pages.keep(page.url, clean, itemId, page.capturedAt, Instant.now(), contents)
             }
+            if (contents != null) events.publishEvent(SitePageReadEvent(store.id))
         }
 
         override fun authorPlaces(author: String, urls: List<String>) =

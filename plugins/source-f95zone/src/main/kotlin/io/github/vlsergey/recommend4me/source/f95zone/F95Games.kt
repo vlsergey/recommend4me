@@ -80,7 +80,7 @@ class F95Games(
                     page.attributes.entries.joinToString("\n") { (k, v) -> "$k: $v" }.ifBlank { null },
             ),
         )
-        attributeFacets(page.attributes).forEach { (facet, values) -> items.setFacet(id, facet, values) }
+        page.attributeFacets.forEach { (facet, values) -> items.setFacet(id, facet, values) }
         items.setNumbers(
             id,
             listOfNotNull(

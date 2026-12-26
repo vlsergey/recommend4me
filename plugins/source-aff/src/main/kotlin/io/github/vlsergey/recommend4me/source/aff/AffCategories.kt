@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.source.aff
 
 import io.github.vlsergey.recommend4me.database.oneOf
+import io.github.vlsergey.recommend4me.source.PageContents
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.jsoup.nodes.Document
@@ -15,16 +16,7 @@ import org.jsoup.nodes.Document
 internal class AffCategories(private val db: DSLContext) {
 
     /** The categories the page [doc] links, kept where new. */
-    fun learn(doc: Document) {
-        val told =
-            doc.select("div.categories-grid a[href], div.breadcrumb a[href]")
-                .mapNotNull { a ->
-                    val link = CATEGORY_PAGE.find(a.absUrl("href"))?.groupValues
-                    val name = AffFields.nodeName(a.ownText())
-                    val cat = link?.get(2)?.toIntOrNull()
-                    if (link == null || cat == null || name.isEmpty()) null else Triple(link[1], name, cat)
-                }
-                .toSet()
+    fun learn(told: Set<Triple<String, String, Int>>) {
         if (told.isEmpty()) return
         val kept =
             db.select(ARCHIVE, NAME, CAT).from(TABLE).where(NAME.oneOf(told.map { it.second })).fetchSet {
@@ -40,6 +32,21 @@ internal class AffCategories(private val db: DSLContext) {
         db.select(CAT).from(TABLE).where(ARCHIVE.eq(archive), NAME.eq(name)).fetch { it.value1()!! }.singleOrNull()
 
     companion object {
+        fun keys(categories: Set<Triple<String, String, Int>>) = categories.map { (archive, name, number) ->
+            PageContents.key("category", archive, name, number.toString())
+        }
+
+        /** A name can stand in several categories, so the archive and the number both belong to the link. */
+        fun links(doc: Document): Set<Triple<String, String, Int>> =
+            doc.select("div.categories-grid a[href], div.breadcrumb a[href]")
+                .mapNotNull { a ->
+                    val link = CATEGORY_PAGE.find(a.absUrl("href"))?.groupValues
+                    val name = AffFields.nodeName(a.ownText())
+                    val cat = link?.get(2)?.toIntOrNull()
+                    if (link == null || cat == null || name.isEmpty()) null else Triple(link[1], name, cat)
+                }
+                .toSet()
+
         /** The list of an archive's works, its categories over it. */
         fun archivePage(archive: String) = "https://$archive.${Aff.DOMAIN}/"
 

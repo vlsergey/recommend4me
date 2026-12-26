@@ -41,6 +41,7 @@ import db.source.V65__title_vectors_dropped
 import db.source.V76__items_listed_dated
 import db.source.V79__value_encoding_dated
 import db.source.V86__full_text_vectors_factored
+import db.source.V94__captured_page_keys_filled
 import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.folder.DataFolder
 import io.github.vlsergey.recommend4me.fulltext.FullTextCentres
@@ -308,6 +309,7 @@ class Databases(
                                     ),
                                     // The full-text vectors made by the site's centres, every window with its factor
                                     V86__full_text_vectors_factored(parts, lazy { centres.of(s.id) }, background),
+                                    V94__captured_page_keys_filled(s, lazy { parts.pages }, background),
                                 ),
                             whenAsked = whenAsked,
                             opening = { siteOpened(s.id) },

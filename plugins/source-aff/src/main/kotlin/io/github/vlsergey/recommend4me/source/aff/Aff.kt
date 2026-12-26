@@ -13,9 +13,11 @@ import io.github.vlsergey.recommend4me.source.FacetDef
 import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberScale
 import io.github.vlsergey.recommend4me.source.PacedSite
+import io.github.vlsergey.recommend4me.source.PageContents
 import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.PageDownload
-import io.github.vlsergey.recommend4me.source.Source
+import io.github.vlsergey.recommend4me.source.PageSource
+import io.github.vlsergey.recommend4me.source.ParsedPage
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextDef
@@ -35,7 +37,7 @@ import org.springframework.web.client.RestClient
  * A work is known by its card: what it is about, its tags, its days are on the card alone, the work's own page shows
  * its chapters.
  */
-class Aff(http: RestClient) : Source {
+class Aff(http: RestClient) : PageSource {
     /** The site asked by the client of the sites (SiteClient), a request at a time, the pause of the settings apart. */
     private val pacedSite = PacedSite(http, USER_AGENT, PAUSE)
 
@@ -147,6 +149,25 @@ class Aff(http: RestClient) : Source {
 
     override fun capture(page: CapturedPage, context: SourceContext): List<Long> = AffPages(context).read(page)
 
+    override fun captureWithKeys(page: CapturedPage, context: SourceContext): ParsedPage {
+        val links = mutableListOf<String>()
+        return PageContents.capture(context, extra = links) { target ->
+            AffPages(target) { doc ->
+                    val categories = AffCategories.links(doc)
+                    AffCategories(context.database).learn(categories)
+                    links += AffCategories.keys(categories)
+                }
+                .read(page)
+        }
+    }
+
+    override fun pageKeys(page: CapturedPage): List<String> {
+        val links = mutableListOf<String>()
+        return PageContents.read(extra = links) { context ->
+            AffPages(context) { doc -> links += AffCategories.keys(AffCategories.links(doc)) }.read(page)
+        }
+    }
+
     /** The site's habit: a pairing "A/B" of names; a name alone a character. */
     override val castHabit = CastHabit { entries -> SaidCast.of(entries.map { it.name ?: it.key }, '/') }
 
@@ -157,7 +178,7 @@ class Aff(http: RestClient) : Source {
     private fun refresh(itemId: Long, context: SourceContext): Boolean {
         val site = context.items.find(itemId)?.siteId
         val first = site?.let(::itemUrl)
-        val read = first?.let { fetch(it, context) }
+        val read = first?.let { pacedSite.page(it, context.settings).found() }
         val captured = read != null && itemId in capture(CapturedPage(first, read, Instant.now()), context)
         if (captured) otherChapters(itemId, site!!, context)
         return captured
@@ -174,12 +195,11 @@ class Aff(http: RestClient) : Source {
             .sortedBy { it.toIntOrNull() }
             .forEach { part ->
                 val url = partUrl(site, part)
-                fetch(url, context)?.let { capture(CapturedPage(url, it, Instant.now()), context) }
+                pacedSite.page(url, context.settings).found()?.let {
+                    capture(CapturedPage(url, it, Instant.now()), context)
+                }
             }
     }
-
-    /** A page of the site as the browser would get it; null of a work that is not there. */
-    private fun fetch(url: String, context: SourceContext): String? = pacedSite.page(url, context.settings).found()
 
     companion object {
         /** A work's page, by the site's id of it: its archive and its number there. */

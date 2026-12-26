@@ -163,7 +163,7 @@ class SourceStore(
     val textVectors = TextVectorRepository(dbs.source.dsl)
     val setVectors = SetVectorRepository(dbs.source.dsl)
 
-    val pages by lazy { CapturedPageRepository(dbs.source.dsl, dbs.parts.pages) }
+    val pages by lazy { CapturedPageRepository(dbs.source.dsl, dbs.parts.pages, source) }
 
     /** The requests of the site the source wants the browser to make for it. */
     val wanted = WantedPageRepository(dbs.source.dsl)

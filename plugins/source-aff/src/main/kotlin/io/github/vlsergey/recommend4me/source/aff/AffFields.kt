@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.contenttype.StandardValue
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemStore
+import io.github.vlsergey.recommend4me.source.PageContents
 import io.github.vlsergey.recommend4me.source.aff.Aff.Companion.ARCHIVE
 import io.github.vlsergey.recommend4me.source.aff.Aff.Companion.CATEGORY
 import io.github.vlsergey.recommend4me.source.aff.Aff.Companion.DIRECTION
@@ -124,14 +125,13 @@ internal class AffFields(private val items: ItemStore) {
         val known = items.facets(id)[DIRECTION].orEmpty()
         val told = section + codes.mapNotNull { CODED[it] }
         if (told.isEmpty()) return
-        val keys = (known + told.map { it.key }).distinct()
-        items.setFacet(
-            id,
-            DIRECTION,
-            keys
+        val shown = told.map { it.key }
+        val combined =
+            (known + shown)
+                .distinct()
                 .mapNotNull { k -> ALL_DIRECTIONS.firstOrNull { it.key == k } }
-                .map { FacetValue(it.key, it.modelName) },
-        )
+                .map { FacetValue(it.key, it.modelName) }
+        PageContents.merge(items, id, DIRECTION, combined, combined.filter { it.key in shown })
     }
 
     companion object {

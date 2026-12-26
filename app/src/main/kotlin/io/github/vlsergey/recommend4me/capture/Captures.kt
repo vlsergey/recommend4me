@@ -15,6 +15,7 @@ import io.github.vlsergey.recommend4me.source.WantedPage
 import java.time.Instant
 import kotlin.concurrent.withLock
 import org.slf4j.LoggerFactory
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Service
@@ -45,6 +46,7 @@ class Captures(
     private val stores: Stores,
     private val contexts: SourceContexts,
     private val background: Background,
+    private val events: ApplicationEventPublisher,
 ) {
 
     private fun tracking(): List<SourceStore> = stores.sources
@@ -88,21 +90,23 @@ class Captures(
                     }
             }
         // A page the source failed on kept unread, read again at the next start
-        var readAt: Instant? = now
-        val items =
+        val page = CapturedPage(url, html, now)
+        val parsed =
             try {
-                store.source.capture(CapturedPage(url, html, now), context)
+                store.source.captureWithKeys(page, context)
             } catch (e: Exception) {
                 log.warn("{}: the page {} was not read: {}", store.id, url, e.message)
-                readAt = null
-                emptyList()
+                null
             }
+        val items = parsed?.items.orEmpty()
+        val keys = if (unavailable) null else parsed?.let { PageKeys.after(url, it.keys) }
         store.writing.withLock {
             // A notice of unavailability must never replace the last readable copy of the page.
-            if (!unavailable) store.pages.keep(url, html, items.firstOrNull(), now, readAt)
+            if (!unavailable) store.pages.keep(url, html, items.firstOrNull(), now, parsed?.let { Instant.now() }, keys)
             // The answer of a request the source wanted: not asked again, whatever it said
             store.wanted.fetched(url, now)
         }
+        if (keys != null) events.publishEvent(SitePageReadEvent(store.id))
         log.info(
             "{}: {} gave {} items, the text of {} parts, in {} ms",
             store.id,
@@ -146,15 +150,20 @@ class Captures(
         var failed = 0
         older.forEach { url ->
             val (page, html) = s.pages.read(url) ?: return@forEach
-            val items =
+            val parsed =
                 try {
-                    s.source.capture(CapturedPage(page.url, html, page.capturedAt), context)
+                    s.source.captureWithKeys(CapturedPage(page.url, html, page.capturedAt), context)
                 } catch (e: Exception) {
                     log.warn("{}: the kept page {} cannot be read: {}", s.id, url, e.message)
                     null
                 }
-            if (items == null) failed++
-            s.pages.markRead(url, if (items == null) null else Instant.now(), items?.firstOrNull())
+            if (parsed == null) failed++
+            val keys = parsed?.let { PageKeys.after(page.url, it.keys) }
+            if (
+                s.pages.markRead(page, parsed?.let { Instant.now() }, parsed?.items?.firstOrNull(), keys) &&
+                    keys != null
+            )
+                events.publishEvent(SitePageReadEvent(s.id))
         }
         if (failed > 0)
             log.warn("{}: {} of {} kept pages not read, to be read at the next start", s.id, failed, older.size)

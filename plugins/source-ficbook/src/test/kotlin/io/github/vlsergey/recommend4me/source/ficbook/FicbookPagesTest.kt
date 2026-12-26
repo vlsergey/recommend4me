@@ -22,6 +22,20 @@ class FicbookPagesTest {
 
     private fun page(name: String) = javaClass.getResource("/source-ficbook/pages/$name")!!.readText()
 
+    @Test
+    fun `the same cards under another profile or role cannot replace the original list`() {
+        val html = page("profile-coauthor.html")
+        fun keys(person: String, role: String) =
+            source.pageKeys(CapturedPage("https://ficbook.net/authors/$person/profile/$role", html, now)).toSet()
+        val roles = listOf("coauthor", "beta", "gamma", "works")
+        for (role in roles) {
+            val own = keys("4242", role)
+            assertTrue((own - keys("4343", role)).isNotEmpty())
+            for (other in roles - role) assertTrue((own - keys("4242", other)).isNotEmpty())
+            assertEquals(own, keys("4242", "$role?p=1"))
+        }
+    }
+
     private fun capture(context: MemorySourceContext, url: String, name: String): List<String> {
         assertTrue(source.capturePatterns.any { it.matches(url) }, "$url is wanted")
         return context.sitesOf(source.capture(CapturedPage(url, page(name), now), context))

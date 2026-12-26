@@ -67,6 +67,7 @@ flowchart LR
     e_SiteItemTextVectorChangeEvent["SiteItemTextVectorChangeEvent"]
     e_SiteItemValueChangeEvent["SiteItemValueChangeEvent"]
     e_SiteItemWriteEvent["SiteItemWriteEvent"]
+    e_SitePageReadEvent["SitePageReadEvent"]
     e_SiteSeriesPageChangeEvent["SiteSeriesPageChangeEvent"]
     e_SiteStoreOpenEvent["SiteStoreOpenEvent"]
     e_SiteTagBindingChangeEvent["SiteTagBindingChangeEvent"]
@@ -91,6 +92,7 @@ flowchart LR
     e_WorkWordStatisticsChangeEvent["WorkWordStatisticsChangeEvent"]
     w_analyseSiteItemPictures{{"analyseSiteItemPictures"}}
     w_applyDictionaryChanges{{"applyDictionaryChanges"}}
+    w_cleanCapturedPages{{"cleanCapturedPages"}}
     w_compareAuthorPairMethods{{"compareAuthorPairMethods"}}
     w_compareFandomWays{{"compareFandomWays"}}
     w_compareFieldMethods{{"compareFieldMethods"}}
@@ -149,6 +151,7 @@ flowchart LR
     o_job__ --> e_SiteItemPictureListEvent
     o_job__ --> e_SiteItemRemovalAskEvent
     o_job__ --> e_SiteItemWriteEvent
+    o_job__ --> e_SitePageReadEvent
     o_job__ --> e_SiteSeriesPageChangeEvent
     o_job__ --> e_SiteTagParentChangeEvent
     o_job__ --> e_SiteTagSynonymChangeEvent
@@ -163,6 +166,7 @@ flowchart LR
     o_pictures --> e_SiteItemPictureListEvent
     o_pictures --> e_SiteItemRemovalAskEvent
     o_pictures --> e_SiteItemWriteEvent
+    o_pictures --> e_SitePageReadEvent
     o_pictures --> e_SiteSeriesPageChangeEvent
     o_pictures --> e_SiteTagParentChangeEvent
     o_pictures --> e_SiteTagSynonymChangeEvent
@@ -175,6 +179,7 @@ flowchart LR
     o_reparse --> e_SiteItemPictureListEvent
     o_reparse --> e_SiteItemRemovalAskEvent
     o_reparse --> e_SiteItemWriteEvent
+    o_reparse --> e_SitePageReadEvent
     o_reparse --> e_SiteSeriesPageChangeEvent
     o_reparse --> e_SiteTagParentChangeEvent
     o_reparse --> e_SiteTagSynonymChangeEvent
@@ -190,6 +195,7 @@ flowchart LR
     o_start --> e_SiteItemPictureListEvent
     o_start --> e_SiteItemRemovalAskEvent
     o_start --> e_SiteItemWriteEvent
+    o_start --> e_SitePageReadEvent
     o_start --> e_SiteSeriesPageChangeEvent
     o_start --> e_SiteStoreOpenEvent
     o_start --> e_SiteTagParentChangeEvent
@@ -272,9 +278,11 @@ flowchart LR
     e_SiteItemWriteEvent --> w_nameTags
     e_SiteItemWriteEvent --> w_renameFandoms
     e_SiteItemWriteEvent --> w_writeListIndex
+    e_SitePageReadEvent --> w_cleanCapturedPages
     e_SiteSeriesPageChangeEvent --> e_SeriesWorksChangeEvent
     e_SiteSeriesPageChangeEvent --> e_WorkSeriesJoinEvent
     e_SiteStoreOpenEvent --> w_analyseSiteItemPictures
+    e_SiteStoreOpenEvent --> w_cleanCapturedPages
     e_SiteStoreOpenEvent --> w_dropOtherEncoderVectors
     e_SiteStoreOpenEvent --> w_encodeFandomNames
     e_SiteStoreOpenEvent --> w_encodeSiteItemCasts
@@ -394,8 +402,8 @@ flowchart LR
 | `bindSiteTag` | TagChangeEvent | — |
 | `bindTagEntry` | TagChangeEvent, TagNameChangeEvent | — |
 | `bindUniverseEntry` | CharacterRelationChangeEvent, UniverseChangeEvent | — |
-| `cancelJob` | AuthorWorksChangeEvent, SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemovalAskEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | — |
-| `capturePage` | AuthorWorksChangeEvent, SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemovalAskEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | — |
+| `cancelJob` | AuthorWorksChangeEvent, SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemovalAskEvent, SiteItemWriteEvent, SitePageReadEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | — |
+| `capturePage` | AuthorWorksChangeEvent, SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemovalAskEvent, SiteItemWriteEvent, SitePageReadEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | — |
 | `chooseAuthorPairMethod` | — | searchAuthorDuplicates |
 | `chooseCharacterOriginal` | CharacterRelationChangeEvent, UniverseChangeEvent | — |
 | `chooseFacetCast` | — | fitFieldModels, searchFieldModelAnew |
@@ -418,7 +426,7 @@ flowchart LR
 | `getItemFacets` | SiteItemTextVectorChangeEvent | — |
 | `getItemPrediction` | SiteItemTextVectorChangeEvent | — |
 | `getPage` | SiteItemTextVectorChangeEvent | — |
-| `getPicture` | AuthorWorksChangeEvent, SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemovalAskEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | — |
+| `getPicture` | AuthorWorksChangeEvent, SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemovalAskEvent, SiteItemWriteEvent, SitePageReadEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | — |
 | `giveMatchFeedback` | SiteItemMarkChangeEvent | — |
 | `ignoreTag` | TagChangeEvent | — |
 | `judgeSearch` | SearchJudgmentEvent | — |
@@ -427,7 +435,7 @@ flowchart LR
 | `letGoSiteFandom` | UniverseChangeEvent | renameFandoms |
 | `linkItem` | WorkGradeChangeEvent, WorkInterestChangeEvent | fitGradeModels |
 | `listHierarchyOffers` | — | nameTags |
-| `listJobs` | AuthorWorksChangeEvent, SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemovalAskEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | — |
+| `listJobs` | AuthorWorksChangeEvent, SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemovalAskEvent, SiteItemWriteEvent, SitePageReadEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | — |
 | `markCharacter` | WorkFieldChangeEvent | — |
 | `markInterest` | WorkInterestChangeEvent | — |
 | `markPicture` | SiteItemMarkChangeEvent | — |
@@ -440,7 +448,7 @@ flowchart LR
 | `nameUniverseEntry` | UniverseChangeEvent | — |
 | `placeTagsInUniverse` | TagChangeEvent | — |
 | `rateItem` | WorkGradeChangeEvent | — |
-| `refreshItem` | AuthorWorksChangeEvent, SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemovalAskEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | — |
+| `refreshItem` | AuthorWorksChangeEvent, SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemovalAskEvent, SiteItemWriteEvent, SitePageReadEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | — |
 | `refreshTagEntries` | TagChangeEvent, TagNameChangeEvent | — |
 | `refreshUniverse` | CharacterRelationChangeEvent, UniverseChangeEvent | — |
 | `relateTags` | TagChangeEvent | — |
@@ -457,7 +465,7 @@ flowchart LR
 | `startAuthorPairComparison` | — | compareAuthorPairMethods |
 | `startFacetComparison` | — | compareFieldMethods |
 | `startFandomWayComparison` | — | compareFandomWays |
-| `startJob` | AuthorWorksChangeEvent, SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemovalAskEvent, SiteItemWriteEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | — |
+| `startJob` | AuthorWorksChangeEvent, SiteFandomParentChangeEvent, SiteFandomSynonymChangeEvent, SiteItemChapterChangeEvent, SiteItemPictureListEvent, SiteItemRemovalAskEvent, SiteItemWriteEvent, SitePageReadEvent, SiteSeriesPageChangeEvent, SiteTagParentChangeEvent, SiteTagSynonymChangeEvent, TagChangeEvent, WorkGroupChangeEvent | — |
 | `startPairComparison` | — | comparePairMethods |
 | `startScorerComparison` | — | compareGradeScorers, compareInterestScorers |
 | `takeOutOfSeries` | WorkGroupChangeEvent | — |

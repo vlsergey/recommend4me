@@ -16,12 +16,13 @@ import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.NumberDef
 import io.github.vlsergey.recommend4me.source.NumberScale
 import io.github.vlsergey.recommend4me.source.PacedSite
+import io.github.vlsergey.recommend4me.source.PageContents
 import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.PageDownload
+import io.github.vlsergey.recommend4me.source.PageSource
 import io.github.vlsergey.recommend4me.source.ReviewDecor
 import io.github.vlsergey.recommend4me.source.SignalDef
 import io.github.vlsergey.recommend4me.source.SiteRateLimited
-import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceSchema
 import io.github.vlsergey.recommend4me.source.TextDef
@@ -34,6 +35,7 @@ import io.github.vlsergey.recommend4me.universe.PairingDraft
 import io.github.vlsergey.recommend4me.universe.UniverseDraft
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import java.time.Duration
+import java.time.Instant
 import org.springframework.http.HttpStatus
 import org.springframework.web.client.RestClient
 
@@ -45,7 +47,7 @@ import org.springframework.web.client.RestClient
  * The site's tags are its word: the fandoms, the relationships and the characters wrangled by its volunteers, which the
  * application works the universes, characters and pairings out from.
  */
-class Ao3(http: RestClient) : Source {
+class Ao3(http: RestClient) : PageSource {
     /** The site asked by the client of the sites (SiteClient), a request at a time, the pause of the settings apart. */
     private val pacedSite = PacedSite(http, USER_AGENT, PAUSE)
 
@@ -217,13 +219,16 @@ class Ao3(http: RestClient) : Source {
         val url = "${itemUrl(site)}?view_adult=true&view_full_work=true"
         val answer = pacedSite.page(url, context.settings)
         if (answer.status == HttpStatus.TOO_MANY_REQUESTS.value()) throw SiteRateLimited()
-        val html = answer.found()
-        return if (
-            html != null && siteIdOf(answer.url) == site && Ao3Pages(context).downloaded(site, url, html) == itemId
-        ) {
-            context.keepPage(url, html, itemId)
-            true
-        } else false
+        return answer
+            .found()
+            ?.takeIf { siteIdOf(answer.url) == site }
+            ?.let { html ->
+                val page = CapturedPage(url, html, Instant.now())
+                val parsed = PageContents.capture(context) { listOfNotNull(Ao3Pages(it).downloaded(site, page)) }
+                val matches = parsed.items.singleOrNull() == itemId
+                if (matches) context.keepPage(page, itemId, parsed.keys)
+                matches
+            } == true
     }
 
     companion object {

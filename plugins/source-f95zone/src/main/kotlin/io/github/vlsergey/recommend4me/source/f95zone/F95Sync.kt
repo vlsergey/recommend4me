@@ -1,5 +1,6 @@
 package io.github.vlsergey.recommend4me.source.f95zone
 
+import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.Job
 import io.github.vlsergey.recommend4me.source.ScrapeProgress
 import io.github.vlsergey.recommend4me.source.SourceContext
@@ -175,12 +176,16 @@ class F95Sync(
                 }
                 throw e
             }
+        val capturedAt = Instant.now()
         val page = ThreadPageParser.parse(fetched.html)
         // Not the game's page — an error or a login page answered with 200: nothing written, the kept copy kept, asked
         // again later
         if (!page.hasFirstPost) throw F95Exception("thread $thread came without its first post")
         games.fromThread(id, page, fetched.loggedIn, requested, fresh = true)
-        context.keepPage(F95Client.threadUrl(thread), page.compactHtml, id)
+        // The saved body carries the header and first post, but neither the session nor proof of a fresh visit.
+        val compact = CapturedPage(F95Client.threadUrl(thread), page.compactHtml, capturedAt)
+        val keys = F95PageKeys.thread(thread.toString(), page, fresh = false, loggedIn = false)
+        context.keepPage(compact, id, keys)
         return fetched.loggedIn
     }
 

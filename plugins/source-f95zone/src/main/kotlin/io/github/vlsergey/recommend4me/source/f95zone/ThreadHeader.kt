@@ -21,6 +21,7 @@ internal class ThreadHeader(doc: Document) {
     // other threads carry rating rows too, and the first of them is not this thread's
     private val outdated =
         doc.child(0).attributesSize() == 0 && doc.body().attr("data-compact") != ThreadPageParser.COMPACT_VERSION
+    private val fresh = !doc.body().hasAttr("data-compact")
 
     val pageAction: Element? = if (outdated) null else doc.selectFirst(".p-title-pageAction")
 
@@ -90,6 +91,7 @@ internal class ThreadHeader(doc: Document) {
             reviewCount = reviewCount,
             spoilersHidden = post?.spoilersHidden ?: false,
             headerOutdated = outdated,
+            fresh = fresh,
             compactHtml = compactHtml,
             title = title,
             hasFirstPost = post != null,

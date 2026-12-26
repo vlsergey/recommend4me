@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.contenttype.AgeRating
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemStore
+import io.github.vlsergey.recommend4me.source.PageContents
 import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.AUTHOR
 import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.BOOKMARKS
 import io.github.vlsergey.recommend4me.source.ao3.Ao3.Companion.CATEGORY
@@ -98,17 +99,16 @@ internal class Ao3Fields(private val items: ItemStore) {
                     .joinToString("\n")
             items.setTexts(id, mapOf(PAIRINGS_LINE to line))
         }
-        val shownWarnings = names(warnings)
-        val shownOthers = names(freeforms)
+        val shownWarnings = names(warnings).map { FacetValue(it.lowercase(), it) }
+        val shownOthers = names(freeforms).map { FacetValue(it.lowercase(), it) }
         if (shownWarnings.isEmpty() && shownOthers.isEmpty()) return
         // The kind not shown kept as it was: the warnings are the site's few, told from the other tags by their keys
-        val before =
-            if (shownWarnings.isEmpty() || shownOthers.isEmpty()) items.facets(id)[TAG].orEmpty() else emptyList()
+        val whole = shownWarnings.isNotEmpty() && shownOthers.isNotEmpty()
+        val before = if (whole) emptyList() else items.facets(id)[TAG].orEmpty()
         fun kept(warning: Boolean) = before.filter { (it in WARNINGS) == warning }.map { FacetValue(it) }
-        val values =
-            (if (shownWarnings.isEmpty()) kept(true) else shownWarnings.map { FacetValue(it.lowercase(), it) }) +
-                (if (shownOthers.isEmpty()) kept(false) else shownOthers.map { FacetValue(it.lowercase(), it) })
-        items.setFacet(id, TAG, values.distinctBy { it.key })
+        val values = (shownWarnings.ifEmpty { kept(true) } + shownOthers.ifEmpty { kept(false) }).distinctBy { it.key }
+        if (whole) items.setFacet(id, TAG, values)
+        else PageContents.merge(items, id, TAG, values, shownWarnings + shownOthers)
     }
 
     /** The work's series of the link [a], and its number there as the text around the link says ("Part 6 of"). */

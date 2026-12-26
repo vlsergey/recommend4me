@@ -15,11 +15,11 @@ import io.github.vlsergey.recommend4me.source.NumberScale
 import io.github.vlsergey.recommend4me.source.PacedSite
 import io.github.vlsergey.recommend4me.source.PageDecor
 import io.github.vlsergey.recommend4me.source.PageDownload
+import io.github.vlsergey.recommend4me.source.PageSource
 import io.github.vlsergey.recommend4me.source.PictureDecor
 import io.github.vlsergey.recommend4me.source.ReviewDecor
 import io.github.vlsergey.recommend4me.source.ScrapeProgress
 import io.github.vlsergey.recommend4me.source.SitePictures
-import io.github.vlsergey.recommend4me.source.Source
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.SourceMode
 import io.github.vlsergey.recommend4me.source.SourceSchema
@@ -44,7 +44,7 @@ import org.springframework.web.client.RestClient
  * described by the line under its name, on its every page and in the rating of the fandoms. The site is asked by the
  * client of the sites [http] (SiteClient), a request at a time, the pause of the source's settings apart.
  */
-class FanficsMe(http: RestClient) : Source, SitePictures by FanficsMePictures {
+class FanficsMe(http: RestClient) : PageSource, SitePictures by FanficsMePictures {
     private val pacedSite = PacedSite(http, FanficsMeClient.USER_AGENT, FanficsMeClient.PAUSE)
 
     override val id = ID
@@ -179,18 +179,18 @@ class FanficsMe(http: RestClient) : Source, SitePictures by FanficsMePictures {
      * rated NC-17 the site shows only to a reader logged in: of it, the header alone.
      */
     private fun refresh(itemId: Long, context: SourceContext): Boolean {
-        val site = context.items.find(itemId)?.siteId
-        val url = site?.let(::itemUrl)
-        val pages = FanficsMePages(context)
+        val site = context.items.find(itemId)?.siteId ?: return false
         val client = FanficsMeClient(pacedSite, context.settings)
-        val html =
-            url?.let(client::get)?.takeIf { itemId in pages.read(CapturedPage(url, it, Instant.now())) } ?: return false
-        context.keepPage(url, html, itemId)
-        val reader = "$BASE/read.php?id=$site"
-        client.get(reader)?.let { text ->
-            if (itemId in pages.read(CapturedPage(reader, text, Instant.now()))) context.keepPage(reader, text, itemId)
+        fun download(url: String): Boolean {
+            val page = CapturedPage(url, client.get(url) ?: return false, Instant.now())
+            val parsed = captureWithKeys(page, context)
+            val matches = itemId in parsed.items
+            if (matches) context.keepPage(page, itemId, parsed.keys)
+            return matches
         }
-        return true
+        val found = download(itemUrl(site))
+        if (found) download("$BASE/read.php?id=$site")
+        return found
     }
 
     companion object {

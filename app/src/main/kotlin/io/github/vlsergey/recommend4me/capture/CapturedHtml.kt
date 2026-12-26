@@ -21,6 +21,9 @@ class CapturedHtml internal constructor(private val db: RocksDB, private val fam
     /** The HTML of the page [url]; none of a page not kept. */
     fun of(url: String): String? = db.get(family, key(url))?.toString(Charsets.UTF_8)
 
+    /** Check the stored size without copying the markup to the JVM. */
+    fun contains(url: String): Boolean = db.get(family, key(url), ByteArray(0)) > 0
+
     /** The pages [urls] gone, in one write. */
     fun forget(urls: Collection<String>) {
         if (urls.isEmpty()) return
