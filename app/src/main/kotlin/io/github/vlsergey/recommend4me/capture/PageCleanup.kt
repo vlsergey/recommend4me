@@ -23,7 +23,9 @@ data class SitePageReadEvent(val source: String)
 @Component
 class PageCleanup(private val stores: Stores, private val tasks: Tasks, private val records: TaskRecords) {
     init {
-        tasks.resumption.resumes(KIND) { left, reason -> left.work.source?.let { schedule(it, reason, null) } }
+        tasks.resumption.resumes(WholeKind.CLEAN_CAPTURED_PAGES) { left, reason ->
+            left.work.source?.let { schedule(it, reason, null) }
+        }
     }
 
     @EventListener fun read(event: SitePageReadEvent) = schedule(event.source, PAGE_KEPT, lastScan(event.source))
@@ -37,12 +39,15 @@ class PageCleanup(private val stores: Stores, private val tasks: Tasks, private 
     }
 
     private fun lastScan(source: String): Instant? =
-        records.lastRun(Task(KIND, source = source))?.takeUnless { it.failed || it.givenUp || it.wentOn }?.began
+        records
+            .lastRun(Task(WholeKind.CLEAN_CAPTURED_PAGES, source = source))
+            ?.takeUnless { it.failed || it.givenUp || it.wentOn }
+            ?.began
 
     private fun schedule(source: String, reason: String, since: Instant?) {
         val due = Instant.now().plusSeconds(QUIET_SECONDS)
         tasks.plan(
-            Task(KIND, source = source),
+            Task(WholeKind.CLEAN_CAPTURED_PAGES, source = source),
             due,
             reason,
             priority = TaskPriority.BACKGROUND,
@@ -56,7 +61,6 @@ class PageCleanup(private val stores: Stores, private val tasks: Tasks, private 
     }
 
     private companion object {
-        val KIND = WholeKind.CLEAN_CAPTURED_PAGES
         const val PAGE_KEPT = "pageKept"
 
         /** One scan after a sequence of captures from a site. */
