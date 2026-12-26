@@ -569,6 +569,10 @@ Both members of a pairing with a main character are main. Everyone else who acte
 is **secondary** (owner, 2026-12-09).
 
 After reading, compare the cast with the sites. Note agreement, changed roles, inactive names and missing leads.
+Before combining or dropping cast entries, check what their evidence establishes beyond identity.
+If a story fact appears only there, record it once in `tags` with its evidence. For instance,
+an unnamed animal's dialogue can establish that the story features a talking animal.
+
 Check publication details (`service`) once per work, even for a single portion. Use `book.editions` and
 `book.series` to identify the version and its position on each site. Attribute publication claims to their
 source. A volume number says nothing about when the story takes place.
