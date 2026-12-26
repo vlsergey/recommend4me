@@ -410,10 +410,12 @@ advance. Assess reading, classifying, stating a fact and quoting it separately.
    Harry Potter" under the bisexuality's tag, of the universe).
 3. **Normalization of the proposals.** The tagging session owns the dictionary. Readers and matchers can
    continue with other works while the session reviews proposals, updates the hierarchy and follows up with the
-   data session on missing canonical characters. As each portion comes in, compare its proposals with the open
-   proposals from earlier portions and with the existing tags of their group and universes. Apply §9.7 as soon
-   as two distinct works support the same meaning, without waiting for the owner to review a list. Decide each
-   proposal as one of
+   data session on missing canonical characters. Compare each portion with earlier open proposals and existing
+   tags of the relevant groups and universes. Before creating a tag, search Russian and English names,
+   including site variants and ungrouped tags (`misc`).
+   Check the site's description and example works for the meaning and universe, even for an exact name match.
+   Apply §9.7 as soon as two distinct works support the same meaning, without waiting for the owner to
+   review a list. Decide each proposal as one of
    - **the same as an existing tag** — the works get that tag, the proposal goes;
    - **two existing tags at once** ("Снейп — опекун и отчим") — the works get both;
    - **narrower than an existing tag** — a new tag under it, or the wider one alone when the difference says nothing a
