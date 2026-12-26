@@ -60,8 +60,13 @@ class CapturedPageKeysFilledTest {
             val migration = V94__captured_page_keys_filled(site, lazy { parts.pages }, HeldBackground())
             Database("test/source", file, "source", code = listOf(migration)).use { db ->
                 assertEquals(259, (db.dsl.fetchValue("SELECT COUNT(*) FROM captured_page") as Number).toInt())
-                val row =
-                    db.dsl.fetch("SELECT url, content_keys FROM captured_page WHERE content_keys IS NOT NULL").single()
+                val row = db.dsl.fetch("SELECT url, content_keys FROM captured_page WHERE read_at IS NOT NULL").single()
+                // V95 retries the 256 missing bodies and the previously unrecognised page without losing their dates.
+                val recover =
+                    "SELECT COUNT(*) FROM captured_page WHERE read_at IS NULL AND CARDINALITY(content_keys) = 0"
+                assertEquals(257, (db.dsl.fetchValue(recover) as Number).toInt())
+                val failed = "SELECT url FROM captured_page WHERE read_at IS NULL AND content_keys IS NULL"
+                assertEquals("https://test.example/unread", db.dsl.fetchValue(failed))
                 assertEquals(ADDRESS, row[0])
                 assertEquals(
                     listOf("role:beta", "chapter:Глава 7", "date:2026-12-20T08:00:00Z"),

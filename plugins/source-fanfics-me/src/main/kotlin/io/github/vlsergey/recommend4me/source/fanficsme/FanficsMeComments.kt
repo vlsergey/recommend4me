@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.source.fanficsme
 
 import io.github.vlsergey.recommend4me.source.ItemStore
+import io.github.vlsergey.recommend4me.source.PageContents
 import io.github.vlsergey.recommend4me.source.PageText
 import io.github.vlsergey.recommend4me.source.ReviewData
 import io.github.vlsergey.recommend4me.source.fanficsme.FanficsMe.Companion.COMMENTS_CLOSED
@@ -10,6 +11,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
 
 /** The comments of a work as its pages show them, each with the day it was written as the site tells it. */
 internal class FanficsMeComments(private val items: ItemStore) {
@@ -21,25 +23,50 @@ internal class FanficsMeComments(private val items: ItemStore) {
     fun read(doc: Document, id: Long, now: Instant): Boolean {
         val list = doc.select("table.MessageBody[id^=$COMMENT_PREFIX]")
         if (list.isEmpty()) return false
-        items.saveReviews(
-            id,
-            list.mapNotNull { c ->
-                val message = c.selectFirst("div.MessageText")?.clone() ?: return@mapNotNull null
-                message.children().firstOrNull()?.takeIf { it.tagName() == "a" && it.hasClass("user") }?.remove()
-                val text =
-                    PageText.of(message, ".blockquote, script, style").ifBlank {
-                        return@mapNotNull null
-                    }
-                ReviewData(
-                    c.id().removePrefix(COMMENT_PREFIX),
-                    c.selectFirst(".MessageRightUser a.user")?.let { clean(it.text()) },
-                    null,
-                    text,
-                    c.selectFirst("a[href^=/comment]")?.text()?.let { commentDate(it, now) },
-                )
-            },
-        )
+        items.saveReviews(id, list.mapNotNull { review(it, now) })
         return true
+    }
+
+    /** A member's comments can belong to different works. Keep only those whose author and both links agree. */
+    fun member(doc: Document, member: String, now: Instant): List<Long> {
+        val byWork =
+            doc.select("#site-content-center > .CommentsMember > table.MessageBody[id^=$COMMENT_PREFIX]")
+                .mapNotNull { table ->
+                    val site = commentedWork(table, member) ?: return@mapNotNull null
+                    review(table, now)?.let { site to it }
+                }
+                .groupBy({ it.first }, { it.second })
+        if (byWork.isEmpty()) return emptyList()
+        val known = items.idsOf(byWork.keys)
+        val touched = byWork.mapNotNull { (site, reviews) -> known[site]?.also { items.saveReviews(it, reviews) } }
+        if (touched.size != byWork.size) PageContents.retry(items, "A commented work is not known yet")
+        return touched
+    }
+
+    private fun commentedWork(table: Element, member: String): String? {
+        val author = table.selectFirst(".MessageRightUser a.user")?.attr("href")
+        val links = table.selectFirst("td.MessageRight > div.small.light")
+        val target = links?.selectFirst("a.small_link[href^=/fic]")?.attr("href").orEmpty()
+        val (site, comment) = COMMENTED_WORK.matchEntire(target)?.destructured ?: return null
+        val permalink = links?.selectFirst("a.light[href^=/comment]")?.attr("href")
+        return site.takeIf {
+            author == "/user$member" && table.id() == "$COMMENT_PREFIX$comment" && permalink == "/comment$comment"
+        }
+    }
+
+    private fun review(c: Element, now: Instant): ReviewData? {
+        val message = c.selectFirst("div.MessageText")?.clone() ?: return null
+        message.children().firstOrNull()?.takeIf { it.tagName() == "a" && it.hasClass("user") }?.remove()
+        val text = PageText.of(message, ".blockquote, script, style")
+        return if (text.isBlank()) null
+        else
+            ReviewData(
+                c.id().removePrefix(COMMENT_PREFIX),
+                c.selectFirst(".MessageRightUser a.user")?.let { clean(it.text()) },
+                null,
+                text,
+                c.selectFirst("a[href^=/comment]")?.text()?.let { commentDate(it, now) },
+            )
     }
 
     /**
@@ -61,6 +88,7 @@ internal class FanficsMeComments(private val items: ItemStore) {
     }
 
     private companion object {
+        private val COMMENTED_WORK = Regex("/fic(\\d+)\\?comment_id=(\\d+)#comments")
         val RELATIVE_DAY = Regex("(сегодня|вчера)\\s+в\\s+(\\d{1,2}):(\\d{2})")
         val DAY_OF_YEAR = Regex("(\\d{1,2})\\s+([а-яё]+)\\s+в\\s+(\\d{1,2}:\\d{2})")
 

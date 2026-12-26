@@ -255,8 +255,15 @@ class ScrapeProgress(val stage: String, val done: Int, val total: Int, val compl
 data class WantedPage(val url: String, val form: Map<String, String>? = null)
 
 /** A page the browser sent: its address, the DOM as the user saw it, and when. */
-class CapturedPage(
+class CapturedPage
+@JvmOverloads
+constructor(
     val url: String,
     val html: String,
     val capturedAt: Instant,
+    /** A previously successful reading left no keys. Recover missing data without reverting later edits. */
+    val rereading: Boolean = false,
 )
+
+/** A page contains data, but the parser cannot safely identify or attach it yet. Retry with its original date. */
+class PageNotReady(message: String) : IllegalStateException(message)

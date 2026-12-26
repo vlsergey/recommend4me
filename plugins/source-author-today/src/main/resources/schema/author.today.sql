@@ -1,4 +1,4 @@
--- version 4
+-- version 5
 -- WHAT AUTHOR.TODAY'S MIGRATIONS (db/author.today) LEAVE on the application's schema of a source's file: a new file
 -- made so at once, their history begun at the last of them (Database.pluginsMade) — their migrations of the data of
 -- older files never run on it. A new migration of db/author.today changes this file too, and SourceSchemaTest compares

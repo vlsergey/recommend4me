@@ -93,6 +93,9 @@ class Aff(http: RestClient) : PageSource {
             Regex("https://members\\.adult-fanfiction\\.org/profile\\.php\\?.*"),
         )
 
+    // The container already holds a loading message when the browser first sends an author's page.
+    override val lateBlocks = listOf("#stories-container ${AffProfiles.CARD}")
+
     override fun itemUrl(itemId: String): String = workUrl(itemId)
 
     /** A chapter's page, by its number in the work. */
@@ -157,7 +160,7 @@ class Aff(http: RestClient) : PageSource {
                     AffCategories(context.database).learn(categories)
                     links += AffCategories.keys(categories)
                 }
-                .read(page)
+                .read(page, keepForRetry = true)
         }
     }
 

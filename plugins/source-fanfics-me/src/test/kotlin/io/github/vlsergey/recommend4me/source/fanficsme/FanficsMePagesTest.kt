@@ -3,9 +3,11 @@ package io.github.vlsergey.recommend4me.source.fanficsme
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.MemorySourceContext
+import io.github.vlsergey.recommend4me.source.PageNotReady
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -220,6 +222,41 @@ class FanficsMePagesTest {
         val part = context.parts.getValue(work).getValue(FanficsMePages.ONLY_CHAPTER)
         assertTrue(part.content!!.startsWith("Вокруг — никого."))
         assertNull(part.title)
+    }
+
+    @Test
+    fun `member comments wait for unknown works and keep each comment with its own work`() {
+        val context = MemorySourceContext()
+        val url = "https://fanfics.me/user10/comments"
+        val html = page("member-comments.html")
+        val saved = CapturedPage(url, html, now)
+        context.items.upsert(ItemHead("101", source.itemUrl("101"), "Первая работа"), now)
+        assertFailsWith<PageNotReady> { source.captureWithKeys(saved, context) }
+        assertEquals(setOf("101"), context.heads.keys)
+        val review = context.reviews.getValue("101").getValue("501")
+        assertEquals("Читатель", review.author)
+        assertEquals("Первый комментарий.", review.content)
+        assertEquals(Instant.parse("2025-10-11T21:00:00Z"), review.postedAt)
+
+        context.items.upsert(ItemHead("102", source.itemUrl("102"), "Вторая работа"), now)
+        val parsed = source.captureWithKeys(CapturedPage(url, html, now, rereading = true), context)
+        assertEquals(listOf("101", "102"), context.sitesOf(parsed.items))
+        assertEquals("Второй комментарий.", context.reviews.getValue("102").getValue("502").content)
+        assertEquals(source.pageKeys(saved), parsed.keys)
+        assertTrue("comment:101:501" in parsed.keys && "comment:102:502" in parsed.keys)
+        assertEquals(setOf("101", "102"), context.heads.keys)
+    }
+
+    @Test
+    fun `a member comment requires matching author, table, comment and work links`() {
+        val html = page("member-comments.html")
+        val url = "https://fanfics.me/user10/comments"
+        for (link in listOf("/comment501", "comment_id=501", "MessageCommentTable_501")) {
+            val keys = source.pageKeys(CapturedPage(url, html.replace(link, link + "9"), now))
+            assertTrue(keys.none { it.startsWith("comment:101:") })
+            assertTrue("comment:102:502" in keys)
+        }
+        assertTrue(source.pageKeys(CapturedPage("https://fanfics.me/user11/comments", html, now)).isEmpty())
     }
 
     @Test

@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.source.ao3
 
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.source.ItemStore
+import io.github.vlsergey.recommend4me.source.PageContents
 import io.github.vlsergey.recommend4me.source.PageText
 import io.github.vlsergey.recommend4me.source.SeriesData
 import io.github.vlsergey.recommend4me.source.SeriesWork
@@ -19,6 +20,22 @@ import org.jsoup.nodes.Element
  * another page, is not on it.
  */
 internal class Ao3Series(private val items: ItemStore) {
+
+    /** A user's series index gives each title but no membership. Leave status and dates to the series' own page. */
+    fun list(doc: Document, rereading: Boolean) {
+        val series =
+            doc.select("#main > ul.series.index > li.series.blurb[id^=series_]").mapNotNull { card ->
+                val link = card.selectFirst("h4.heading > a[href^=/series/]") ?: return@mapNotNull null
+                val key = SERIES.matchEntire(link.attr("href"))?.groupValues?.get(1) ?: return@mapNotNull null
+                val title = link.text().trim()
+                if (card.id() != "series_$key" || title.isEmpty()) return@mapNotNull null
+                SeriesData(key, "$BASE/series/$key", title = title, whole = false)
+            }
+        // Recover the same facts from an old index without replacing a more recently captured title.
+        if (rereading) {
+            PageContents.read { series.forEach(it.items::keepSeries) }.forEach { PageContents.note(items, it) }
+        } else series.forEach(items::keepSeries)
+    }
 
     /** The page of the series [key]: of a page without its heading, nothing written. */
     fun page(doc: Document, key: String) {

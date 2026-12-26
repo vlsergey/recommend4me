@@ -49,10 +49,30 @@ class PageCleanupTest {
             val tasks = Tasks(HeldBackground(), QueuedTasks(app, listOf(site)))
             PartStore(folder.resolve("parts"), whenAsked = false).use { parts ->
                 Database("test/source", folder.resolve("source"), "source").use { db ->
-                    checkCoverage(CapturedPageRepository(db.dsl, parts.pages, site), parts.pages, tasks)
+                    val pages = CapturedPageRepository(db.dsl, parts.pages, site)
+                    checkCoverage(pages, parts.pages, tasks)
+                    checkEmpty(pages, parts.pages)
                 }
             }
         }
+    }
+
+    private fun checkEmpty(pages: CapturedPageRepository, html: CapturedHtml) {
+        val at = Instant.parse("2026-12-10T10:00:00Z")
+        pages.keep("blank", "loading", null, at, null, emptyArray())
+        val first = pages.read("blank")!!.first
+        assertTrue(first.rereading)
+        pages.keep("blank", "with text", null, at.plusSeconds(1), null, null)
+        assertFalse(pages.discardEmpty(first))
+        assertEquals("with text", html.of("blank"))
+        val second = pages.read("blank")!!.first
+        assertFalse(second.rereading)
+        assertTrue(pages.markRead(second, at.plusSeconds(2), 1, arrayOf("chapter:1:2")))
+        assertFalse(pages.discardEmpty(second))
+        pages.keep("another", "empty", null, at, null, null)
+        assertTrue(pages.discardEmpty(pages.read("another")!!.first))
+        assertNull(html.of("another"))
+        assertFalse("another" in pages.unread())
     }
 
     private fun checkCoverage(pages: CapturedPageRepository, html: CapturedHtml, tasks: Tasks) {

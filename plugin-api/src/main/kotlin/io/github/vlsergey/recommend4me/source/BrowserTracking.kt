@@ -1,7 +1,10 @@
 package io.github.vlsergey.recommend4me.source
 
-/** A completed reading. The site returns the keys from that same reading, never from a second parse. */
-data class ParsedPage(val items: List<Long>, val keys: List<String> = emptyList())
+/** A completed reading. A dictionary can give keys without items, an older plugin items without keys. */
+data class ParsedPage(val items: List<Long>, val keys: List<String> = emptyList()) {
+    var empty: Boolean = items.isEmpty() && keys.isEmpty()
+        internal set
+}
 
 /** A site opting into keys from its parser's normal writes. Sites can also include facts specific to their URLs. */
 interface PageSource : Source {
@@ -39,7 +42,7 @@ interface BrowserTracking {
      */
     fun capture(page: CapturedPage, context: SourceContext): List<Long>
 
-    /** A site that cannot describe all it read keeps its page out of automatic cleanup. */
+    /** Return no items and no keys only for a successful empty reading. Throw [PageNotReady] to retry. */
     fun captureWithKeys(page: CapturedPage, context: SourceContext): ParsedPage = ParsedPage(capture(page, context))
 
     /**

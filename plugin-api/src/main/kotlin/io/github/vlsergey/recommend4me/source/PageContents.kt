@@ -19,7 +19,7 @@ object PageContents {
     ): ParsedPage {
         val keys = PageKeys()
         val items = parse(PageContext(keys, context))
-        return ParsedPage(items, keys.result(extra, items))
+        return ParsedPage(items, keys.result(extra, items)).also { if (!keys.complete) it.empty = false }
     }
 
     /**
@@ -38,7 +38,19 @@ object PageContents {
             keys.result(extra)
         } catch (_: NeedsOtherData) {
             emptyList()
+        } catch (_: PageNotReady) {
+            emptyList()
         }
+    }
+
+    /** The page supplies this fact even if a newer value in the store precluded a write. */
+    fun note(items: ItemStore, key: String) {
+        if (items is PageItems) items.keys.add(key)
+    }
+
+    /** Keep a capture for another attempt. A direct read outside page storage still returns its usual result. */
+    fun retry(items: ItemStore, reason: String) {
+        if (items is PageItems) throw PageNotReady(reason)
     }
 
     /**
@@ -127,7 +139,8 @@ private class PageKeys {
     private val numbers = HashMap<String, Long>()
     private val sites = HashMap<Long, String>()
     private val found = LinkedHashSet<String>()
-    private var complete = true
+    var complete = true
+        private set
 
     fun localId(siteId: String): Long = numbers.getOrPut(siteId) { (numbers.size + 1L).also { sites[it] = siteId } }
 
@@ -221,7 +234,7 @@ private class PageNumbers(private val keys: PageKeys, private val store: ItemNum
 
 /** The fields a page wrote, including explicit removals. Fields it omitted remain known only from other pages. */
 private class PageItems(
-    private val keys: PageKeys,
+    val keys: PageKeys,
     private val store: ItemStore?,
     val fields: PageFacets = PageFacets(keys, store),
 ) :

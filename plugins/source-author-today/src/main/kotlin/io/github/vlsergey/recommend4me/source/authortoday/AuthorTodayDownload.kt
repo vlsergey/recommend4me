@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.source.authortoday
 
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.ItemStore
+import io.github.vlsergey.recommend4me.source.PageContents
 import io.github.vlsergey.recommend4me.source.PageText
 import io.github.vlsergey.recommend4me.source.PartData
 import java.net.URI
@@ -39,7 +40,10 @@ internal class AuthorTodayDownload(private val items: ItemStore) {
         val same =
             contents.size == sections.size &&
                 contents.zip(sections).all { (part, section) -> plain(part.title) == plain(section.first) }
-        if (id == null || contents.isEmpty() || !same) return null
+        if (id == null || contents.isEmpty() || !same) {
+            if (sections.isNotEmpty()) PageContents.retry(items, "FB2 sections awaiting a matching table of contents")
+            return null
+        }
         items.saveParts(
             id,
             contents.zip(sections).map { (part, section) ->

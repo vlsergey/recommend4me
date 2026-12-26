@@ -36,13 +36,14 @@ class AffDecorTest {
         val context = MemorySourceContext()
         val captured = context.sitesOf(source.capture(CapturedPage(url, html, Instant.now()), database.of(context)))
         val cards = decor.cards!!
+        val doc = Jsoup.parse(html, url)
         val linked =
-            Jsoup.parse(html, url)
-                .select(cards.selector)
+            doc.select(cards.selector)
                 .mapNotNull { it.selectFirst(cards.link)?.absUrl("href") }
                 .mapNotNull(source::siteIdOf)
         assertEquals(6, captured.size)
         assertEquals(captured, linked)
+        assertEquals(doc.select(cards.selector), doc.select(source.lateBlocks.single()))
     }
 
     @Test

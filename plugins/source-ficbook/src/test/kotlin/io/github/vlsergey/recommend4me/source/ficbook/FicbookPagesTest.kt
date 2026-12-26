@@ -299,6 +299,39 @@ class FicbookPagesTest {
     }
 
     @Test
+    fun `the tag catalogue gives names and descriptions and a replay leaves newer values alone`() {
+        val context = MemorySourceContext()
+        val url = "https://ficbook.net/tags"
+        val html = page("tag-catalogue.html")
+        val parsed = source.captureWithKeys(CapturedPage(url, html, now), context)
+        assertTrue(parsed.items.isEmpty())
+        assertEquals(
+            setOf("name:tag:101", "name:tag:102", "description:tag:101", "description:tag:102"),
+            parsed.keys.toSet(),
+        )
+        assertEquals("Первая метка", context.facetNames.getValue("tag")["101"])
+        assertEquals("Описание первой метки.", context.facetDescriptions.getValue("tag")["101"])
+        assertEquals("Описание второй метки.", context.facetDescriptions.getValue("tag")["102"])
+        assertNull(context.facetSynonyms["tag"])
+
+        context.items.nameFacetValues("tag", mapOf("101" to "Новое имя"))
+        context.items.describeFacetValues("tag", mapOf("101" to "Новое описание."))
+        val replay = CapturedPage(url, html, now, rereading = true)
+        assertEquals(parsed.keys, source.captureWithKeys(replay, context).keys)
+        assertEquals(parsed.keys, source.pageKeys(replay))
+        assertEquals("Новое имя", context.facetNames.getValue("tag")["101"])
+        assertEquals("Новое описание.", context.facetDescriptions.getValue("tag")["101"])
+    }
+
+    @Test
+    fun `a filtered catalogue gives the whole tag name across search highlights`() {
+        val context = MemorySourceContext()
+        capture(context, "https://ficbook.net/tags?title=Третья", "tag-catalogue-filtered.html")
+        assertEquals("Третья метка", context.facetNames.getValue("tag")["103"])
+        assertEquals("Описание третьей метки.", context.facetDescriptions.getValue("tag")["103"])
+    }
+
+    @Test
     fun `a tag's own page says what the tag means, the tag known by the id of its page`() {
         val context = MemorySourceContext()
         assertEquals(emptyList(), capture(context, "https://ficbook.net/tags/1682", "tag.html"))

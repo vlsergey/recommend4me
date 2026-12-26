@@ -45,11 +45,17 @@ class AuthorTodayPages(context: SourceContext) {
     private val series = AuthorTodaySeries(items)
     private val access = AuthorTodayAccess(items)
     private val menu = AuthorTodayProfileMenu(context)
+    private val compact = AuthorTodayCards(items)
 
     /** The works the page wrote, by their numbers. */
     fun read(page: CapturedPage): List<Long> {
         val doc = Jsoup.parse(page.html, page.url)
         val path = runCatching { URI(page.url).path }.getOrDefault("")
+        // The mobile book and compact shelves also show unrelated books outside their main block.
+        compact.read(doc, path, page)?.let { ids ->
+            compactMenu(doc, path, page)
+            return ids
+        }
         // The user's own marks are shown only to a user who is logged in: a guest's page says nothing of them. A page
         // comes with no scripts (PageSecrets), so the user is told by the header's link to their own page, of the
         // desktop's markup and the mobile's alike (2026-12-05: the scripts' "isAuthenticated" came no more since
@@ -65,12 +71,13 @@ class AuthorTodayPages(context: SourceContext) {
         REVIEW.matchEntire(path)?.let { m -> reviews.review(doc, m.groupValues[1])?.let { touched += it } }
         if (path == AuthorTodayDownload.PATH) download.page(page)?.let { touched += it }
         READER.matchEntire(path)?.let { m ->
-            // "Read" opens the reader at the work alone, "/reader/676118": the chapter it shows is the page's
-            // canonical address
-            val chapter = m.groups[2]?.value ?: canonicalChapter(doc, m.groupValues[1])
-            if (chapter != null) reader.chapter(doc, m.groupValues[1], chapter, page.capturedAt)?.let { touched += it }
+            reader.chapter(doc, m.groupValues[1], m.groups[2]?.value, page)?.let { touched += it }
         }
         return touched.toList()
+    }
+
+    private fun compactMenu(doc: Document, path: String, page: CapturedPage) {
+        if (path.startsWith(PROFILE) && !page.rereading) menu.read(doc)
     }
 
     /**
@@ -84,13 +91,6 @@ class AuthorTodayPages(context: SourceContext) {
             "/reviews" -> items.idOf(site)?.takeIf { reviews.list(doc, it) }
             else -> null
         }
-    }
-
-    /** The chapter of [workId] the reader's page names as its canonical address. */
-    private fun canonicalChapter(doc: Document, workId: String): String? {
-        val href = doc.selectFirst("link[rel=canonical]")?.attr("href")
-        val m = href?.let { runCatching { URI(it).path }.getOrNull() }?.let(READER::matchEntire)
-        return m?.groups?.get(2)?.value?.takeIf { m.groupValues[1] == workId }
     }
 
     // --- Cards of a list ---

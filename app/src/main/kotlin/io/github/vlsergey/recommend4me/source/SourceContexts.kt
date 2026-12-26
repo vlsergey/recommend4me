@@ -43,14 +43,16 @@ class SourceContexts(
     private val background: Background,
 ) {
 
-    fun of(sourceId: String): SourceContext {
+    fun of(sourceId: String, recovering: Boolean = false): SourceContext {
         val store = stores.source(sourceId) ?: error("No such source: $sourceId")
-        return Context(store)
+        return Context(store, recovering)
     }
 
-    private inner class Context(private val store: SourceStore) : SourceContext {
+    private inner class Context(private val store: SourceStore, recovering: Boolean) : SourceContext {
         override val items: ItemStore =
-            keptOut.getObject().guard(store, Items(store, events) { removal.getObject().remove(ItemKey(store.id, it)) })
+            keptOut
+                .getObject()
+                .guard(store, Items(store, events, recovering) { removal.getObject().remove(ItemKey(store.id, it)) })
         override val database: DSLContext
             get() = store.sourceDsl
 
@@ -61,10 +63,15 @@ class SourceContexts(
                     store.writing.withLock { store.signals.set(itemId, signal, value) }
             }
 
+        // Legacy callers supply no parse outcome. Lack of keys alone cannot tell whether their page was empty.
         override fun keepPage(url: String, html: String, itemId: Long?) =
-            keepPage(CapturedPage(url, html, Instant.now()), itemId, emptyList())
+            keep(CapturedPage(url, html, Instant.now()), itemId, emptyList())
 
         override fun keepPage(page: CapturedPage, itemId: Long?, keys: List<String>) {
+            if (itemId != null || keys.isNotEmpty()) keep(page, itemId, keys)
+        }
+
+        private fun keep(page: CapturedPage, itemId: Long?, keys: List<String>) {
             val clean = PageSecrets.stripped(page.html)
             val contents = PageKeys.after(page.url, keys)
             store.writing.withLock {
@@ -112,13 +119,14 @@ class SourceContexts(
     private class Items(
         private val store: SourceStore,
         private val events: ApplicationEventPublisher,
+        recovering: Boolean,
         private val removal: (Long) -> Unit,
     ) :
         ItemStore,
         ItemNumbers by store.items,
         ItemFacetStore by SourceItemFacets(store, events),
-        ItemReviewStore by SourceItemReviews(store),
-        ItemPartStore by SourceItemParts(store, events),
+        ItemReviewStore by SourceItemReviews(store, recovering),
+        ItemPartStore by SourceItemParts(store, events, recovering),
         ItemSeriesStore by SourceItemSeries(store, events) {
         private fun <T> write(block: () -> T): T = store.writing.withLock(block)
 

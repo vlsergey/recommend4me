@@ -52,6 +52,7 @@ class FicbookPages(private val context: SourceContext, private val cardRead: (St
             return emptyList()
         }
         val doc = Jsoup.parse(page.html, page.url)
+        if (path == "/tags" || path == "/tags/") meanings.catalogue(doc, page.rereading)
         val touched = LinkedHashSet<Long>()
         touched += cards(doc, page.capturedAt)
         PROFILE_LIST.matchEntire(path)?.let { m -> profileList(doc, m, touched) }

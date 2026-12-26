@@ -4,12 +4,10 @@ import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.FacetValue
 import io.github.vlsergey.recommend4me.source.ItemHead
 import io.github.vlsergey.recommend4me.source.PageText
-import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.ReviewData
 import io.github.vlsergey.recommend4me.source.SourceContext
 import io.github.vlsergey.recommend4me.source.aff.Aff.Companion.ANNOTATION
 import io.github.vlsergey.recommend4me.source.aff.Aff.Companion.AUTHOR
-import io.github.vlsergey.recommend4me.source.aff.Aff.Companion.FIRST_PART
 import io.github.vlsergey.recommend4me.source.aff.Aff.Companion.PARTS
 import io.github.vlsergey.recommend4me.source.aff.Aff.Companion.READING
 import io.github.vlsergey.recommend4me.source.aff.Aff.Companion.RECOMMENDED
@@ -42,20 +40,25 @@ class AffPages(
     private val items = context.items
     private val fields = AffFields(items)
     private val profiles = AffProfiles(items, fields)
+    private val chapters = AffChapters(items)
 
     /** The works the page wrote, by their numbers. */
-    fun read(page: CapturedPage): List<Long> {
+    fun read(page: CapturedPage, keepForRetry: Boolean = false): List<Long> {
         val doc = Jsoup.parse(page.html, page.url)
+        val path = runCatching { URI(page.url).path }.getOrDefault("")
+        val site = if (path == "/story.php") AffStoryAddress.work(doc, page.url) else Aff.workOf(page.url)
+        if (keepForRetry && page.url.substringBefore('#').endsWith("/story.php")) {
+            val id = site?.let(items::idOf)
+            if (page.rereading || id == null) return chapters.recover(doc, site, id)
+        }
         val touched = LinkedHashSet<Long>()
         touched += cards(doc, page.capturedAt)
         touched += profiles.read(doc, page.url, page.capturedAt)
         fields.legend(doc)
         categories(doc)
         // A work's own pages of a work known by its card alone
-        val site = Aff.workOf(page.url)
         val id = site?.let(items::idOf)
         if (site != null && id != null) {
-            val path = runCatching { URI(page.url).path }.getOrDefault("")
             if (path.endsWith("/story.php") && work(doc, site, page.capturedAt)) touched += id
             if (path.endsWith("/reviews.php") && reviews(doc, id)) touched += id
         }
@@ -143,33 +146,8 @@ class AffPages(
         header.selectFirst("div.story-header-category > span:not(.material-symbols-outlined)")?.let {
             fields.located(id, Aff.archiveOf(site), it.text().split('›'))
         }
-        chapters(doc, id)
+        chapters.read(doc, site, id)
         return true
-    }
-
-    /**
-     * The chapters: every one the menu names, without its text, and the text of the one the page shows. A work of one
-     * chapter has no menu: its text is its first chapter. The menu names every chapter the work has on the site.
-     */
-    private fun chapters(doc: Document, id: Long) {
-        val named =
-            doc.select("select.chapter-select option[value]").map { o ->
-                val number = o.attr("value").trim()
-                PartData(number, (number.toIntOrNull() ?: 0) - 1, chapterTitle(o.text()), null)
-            }
-        val shownNumber = doc.selectFirst("select.chapter-select option[selected]")?.attr("value")?.trim() ?: FIRST_PART
-        val text =
-            doc.selectFirst("div.chapter-content-card div.chapter-body")?.let { PageText.of(it) }?.ifBlank { null }
-        val shown = text?.let {
-            PartData(
-                shownNumber,
-                (shownNumber.toIntOrNull() ?: 1) - 1,
-                doc.selectFirst("div.chapter-content-card h2.chapter-title")?.text()?.trim()?.ifEmpty { null },
-                it,
-            )
-        }
-        val parts = named.filter { it.id != shown?.id } + listOfNotNull(shown)
-        if (parts.isNotEmpty()) items.saveParts(id, parts, whole = named.isNotEmpty())
     }
 
     // --- Reviews ---
@@ -224,9 +202,5 @@ class AffPages(
             LocalDateTime.parse(text.trim(), REVIEW_TIME).toInstant(ZoneOffset.UTC)
         }
             .getOrNull()
-
-        /** "Chapter 1 - Unimportant" → "Unimportant"; "Chapter 2" stays. */
-        private fun chapterTitle(text: String): String =
-            text.trim().let { t -> Regex("^Chapter \\d+\\s*-\\s*(.+)$").find(t)?.groupValues?.get(1) ?: t }
     }
 }

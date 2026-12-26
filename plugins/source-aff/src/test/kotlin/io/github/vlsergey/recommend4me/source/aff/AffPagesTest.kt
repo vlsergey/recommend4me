@@ -101,6 +101,38 @@ class AffPagesTest {
     }
 
     @Test
+    fun `a chapter captured at the bare story address belongs to the work named by the menus and reviews`() {
+        val context = MemorySourceContext()
+        val url = "https://hp.adult-fanfiction.org/story.php"
+        val second = CapturedPage(url, page("chapter.html"), now)
+        assertTrue(source.capture(second, database.of(context)).isEmpty())
+        assertNull(context.items.idOf(adversary))
+        list(context)
+        for ((number, saved) in listOf("1" to CapturedPage(url, page("story.html"), now), "2" to second)) {
+            val parsed = source.captureWithKeys(saved, database.of(context))
+            assertEquals(listOf(adversary), context.sitesOf(parsed.items))
+            assertEquals(listOf("chapter:$adversary:$number"), parsed.keys.filter { it.startsWith("chapter:") })
+            assertTrue("x:reader:$adversary:$number" in parsed.keys)
+            assertEquals(parsed.keys.toSet(), source.pageKeys(saved).toSet())
+            assertTrue(context.parts.getValue(adversary).getValue(number).content.orEmpty().startsWith("Lorem ipsum"))
+        }
+    }
+
+    @Test
+    fun `neither a different work's address nor a different chapter's can take the displayed text`() {
+        val context = MemorySourceContext()
+        list(context)
+        val other = "hp-600100280"
+        assertTrue(context.items.idOf(other) != null)
+        for (url in listOf(source.itemUrl(other), source.partUrl(adversary, "2"))) {
+            val saved = CapturedPage(url, page("story.html"), now)
+            assertTrue(source.captureWithKeys(saved, database.of(context)).items.isEmpty())
+            assertTrue(source.pageKeys(saved).none { it.startsWith("chapter:") })
+        }
+        assertTrue(context.parts.isEmpty())
+    }
+
+    @Test
     fun `a work's page tells its place in the archive's tree, its fandom of it, as a card of the archive does`() {
         val context = MemorySourceContext()
         // Known by a card that tells no whole category: an author's

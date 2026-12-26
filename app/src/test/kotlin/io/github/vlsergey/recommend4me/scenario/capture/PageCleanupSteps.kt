@@ -28,6 +28,9 @@ class PageCleanupSteps(
     @Then("recent captures omit {string}")
     fun omits(url: String) = assertFalse(captures.recentCaptures().body!!.any { it.url == url }, url)
 
+    @Then("recent captures await a retry of {string}")
+    fun awaiting(url: String) = assertTrue(captures.recentCaptures().body!!.any { it.url == url && !it.read }, url)
+
     @Then("cleanup of {string} reports removed pages")
     fun removed(site: String) {
         val row = tasks.listTasks().body!!.rows.single { it.what == TaskKind.CLEAN_CAPTURED_PAGES && it.source == site }

@@ -11,7 +11,13 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
 /** A kept page: its address, the item it is of, when it came and when it was read — none: not read ([read]). */
-data class KeptPage(val url: String, val itemId: Long?, val capturedAt: Instant, private val readAt: Instant?) {
+data class KeptPage(
+    val url: String,
+    val itemId: Long?,
+    val capturedAt: Instant,
+    private val readAt: Instant?,
+    val rereading: Boolean = false,
+) {
     /** Whether its source read it: false of one it failed on or one marked to be read again. */
     val read: Boolean
         get() = readAt != null
@@ -35,7 +41,7 @@ class CapturedPageRepository(private val db: DSLContext, private val html: Captu
         editing.withLock {
             revision++
             val key = url.take(URL_WIDTH)
-            val contents = keys.takeIf { readAt != null && key == url }
+            val contents = keys?.takeIf { key == url && (readAt != null || it.isEmpty()) }
             this.html.put(key, html)
             db.insertInto(CAPTURED_PAGE)
                 .set(CAPTURED_PAGE.URL, key)
@@ -66,7 +72,8 @@ class CapturedPageRepository(private val db: DSLContext, private val html: Captu
     /** The page with its HTML. */
     fun read(url: String): Pair<KeptPage, String>? = editing.withLock {
         db.selectFrom(CAPTURED_PAGE).where(CAPTURED_PAGE.URL.eq(url)).fetchOne()?.let { row ->
-            html.of(url)?.let { KeptPage(row.url!!, row.itemId, row.capturedAt!!, row.readAt) to it }
+            val recover = row.readAt == null && row.contentKeys?.isEmpty() == true
+            html.of(url)?.let { KeptPage(row.url!!, row.itemId, row.capturedAt!!, row.readAt, recover) to it }
         }
     }
 
@@ -82,19 +89,28 @@ class CapturedPageRepository(private val db: DSLContext, private val html: Captu
         Unit
     }
 
+    private fun pending(page: KeptPage) =
+        CAPTURED_PAGE.URL.eq(page.url)
+            .and(CAPTURED_PAGE.CAPTURED_AT.eq(page.capturedAt))
+            .and(CAPTURED_PAGE.READ_AT.isNull)
+
+    /** Only discard the snapshot actually parsed. A fresh capture may have replaced it during parsing. */
+    fun discardEmpty(page: KeptPage): Boolean = editing.withLock {
+        if (db.deleteFrom(CAPTURED_PAGE).where(pending(page)).execute() == 0) return false
+        revision++
+        html.forget(listOf(page.url))
+        true
+    }
+
     /** A capture that replaced this page while its HTML was being parsed must retain its own keys and date. */
-    fun markRead(page: KeptPage, at: Instant?, itemId: Long?, keys: Array<String?>?): Boolean = editing.withLock {
+    fun markRead(page: KeptPage, at: Instant, itemId: Long?, keys: Array<String?>?): Boolean = editing.withLock {
         revision++
         db.update(CAPTURED_PAGE)
             .set(CAPTURED_PAGE.READ_AT, at)
             .set(CAPTURED_PAGE.CONTENT_KEYS, keys)
             // The item it gave, read; of one it failed on, the one it gave before
             .set(CAPTURED_PAGE.ITEM_ID, DSL.coalesce(DSL.`val`(itemId), CAPTURED_PAGE.ITEM_ID))
-            .where(
-                CAPTURED_PAGE.URL.eq(page.url),
-                CAPTURED_PAGE.CAPTURED_AT.eq(page.capturedAt),
-                CAPTURED_PAGE.READ_AT.isNull,
-            )
+            .where(pending(page))
             .execute() != 0
     }
 

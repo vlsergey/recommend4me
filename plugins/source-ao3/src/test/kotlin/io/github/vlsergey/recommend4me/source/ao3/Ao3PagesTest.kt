@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.source.ao3
 import io.github.vlsergey.recommend4me.contenttype.Books
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.MemorySourceContext
+import io.github.vlsergey.recommend4me.source.SeriesWork
 import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import java.time.Instant
 import kotlin.test.Test
@@ -148,6 +149,31 @@ class Ao3PagesTest {
         // Its series, and its number there: "Part 6 of"
         assertEquals(listOf("5585796"), context.facets.getValue("89821571")["series"])
         assertEquals(6, context.seriesPlaces.getValue("5585796")["89821571"])
+    }
+
+    @Test
+    fun `a user's series index supplies titles and never rolls back details on replay`() {
+        val context = MemorySourceContext()
+        val url = "https://archiveofourown.org/users/example/series"
+        val html = page("user-series.html")
+        val saved = CapturedPage(url, html, now)
+        val parsed = source.captureWithKeys(saved, context)
+        assertTrue(parsed.items.isEmpty())
+        assertEquals(setOf("series:101", "seriesTitle:101", "series:102", "seriesTitle:102"), parsed.keys.toSet())
+        assertEquals("Second series", context.series.getValue("102").title)
+        val first = context.series.getValue("101")
+        assertEquals("https://archiveofourown.org/series/101", first.url)
+        assertEquals("First series", first.title)
+        assertNull(first.status)
+        assertTrue(!first.whole && first.works.isEmpty())
+
+        val updated =
+            first.copy(title = "Revised", status = Books.Status.FINISHED.key, works = listOf(SeriesWork(1L, 1)))
+        context.items.keepSeries(updated)
+        val replay = CapturedPage(url, html, now, rereading = true)
+        assertEquals(parsed.keys, source.captureWithKeys(replay, context).keys)
+        assertEquals(parsed.keys, source.pageKeys(replay))
+        assertEquals(updated, context.series.getValue("101"))
     }
 
     @Test

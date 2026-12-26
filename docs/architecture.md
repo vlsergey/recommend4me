@@ -1062,6 +1062,13 @@ The two dates in `captured_page` serve different purposes.
   oldest first.
 
 After a successful parse the site's `captureWithKeys` returns the items and the exact keys of the facts it read.
+If it reports neither items nor facts, the application drops the empty response and keeps any earlier useful
+capture of that address. A failed parse stays unread. A plugin can throw `PageNotReady` when a chapter
+needs a matching work or table of contents. The next opening retries it with the original capture date.
+On a retry that gives nothing, the application removes the matching unread row and its body under the
+same lock. A concurrent replacement survives. V95 marks previously read snapshots with unknown keys
+for this check. An empty key array on an unread page requests recovery of missing data only.
+During recovery existing chapter texts and reviews remain intact, including chapters removed by the site.
 The original URL can supply the participant and their role, even when two pages show the same cards.
 H2 keeps the keys in `captured_page.content_keys`, alongside the two dates. V94 calls the plugin's `pageKeys`
 for older pages in portions with their original URL, capture date and HTML from RocksDB, without replaying writes.

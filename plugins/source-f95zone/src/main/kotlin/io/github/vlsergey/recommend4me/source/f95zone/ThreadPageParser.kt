@@ -68,11 +68,16 @@ object ThreadPageParser {
     fun parse(html: String): ThreadPage {
         val doc = Jsoup.parse(html, "https://f95zone.to/")
         val header = ThreadHeader(doc)
-        val wrapper = doc.selectFirst("article.message-body .bbWrapper") ?: return header.page(null, "")
+        // A /post-N link can land on a later page. Its first message belongs to the discussion.
+        val canonical = doc.head().selectFirst("link[rel=canonical]")?.attr("href").orEmpty()
+        val wrapper = if (LATER.containsMatchIn(canonical)) null else doc.selectFirst("article.message-body .bbWrapper")
+        if (wrapper == null) return header.page(null, "")
         // Kept before the post is read: reading it takes the colons after its labels off the text
         val compactHtml = compactHtml(header, wrapper)
         return header.page(SectionFolder().fold(PostTokens.of(wrapper)), compactHtml)
     }
+
+    private val LATER = Regex("""/threads/[^/]+/page-(?!1(?:[/?#]|$))\d+(?:[/?#]|$)""")
 
     /** The page cut to what is read of it — the header and the first post — kept to be read again by a newer parser. */
     private fun compactHtml(header: ThreadHeader, wrapper: Element): String = buildString {

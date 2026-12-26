@@ -4,6 +4,7 @@ import io.github.vlsergey.recommend4me.background.Background
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.source.CapturedPage
 import io.github.vlsergey.recommend4me.source.ItemStore
+import io.github.vlsergey.recommend4me.source.PageNotReady
 import io.github.vlsergey.recommend4me.source.PartData
 import io.github.vlsergey.recommend4me.source.SiteStoreOpenEvent
 import io.github.vlsergey.recommend4me.source.SourceContext
@@ -37,9 +38,8 @@ class Captured(
 )
 
 /**
- * THE BROWSER TRACKING MODE: the pages the user opens, sent by the extension. Every page a source wants is kept (its
- * HTML in the store of the parts) and handed to the source; a kept page is handed to it again while it is unread
- * ([start]).
+ * The browser sends pages the user opens. Keep pages that supplied data and pages that failed to parse. A failed page
+ * stays unread until a successful attempt at the next store opening.
  */
 @Service
 class Captures(
@@ -91,18 +91,28 @@ class Captures(
             }
         // A page the source failed on kept unread, read again at the next start
         val page = CapturedPage(url, html, now)
+        var deferred = false
         val parsed =
             try {
                 store.source.captureWithKeys(page, context)
             } catch (e: Exception) {
+                deferred = e is PageNotReady
                 log.warn("{}: the page {} was not read: {}", store.id, url, e.message)
                 null
             }
         val items = parsed?.items.orEmpty()
         val keys = if (unavailable) null else parsed?.let { PageKeys.after(url, it.keys) }
         store.writing.withLock {
-            // A notice of unavailability must never replace the last readable copy of the page.
-            if (!unavailable) store.pages.keep(url, html, items.firstOrNull(), now, parsed?.let { Instant.now() }, keys)
+            // A notice or an empty response must never replace the last useful copy of this URL.
+            if (!unavailable && parsed?.empty != true)
+                store.pages.keep(
+                    url,
+                    html,
+                    items.firstOrNull(),
+                    now,
+                    parsed?.let { Instant.now() },
+                    if (deferred) emptyArray() else keys,
+                )
             // The answer of a request the source wanted: not asked again, whatever it said
             store.wanted.fetched(url, now)
         }
@@ -146,25 +156,29 @@ class Captures(
         val older = s.pages.unread()
         if (older.isEmpty()) return
         log.info("{}: reading {} kept pages again", s.id, older.size)
-        val context = contexts.of(s.id)
         var failed = 0
+        var discarded = 0
         older.forEach { url ->
             val (page, html) = s.pages.read(url) ?: return@forEach
+            if (page.read) return@forEach
             val parsed =
                 try {
-                    s.source.captureWithKeys(CapturedPage(page.url, html, page.capturedAt), context)
+                    val original = CapturedPage(page.url, html, page.capturedAt, page.rereading)
+                    s.source.captureWithKeys(original, contexts.of(s.id, recovering = page.rereading))
                 } catch (e: Exception) {
                     log.warn("{}: the kept page {} cannot be read: {}", s.id, url, e.message)
-                    null
+                    failed++
+                    return@forEach
                 }
-            if (parsed == null) failed++
-            val keys = parsed?.let { PageKeys.after(page.url, it.keys) }
-            if (
-                s.pages.markRead(page, parsed?.let { Instant.now() }, parsed?.items?.firstOrNull(), keys) &&
-                    keys != null
-            )
+            if (parsed.empty) {
+                if (s.pages.discardEmpty(page)) discarded++
+                return@forEach
+            }
+            val keys = PageKeys.after(page.url, parsed.keys)
+            if (s.pages.markRead(page, Instant.now(), parsed.items.firstOrNull(), keys) && keys != null)
                 events.publishEvent(SitePageReadEvent(s.id))
         }
+        log.info("{}: discarded {} empty pages after reading {} again", s.id, discarded, older.size)
         if (failed > 0)
             log.warn("{}: {} of {} kept pages not read, to be read at the next start", s.id, failed, older.size)
     }

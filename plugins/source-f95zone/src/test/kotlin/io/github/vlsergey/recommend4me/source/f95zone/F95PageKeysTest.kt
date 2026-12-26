@@ -18,6 +18,13 @@ class F95PageKeysTest {
         source.pageKeys(CapturedPage("https://f95zone.to/$path", body, Instant.EPOCH))
 
     @Test
+    fun `a direct link to a reply on page 29 cannot supply the first post`() {
+        val later = html("threads/reply-page")
+        assertFalse(ThreadPageParser.parse(later).hasFirstPost)
+        assertTrue(keys("threads/317174/", later).isEmpty())
+    }
+
+    @Test
     fun `a compact copy of a thread lacks the original's session and freshness`() {
         val body = html("threads/210009")
         val full = keys("threads/210009/", body)

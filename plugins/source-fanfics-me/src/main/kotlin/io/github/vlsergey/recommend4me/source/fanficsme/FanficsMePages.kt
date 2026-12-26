@@ -54,6 +54,9 @@ class FanficsMePages(context: SourceContext) {
         val path = uri?.path.orEmpty()
         val query = uri?.rawQuery.orEmpty()
         val doc = Jsoup.parse(page.html, page.url)
+        MEMBER_COMMENTS.matchEntire(path)?.let {
+            return comments.member(doc, it.groupValues[1], page.capturedAt)
+        }
         meaningsOf(doc, path, query)
         profiles.read(doc, path)
         val touched = LinkedHashSet<Long>()
@@ -296,6 +299,7 @@ class FanficsMePages(context: SourceContext) {
          * of it.
          */
         private val WORK = Regex("/fic(\\d+)(?:/comments)?/?")
+        private val MEMBER_COMMENTS = Regex("/user(\\d+)/comments/?")
 
         /** A series' own page: "/serie4940". */
         private val SERIE_PAGE = Regex("/serie(\\d+)/?")

@@ -48,6 +48,10 @@ class Ao3Pages(private val context: SourceContext) {
     fun read(page: CapturedPage): List<Long> {
         val doc = Jsoup.parse(page.html, page.url)
         val path = runCatching { URI(page.url).path }.getOrDefault("")
+        if (USER_SERIES.matches(path)) {
+            series.list(doc, page.rereading)
+            return emptyList()
+        }
         val touched = LinkedHashSet<Long>()
         touched += cards(doc, page.capturedAt)
         // A series' own page: after the cards, whose works it lists
@@ -308,6 +312,7 @@ class Ao3Pages(private val context: SourceContext) {
         /** A work's address: "/works/<id>", "/works/<id>/chapters/<chapter>", "/works/<id>/navigate". */
         private val WORK = Regex("/works/(\\d+)(?:/chapters/\\d+|/(navigate))?/?")
         private val CHAPTER = Regex("/works/\\d+/chapters/(\\d+)")
+        private val USER_SERIES = Regex("/users/[^/]+/series/?")
 
         /** A tag's own page, not the list of its works: "/tags/<name>". */
         private val TAG_PAGE = Regex("/tags/[^/]+/?")
