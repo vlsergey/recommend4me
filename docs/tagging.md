@@ -570,8 +570,12 @@ is **secondary** (owner, 2026-12-09).
 
 After reading, compare the cast with the sites. Note agreement, changed roles, inactive names and missing leads.
 Check publication details (`service`) once per work, even for a single portion. Use `book.editions` and
-`book.series` to identify the version and its position on each site. Keep other publication claims attributed
-to their source. A volume number says nothing about when the story takes place.
+`book.series` to identify the version and its position on each site. Attribute publication claims to their
+source. A volume number says nothing about when the story takes place.
+
+Before judging the overall ending, check whether the story reaches its conclusion. Compare the available
+chapters with each edition's publication status when known. A paused translation or a work in progress
+can leave plot lines unresolved without establishing an open ending.
 
 ### Matcher
 
