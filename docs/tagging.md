@@ -365,7 +365,8 @@ Every agent applies its own rules at each step, including composition, matching,
 Cover every group in §8 to the fullest extent those rules allow. No subject or type of scene is excluded in
 advance. Assess reading, classifying, stating a fact and quoting it separately.
 
-- Give each fact its chapter and a short, exact quotation that supports it. If the wording cannot be quoted,
+- Give each fact its chapter and the shortest exact quotation that supports it, often a few words.
+  Keep enough context to identify the action and any qualification. If the wording cannot be quoted,
   use another permitted passage that actually establishes the same fact, when available.
 - If the fact can be stated but cannot be quoted, keep a supported description in the agent's own words.
   For example, identify the participants, their ages and the nature of a relationship to the extent established
@@ -385,10 +386,12 @@ advance. Assess reading, classifying, stating a fact and quoting it separately.
    answers the questionnaire of every group (§8) in free words, following [evidence and omissions](#evidence-and-omissions).
    It is never shown the tag dictionary: it says what the work has, not which tag is closest, and what has no tag yet
    is not lost. Its statements are kept — they are matched again when the dictionary grows, never read again.
-2. **The matcher** takes each statement to the tags of its group (general ones and those of the work's universes): a
-   tag that says it; a tag that is wider (the statement also proposes a narrower one under it); none (it proposes a
-   tag, named as the statement says it). It answers on the work with the tags that say it, as the owner would; what it
-   proposes is kept apart, with the statements and the works it came from. **Account for each name in a statement**
+2. **The matcher** checks each statement against general tags and tags of the work's universes. Start with
+   its group if present and follow the meaning across groups. A hug in a statement about tone can establish
+   a situation. Check the participants, timing and outcome. Apply the most specific tag for each supported meaning.
+   If only a broader tag fits, apply it and propose the narrower one. If none fits, propose a tag in the
+   statement's own terms. Keep each proposal with its evidence and work, separate from confirmed matches.
+   **Account for each name in a statement**
    within the [evidence rules](#evidence-and-omissions) (owner, 2026-12-09, of a city where most of a work happens
    left with its country alone). Each place,
    character, being, era and term the statement names is a tag or character answered, a proposal, or a line saying why
@@ -465,8 +468,9 @@ A reader never holds a long work whole; a work is read in portions and composed.
    statements saying so. Mark any missing chapters in the digest and leave `readAll` unset.
 2. **Readers of portions, side by side.** Each gets its portion, the work's annotation, the sites' words (as hints),
    and where the portion stands ("chapters 12–18 of 40") —
-   never the other portions. It answers the questionnaires for what its portion shows, following
-   [§7](#evidence-and-omissions), and writes the portion's **digest** (kept in `work_digest`). It records
+   never the other portions. Use the [reader checklist](#reader) with the [evidence rules](#evidence-and-omissions).
+   Keep matching instructions and other agents' examples out of the reading context.
+   The reader writes the portion's **digest** (kept in `work_digest`). It records
    who acts, where and when, what happens, how things stand at its
    end, and what is left open ("Сириус ранен — выживет ли, не сказано").
 3. **The composer**, one per work, reads the digests in order (40 portions are some 16 000 words) and the portions'
@@ -489,75 +493,89 @@ A reader never holds a long work whole; a work is read in portions and composed.
    a tag is normalized — its group, its universes, its place in the hierarchy, merged or put away — when a work being
    marked meets it. What a tag means is read of the works that have it (the list filtered by it: their universes,
    their other tags, their annotations), never guessed of its name alone (owner, 2026-12-09).
-   **The questionnaire learns of the offers** (owner, 2026-12-09). Before answering a suggestion, check whether
-   §8 covers it. If the reader missed something the text establishes, correct the omission. If no question
-   covers it, propose a new or broader question. Keep a decision the agent cannot assess under
-   [§7](#evidence-and-omissions) separate from both kinds of oversight.
+   **Learn from unanswered offers** (owner, 2026-12-09 and 2026-12-26). Save the initial offer keys before
+   matching. Check those offers and up to three later rounds (§7). Revisit a work and tag when the evidence
+   or dictionary changes. A score or site word alone warrants neither acceptance nor rejection.
+
+   - Check saved facts across groups, including synonyms, broader and narrower meanings. Fix missed matches.
+   - When a passage could settle an open question, ask the reader about it in neutral terms without showing
+     candidates. Correct a missed fact under the existing question. For a genuine gap, **update §8** and
+     check affected works. Prefer broadening one prompt to listing tags. Replace redundant wording and
+     test the change on a known case before giving it to every reader.
+   - Track uncertainty and [coverage gaps](#evidence-and-omissions) separately. Report which initial offers
+     remain unanswered and how many appeared later. Keep accepted, rejected, inherited and owner answers
+     separate from each other and from proposals.
 
 ## 8. The questionnaires
 
-Ask every question for every work. Use [§7](#evidence-and-omissions) for the evidence in all groups, including
-characters and pairings. Answer "nothing" only when the text supports that conclusion. **The reader knows
-nothing of the canon** (owner, 2026-12-09): it says what the text shows, in the text's own
-names — "Алья давно знает, кто Леди Баг", "турнир трёх школ проходит в Хогвартсе" — never whether that is canon or a
-deviation. The matcher, who has the universe's facts and its characters, tells a canon event, a deviation of a
-character or of the world, the work's relation to its canon, and the canonical name of a place or a character. So the
-reader is asked nothing of canon-events, character-deviations, universe-deviations or canon-relation: their tags come
-of what it says of the plot, the characters, the world and the time.
+### Reader
 
-- **direction:** джен, гет, слэш, фемслэш, смешанная — or only elements of one?
-- **genre:** its genres as a reader names them — romance, adventure, detective, horror, humour, drama, fantasy?
-- **tone:** its mood — angst, fluff, dark, banter, hurt/comfort, cosy?
-- **narration:** whose voice, which person, which tense; does it change; swearing?
-- **form:** what the text is as a text — a drabble, a sketch, a novel; a songfic, letters or a chat; a parody, crack,
-  wordplay and puns; quotes of and references to other works; does the author put himself in it?
-- **place:** where do scenes take place? Include the main locations and those visited briefly, as the text names them.
-- **time:** when — century, decade, year, an era as the text names it, a year of school, a season, a holiday; how long it
-  lasts.
-- **society:** which social circles, institutions or organizations shape the story? Name each one the text identifies.
-- **characters:** who is in it as a kind — the hero's sex, ages, races and beings, trades; each main one as the text
-  shows them (sex, age, family, powers, side, fate).
-- **relationships:** how the relations go — slow burn, friends or partners to lovers, enemies to lovers, established.
-- **situations:** what situations its scenes are made of — who lives with whom, a shared room or one bed, bathing,
-  cooking, shopping, a massage, sitting on a lap, falling asleep together, dancing, a party, a hike, a road trip, a
-  hospital?
-- **premises:** what devices the plot runs on — secret identities, transformations, magic, a reveal, time travel, a
-  body swap, an arranged marriage.
-- **themes:** what it is about beyond its plot — fear, family, growing up, health, guilt, politics.
-- **world:** how the world works — its magic, its laws, its powers, who rules; what happened in it before the work.
-- **events:** the work's events in order, each in a line — what happens, to whom, where; what is only remembered.
-  (The statements of the world and the events carry no group: the matcher gives each the group of the tag it finds.)
-- **harm:** who is hurt, ill, maimed, dies, is killed; a temporary death; violence, torture.
-- **ending:** happy, unhappy, open, bittersweet?
-- **sex:** which kinds of sexual content the text depicts or mentions, how explicitly it depicts them,
-  the participants' ages where established, and what the text establishes about consent. Distinguish an
-  event from a reference, a threat or a fantasy. Follow §7 for each fact and quotation separately.
+Apply [§7](#evidence-and-omissions) to every field. Use the text's names and describe events in your own
+words. Leave the dictionary and canon comparisons to the matcher (owner, 2026-12-09). Site words are hints.
+Check every topic in each portion. Record a fact once across topics, keeping related details together.
+Separate claims that need different evidence. Omit empty headings. Report absence only when established.
 
-- **characters, main and secondary** (owner, 2026-12-09: the main ones too, checked against the sites; some sites —
-  author.today — name none; the author's naming "important, but not the most important sign"). The reader of a
-  portion names every character who acts or speaks in it, as the text names them, each with evidence of an action or a line,
-  and their role in the portion:
-  - **central** — the portion is about them: its point of view is theirs, or their aims and choices move what happens;
-  - **active** — they act or speak, but the portion is not about them.
+**Follow the scenes.** Who did what to whom, how, where and when? What changed, why, and who gives that
+explanation? Keep cause and effect together. Distinguish action from memory, hearsay, plans, dreams,
+comparisons and denials. Attribute beliefs and note later corrections.
 
-  A character only mentioned, remembered or listed is none — one who "bought the tickets" or "let him go" off the page
-  included. The composer makes the work's cast of the portions':
-  **main** — a narrator of the work, or central in at least a quarter of its portions (in a work of one portion:
-  central in it); **secondary** — every other active one. **Pairings** (owner, 2026-12-09) are read too: the reader
-  names every romantic or sexual relationship the portion shows, its members and supporting evidence. The composer keeps those of
-  the work as its pairings, and **both members of a pairing with a main character are main** — a pairing is of the
-  main characters. What the sites say is weighed after the text, not before:
-  - a character a site names whom the text makes main — main, the site agreeing;
-  - one a site names whom the text makes only active — secondary, the statement saying the site names them main;
-  - one a site names who never acts or speaks — none, the statement saying so (a site naming a character only
-    mentioned, a crossover's other half never come);
-  - a main one no site names — main, the statement saying the sites are silent.
+- **events** — What happens in order, from brief encounters to turning points? Keep each event in one statement.
+- **place** and **time** — Where does the action move, even briefly? Include named places, rooms and vehicles.
+  When and for how long? Track dates, time of day, seasons, holidays, eras, school years, jumps and parallel timelines.
+- **society** — Which groups, institutions and social circles shape a scene? Give names, members and leaders.
+- **situations** — What do people actually do together or alone? Notice ordinary routines, journeys, shared
+  spaces, gestures, physical contact, care and the objects used, as well as confrontations.
+- **relationships** — Who is related to whom? Trace family, friendship, rivalry, authority and romance.
+  Who helps, hurts or wants whom? Is it mutual? What changes, how quickly, and where do they stand at the end?
+- **harm** — Who suffers what injury, illness, deprivation, violence or death? How, with what treatment,
+  lasting effects, recovery or reversal?
+- **sex** — What is depicted or mentioned, how explicitly, and who is involved? Record age at the time and
+  what establishes consent or its absence where known. Distinguish events from threats, fantasies and references.
 
-  The matcher takes each to the characters of the work's universes (`CharacterVocabulary`'s `allowed`, found by the
-  names and spellings as the screen's search finds them; the reader names them as the text does) and answers the work's main and secondary characters and its pairings
-  with them; the owner's own answers stay (rule 9 of §9), a disagreement with them reported. For a missing canonical
-  character, [automatically send the data session a request](#missing-canonical-characters) for Wikidata review.
-  Identify original characters as such and keep them out of that request.
+**Track people across scenes.** For every character who acts or speaks, even briefly, cite an action or line.
+Join aliases only with evidence. Mark a role `central` when the portion follows that character's viewpoint
+or their aims or choices drive events. Mark other acting roles `active`. A mention, list entry or report
+of an offstage deed alone gives no acting role. Distinguish each story universe from a passing reference.
+
+- **characters** — Which kinds of people and species appear? Track sex, age and any omegaverse role.
+  Distinguish mind from body after a transfer and actual ages from cover stories or guesses. For each lead
+  note distinctive appearance, family, occupation, abilities, allegiance and fate.
+- **pairings** — Which romantic or sexual relationships does the text show? Name the participants and give evidence.
+  Distinguish a couple from one-sided feelings, speculation and a relationship only planned.
+
+**Step back once per portion.** Check what the scenes add up to.
+
+- **world** and **premises** — What rules, history, powers and institutions shape this world?
+  What drives the plot, such as a secret identity, a time loop or a change of worlds? What breaks the rules?
+  On `tags` statements give the relevant `group`. Leave it unset for world facts and events.
+- **themes**, **genre** and **tone** — Which questions, conflicts and feelings recur? What genres fit the
+  story? How does the mood shift, including humour or comfort within darker scenes?
+- **direction** — Which of джен, гет, слэш, фемслэш or смешанная predominates? Which are only elements?
+- **narration** and **form** — Who narrates, whose eyes do we see through, in what person and tense? What
+  changes? Note register, swearing, other languages, structure, length and format (drabble, novel, letters,
+  chat), inserted texts, songs, wordplay, parody, references and author appearances.
+- **ending** — What resolves, what stays open and how does it end for each lead? Is the outcome happy,
+  tragic or mixed? Distinguish an open ending, a cliffhanger and a portion boundary. Flag missing text.
+
+### Composer
+
+Use the [portion rules](#7a-a-work-larger-than-a-readers-context). Resolve identities and outcomes in story
+order, keeping flashbacks and framing scenes distinct. Record the overall ending separately from the outcomes
+of individual storylines. A narrator and anyone central in at least a quarter of the portions are **main**.
+Both members of a pairing with a main character are main. Everyone else who acted or spoke in any portion
+is **secondary** (owner, 2026-12-09).
+
+Compare the cast with the sites after reading. Record agreement, a named lead who only acts in a supporting
+role, a named character who never acts, or a lead the sites missed.
+
+### Matcher
+
+Match characters and pairings using the universes' vocabulary (`CharacterVocabulary`) and spelling variants.
+Keep original characters separate from
+[missing canonical characters](#missing-canonical-characters). Preserve the owner's answers and report disagreements.
+
+Apply the [age rule in §2a](#2a-who-answered-and-the-marks-of-a-character) at the time of each event.
+Use the canon to identify names, events, changes to characters or worlds, and the work's relation to the canon.
 
 ## 9. The rules of the dictionary (for the AI)
 
