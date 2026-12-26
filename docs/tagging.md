@@ -512,8 +512,8 @@ A reader never holds a long work whole; a work is read in portions and composed.
 
 Apply [§7](#evidence-and-omissions) to every field. Use the text's names and describe events in your own
 words. Leave the dictionary and canon comparisons to the matcher (owner, 2026-12-09). Site words are hints.
-Check every topic in each portion. Record a fact once across topics, keeping related details together.
-Separate claims that need different evidence. Omit empty headings. Report absence only when established.
+Check all topics per portion. Record each fact once, scoped to a scene or chapter where needed.
+Split claims needing different evidence. Omit empty headings. Report absence only when established.
 
 **Follow the scenes.** Who did what to whom, how, where and when? What changed, why, and who gives that
 explanation? Keep cause and effect together. Distinguish action from memory, hearsay, plans, dreams,
@@ -554,8 +554,8 @@ of an offstage deed alone gives no acting role. Distinguish each story universe 
 - **narration** and **form** — Who narrates, whose eyes do we see through, in what person and tense? What
   changes? Note register, swearing, other languages, structure, length and format (drabble, novel, letters,
   chat), inserted texts, songs, wordplay, parody, references and author appearances.
-- **ending** — What resolves, what stays open and how does it end for each lead? Is the outcome happy,
-  tragic or mixed? Distinguish an open ending, a cliffhanger and a portion boundary. Flag missing text.
+- **ending** — How does each storyline end for the leads? Is it happy, tragic or mixed? Distinguish an
+  open ending from a cliffhanger. Keep portion boundaries, open questions and gaps in the digest.
 
 ### Composer
 
