@@ -520,8 +520,8 @@ explanation? Keep cause and effect together. Distinguish action from memory, hea
 comparisons and denials. Attribute beliefs and note later corrections.
 
 - **events** — What happens in order, from brief encounters to turning points? Keep each event in one statement.
-- **place** and **time** — Where does the action move, even briefly? Include named places, rooms and vehicles.
-  When and for how long? Track dates, time of day, seasons, holidays, eras, school years, jumps and parallel timelines.
+- **place** and **time** — Where and when does each scene unfold, even briefly or in a flashback?
+  Name rooms and vehicles. Track dates, duration, time of day, seasons, holidays, eras, school years, jumps and parallel timelines.
 - **society** — Which groups, institutions and social circles shape a scene? Give names, members and leaders.
 - **situations** — What do people actually do together or alone? Notice ordinary routines, journeys, shared
   spaces, gestures, physical contact, care and the objects used, as well as confrontations.
@@ -569,6 +569,9 @@ Compare the cast with the sites after reading. Record agreement, a named lead wh
 role, a named character who never acts, or a lead the sites missed.
 
 ### Matcher
+
+For place and time, identify the action shown there and then. A destination, birthplace, birth year or
+retold journey alone does not establish a scene. Choose the most specific supported setting.
 
 Match characters and pairings using the universes' vocabulary (`CharacterVocabulary`) and spelling variants.
 Keep original characters separate from
