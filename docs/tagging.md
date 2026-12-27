@@ -436,6 +436,11 @@ advance. Assess reading, classifying, stating a fact and quoting it separately.
    into §9, then every decision that rule made is decided again by it. Apply each decision to the saved statements
    of **all** supporting works, including the first. Use the statement about the fact being tagged. A word in a
    quotation for an unrelated statement can help find evidence, but does not justify matching that statement.
+   Before counting an older statement as a second work, check the particular claim that would justify the tag.
+   A single quote may support only one of several claims. Check the chapter, the speaker and later corrections.
+   If the evidence conflicts, have a reader check just the relevant passages and save the clarification.
+   For example, a mentor arranging meals and lodging in exchange for work does not by itself establish
+   financial dependence. If the supporting works change, correct the decision record as well as the matches.
    Batch by work and field, preserve unrelated matches and rejections, and remove a proposal only when its
    meaning is covered. Check both `statements` and `field` after writing. Report dictionary changes separately
    from verified matches and keep any unresolved work for the next portion.
