@@ -69,6 +69,16 @@ Feature: The characters, the pairings and the universe of a work worked out with
       | what      | values          |
       | given     | none            |
       | site says | Knight/Princess |
+    # While the model still gives Captain a main role, a secondary answer has to show in that role.
+    When the user answers on the works of "universesite":
+      | work | field                | value   | answer |
+      | p10  | secondary-characters | fake:C2 | yes    |
+    Then the work "p10" of "universesite" has of its characters:
+      | what                      | values  |
+      | neither shown nor offered | fake:C2 |
+    And the work "p10" of "universesite" has of its secondary-characters:
+      | what  | values  |
+      | shown | fake:C2 |
 
   Scenario: The user's own name of a character and of a universe over the catalogue's, shown everywhere in its place
     When the user names the entry "C1" of "fake" "Лётчица"

@@ -83,7 +83,7 @@ object UniverseFacet {
     /**
      * The characters left out of the [facet] of a work — not given, not offered, not shown even crossed out — for they
      * are in its other facet of characters:
-     * - of the secondary ones, every main one the work has: the user's, the model's;
+     * - of the secondary ones, every main one except those explicitly confirmed as secondary alone;
      * - of the main ones, every one the user said is secondary and not main. The model's word alone yields to the
      *   user's; of the model's word alone the main characters, worked out first, come first. The original characters
      *   are many persons: never left out.
@@ -93,11 +93,13 @@ object UniverseFacet {
      */
     fun leftOut(facet: String, has: (String) -> Collection<String>, said: (String) -> Collection<String>): Set<String> =
         when (facet) {
-            UniverseFacets.SECONDARY_CHARACTERS -> has(UniverseFacets.CHARACTERS).toSet()
-            UniverseFacets.CHARACTERS ->
-                said(UniverseFacets.SECONDARY_CHARACTERS).toSet() - said(UniverseFacets.CHARACTERS).toSet()
+            UniverseFacets.SECONDARY_CHARACTERS -> has(UniverseFacets.CHARACTERS).toSet() - secondaryOnly(said)
+            UniverseFacets.CHARACTERS -> secondaryOnly(said)
             else -> emptySet()
         } - ORIGINAL_CHARACTERS.keys
+
+    private fun secondaryOnly(said: (String) -> Collection<String>): Set<String> =
+        said(UniverseFacets.SECONDARY_CHARACTERS).toSet() - said(UniverseFacets.CHARACTERS).toSet()
 
     /** The sexes of the original characters. */
     val ORIGINAL_SEXES =
