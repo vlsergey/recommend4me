@@ -612,8 +612,8 @@ comparisons and denials. Attribute beliefs and note later corrections.
 
 - **events** — What happens in order, from brief encounters to turning points? Group only what one passage supports.
 - **place** and **time** — Where and when does each scene unfold, even briefly or in a flashback?
-  Track moves within a location, rooms and vehicles. Note dates, duration, time of day, seasons, holidays,
-  eras, school years, jumps and parallel timelines.
+  Track moves, rooms and vehicles. Note dates, duration, time of day, seasons, holidays, eras, school years,
+  jumps and parallel timelines. Distinguish a deadline from the date of the event.
 - **society** — Which groups, institutions and social circles shape a scene? Give names, members and leaders.
 - **situations** — What do people actually do together or alone? Notice ordinary routines, journeys, shared
   spaces, gestures, physical contact, care and the objects used, as well as confrontations.
@@ -639,7 +639,7 @@ of an offstage deed alone gives no acting role. Distinguish each story universe 
 **Step back once per portion.** Check what the scenes add up to.
 
 - **world** and **premises** — Whose world is it and how does it differ from ours?
-  What rules, history, powers and institutions shape it?
+  What rules, history, powers and institutions shape it? Who has, uses or merely fears a power?
   What drives the plot, such as a secret identity, a time loop or a change of worlds? What breaks the rules?
   On `tags` statements give the relevant `group`. Leave it unset for world facts and events.
 - **themes**, **genre** and **tone** — Which questions, conflicts and feelings recur? What genres fit the
@@ -703,6 +703,8 @@ Keep original characters separate from
 [missing canonical characters](#missing-canonical-characters). Preserve the owner's answers and report disagreements.
 
 Apply the [age rule in §2a](#2a-who-answered-and-the-marks-of-a-character) at the time of each event.
+Separate the date of a warning, the possible event and its later retelling. Check the world's age of
+majority before inferring an age. If a date range crosses the relevant birthday, keep the uncertainty.
 Use the canon to identify names, events, changes to characters or worlds, and the work's relation to the canon.
 
 ## 9. The rules of the dictionary (for the AI)
@@ -747,6 +749,9 @@ The agents decide by these alone; every decision quotes the rule it follows.
    Try a counterexample. A scene aboard a landed spaceship still takes place on a spaceship.
    Match the space setting separately when the scene takes place in orbit or beyond.
    Likewise, growing up without a father does not establish that a single parent raised the child.
+   For exclusions, check exactly what each name denotes in the site's examples. The United Kingdom
+   in the world of Ехо and the real country have separate boundaries. Check each exclusion within
+   its own world.
 8. **A site's variant meaning something else is unbound, never ignored** (owner, 2026-12-09): a variant bound to a
    tag it does not mean — an abbreviation of several meanings ("mc" bound to "Мэри Сью") — is bound to a tag of its
    own, left in `misc` and not ignored: it may be offered to mark, and the models learn what it goes with. No mark of
