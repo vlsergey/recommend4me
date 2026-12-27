@@ -378,6 +378,8 @@ Check both fields for every work (owner, 2026-12-27). Preserve the owner's choic
   or an alternate version of canon, gives `fanfiction`. Match each borrowed universe separately in `universe`.
   For an independent work choose `realism` for our world as it is, `alternative-history` for a changed course
   of real history, or `original` for a world of its own. These three need no named universe.
+  After reading the whole text and verifying the selected kind, complete the empty `universe` field for
+  these works too. A suggestion alone cannot justify this mark. Fan fiction needs a confirmed named universe.
   A site's “original work” label alone cannot distinguish them. Leave an uncertain choice open.
   `kind` takes no `complete_field` call.
 - **Других пейрингов нет** (`pairings`) is a separate decision. After reading the whole text, reconcile

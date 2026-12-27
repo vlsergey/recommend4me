@@ -244,6 +244,22 @@ class TaggingMcpSteps(private val stores: Stores, private val json: JsonMapper, 
         assertEquals(selected, chosen["key"].asString())
     }
 
+    @Then("the MCP matcher {word} complete the empty list of universes")
+    fun emptyUniverse(outcome: String) {
+        val field = item + ("facet" to "universe")
+        val args = field + mapOf("agent" to AgentNoteSteps.MATCHER, "readAll" to true)
+        val allowed = outcome == "can"
+        val answer = call("complete_field", args, failed = !allowed)
+        val saved = call("field", field)
+        assertEquals(allowed, saved["complete"].asBoolean())
+        assertTrue(saved["rows"].none { it["corrected"]?.asString() in setOf("ADDED", "CONFIRMED") })
+        if (allowed) {
+            assertEquals("ai-notes/${AgentNoteSteps.MATCHER}", saved["completeSaidBy"].asString())
+            assertTrue(answer["decisionId"].asLong() > 0)
+            assertEquals(answer, call("complete_field", args))
+        }
+    }
+
     @When("the MCP reader marks all pairings named after reading the entire work")
     fun complete() {
         val args = item + mapOf("facet" to "pairings", "agent" to AgentNoteSteps.MATCHER)

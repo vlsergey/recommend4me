@@ -78,13 +78,16 @@ Feature: The notes and the decisions of the AI agents
       | work  | field | value      | answer |
       | kmcp2 | kind  | original   | yes    |
     When a local MCP reader opens the work "kmcp1" of "notesite"
-    And the MCP matcher identifies fan fiction from "Back to the old kingdom." and the selected kind is "fanfiction"
-    Then the answers on the work "kmcp1" of "notesite" are said by:
+    Then the MCP matcher cannot complete the empty list of universes
+    When the MCP matcher identifies fan fiction from "Back to the old kingdom." and the selected kind is "fanfiction"
+    Then the MCP matcher cannot complete the empty list of universes
+    And the answers on the work "kmcp1" of "notesite" are said by:
       | field | value      | by                        | answer |
       | kind  | fanfiction | ai-notes/matcher-of-tests | yes    |
     When a local MCP reader opens the work "kmcp2" of "notesite"
     And the MCP matcher identifies fan fiction from "Return of the prince." and the selected kind is "original"
-    Then the answers on the work "kmcp2" of "notesite" are said by:
+    Then the MCP matcher can complete the empty list of universes
+    And the answers on the work "kmcp2" of "notesite" are said by:
       | field | value      | by       | answer |
       | kind  | original   | the user | yes    |
 

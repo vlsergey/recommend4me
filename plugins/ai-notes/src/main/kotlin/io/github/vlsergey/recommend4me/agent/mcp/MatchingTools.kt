@@ -13,7 +13,9 @@ import io.github.vlsergey.recommend4me.api.ainotes.model.StatementMatchesRequest
 import io.github.vlsergey.recommend4me.api.ainotes.model.StatementRole
 import io.github.vlsergey.recommend4me.api.ainotes.model.WorkStatement
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.work.PluginWorkPages
+import io.github.vlsergey.recommend4me.work.ReadingField
 
 /** Agent-only writes, using the same matching and ownership checks as the plugin's REST interface. */
 class MatchingTools(
@@ -127,6 +129,12 @@ class MatchingTools(
         return decisions.size
     }
 
+    private fun universeResolved(key: ItemKey, field: ReadingField): Boolean {
+        if (field.values.any { it.corrected in ACCEPTED }) return true
+        val kind = pages.field(key, UniverseFacets.KIND).values.singleOrNull { it.corrected in ACCEPTED }
+        return kind?.key in UniverseFacets.UNIVERSELESS
+    }
+
     fun complete(args: Arguments): Any {
         require(args.flag("readAll")) { "Read the entire work before completing a field" }
         val key = args.item()
@@ -135,8 +143,8 @@ class MatchingTools(
         val author = AiNotesAutoConfiguration.saidBy(agent)
         val before = pages.field(key, facet)
         if (!before.complete) {
-            require(facet != "universe" || before.values.any { it.corrected in setOf("ADDED", "CONFIRMED") }) {
-                "Confirm the universe before completing this field"
+            require(facet != UniverseFacets.UNIVERSE || universeResolved(key, before)) {
+                "Confirm a named universe or a kind with no borrowed universe before completing this field"
             }
             pages.complete(key, facet, author)
         }
@@ -157,6 +165,7 @@ class MatchingTools(
     }
 
     private companion object {
+        val ACCEPTED = setOf("ADDED", "CONFIRMED")
         const val EVIDENCE_SIZE = 25
     }
 }

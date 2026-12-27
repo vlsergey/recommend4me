@@ -109,7 +109,8 @@ class TaggingTools(read: ReadingTools, write: MatchingTools, digests: DigestTool
                 ),
                 Tool(
                     "complete_field",
-                    "Complete a fully read field. Returns decisionId only for this agent's mark.",
+                    "Complete a fully read field. An empty universe list requires a confirmed independent kind. " +
+                        "Returns decisionId only for this agent's mark.",
                     obj(
                         "source item agent facet readAll",
                         *item,
