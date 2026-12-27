@@ -70,7 +70,8 @@ class TaggingTools(read: ReadingTools, write: MatchingTools, digests: DigestTool
                 ),
                 Tool(
                     "lookup",
-                    "Look up names in the selected field. Match the returned keys.",
+                    "Look up names in the selected field. Skip ignored keys. For characters, universes lists " +
+                        "where the character is kept. Original characters need no universe.",
                     obj(
                         "source facet queries",
                         "source" to text,

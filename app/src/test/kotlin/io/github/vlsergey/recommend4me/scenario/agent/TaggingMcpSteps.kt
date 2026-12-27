@@ -4,6 +4,7 @@ import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.scenario.tag.workOf
+import io.github.vlsergey.recommend4me.scenario.universe.UniverseSteps
 import io.github.vlsergey.recommend4me.source.Stores
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -15,10 +16,29 @@ import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 
 /** A client of the application's Streamable HTTP endpoint. All identifiers come from what the client reads. */
-class TaggingMcpSteps(private val stores: Stores, private val json: JsonMapper, context: WebApplicationContext) {
+class TaggingMcpSteps(
+    private val stores: Stores,
+    private val json: JsonMapper,
+    context: WebApplicationContext,
+    private val universes: UniverseSteps,
+) {
     private val http = MockMvcBuilders.webAppContextSetup(context).build()
     private lateinit var item: Map<String, Any>
     private lateinit var book: JsonNode
+
+    @Then("the MCP matcher looking up {string} of {string} finds:")
+    fun characters(facet: String, source: String, expected: DataTable) {
+        val rows = expected.asMaps()
+        val args = mapOf("source" to source, "facet" to facet, "queries" to rows.map { it.getValue("name") })
+        val found = call("lookup", args)
+        for (row in rows) {
+            val name = row.getValue("name")
+            val hit = found[name].single { it["name"].asString() == name }
+            val kept = row["universes"].orEmpty().split(',').filter { it.isNotBlank() }.map(universes::valueOf)
+            assertEquals(kept.toSet(), hit["universes"].mapNotNull { it.asString() }.toSet(), name)
+            assertEquals(row["ignored"] == "yes", hit["ignored"].asBoolean(), name)
+        }
+    }
 
     @When("a local MCP reader opens the work {string} of {string}")
     fun open(work: String, source: String) {

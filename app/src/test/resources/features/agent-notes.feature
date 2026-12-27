@@ -17,6 +17,28 @@ Feature: The notes and the decisions of the AI agents
       | ai-notes  | ru       | Tab.notes: Заметки ИИ |
       | ai-notes  | sr       | Tab.notes: Beleške VI |
 
+  @mcp-cast
+  Scenario: The MCP matcher sees where a namesake can be used and when the user changes that choice
+    Given the user adds the universe "U2" of "fake"
+    And the user adds the universe "U3" of "fake"
+    Then the MCP matcher looking up "characters" of "notesite" finds:
+      | name    | universes             | ignored |
+      | Pilot   | U2 of fake,U3 of fake | no      |
+      | Station |                       | yes     |
+    When the user answers on the entry "U2" of "fake":
+      | class | character | answer |
+      |       | S1        | keep   |
+    Then the MCP matcher looking up "secondary-characters" of "notesite" finds:
+      | name    | universes  | ignored |
+      | Station | U2 of fake | no      |
+      | Diver   | U3 of fake | no      |
+    When the user answers on the entry "U2" of "fake":
+      | class | character | answer     |
+      |       | S1        | taken back |
+    Then the MCP matcher looking up "secondary-characters" of "notesite" finds:
+      | name    | universes | ignored |
+      | Station |           | yes     |
+
   Scenario: An MCP client reads a chapter and submits checked evidence and matches, even after a lost response
     Given the extension sends the works of "notesite":
       | work  | title       | tags           | annotation      |

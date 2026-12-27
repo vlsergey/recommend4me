@@ -53,12 +53,13 @@ class CharacterUniverses(private val db: DSLContext) {
             .toMap()
     }
 
-    /** Of each of the [characters], the universes it has a row of, ignored or not. */
-    fun universesOf(characters: Collection<Long>): Map<Long, Set<Long>> {
+    /** The universes of each character. Rebuilding a cast needs even the rows left out of matching. */
+    fun universesOf(characters: Collection<Long>, includeIgnored: Boolean = true): Map<Long, Set<Long>> {
         val u = NORMALIZED_CHARACTER_UNIVERSE
         val out = HashMap<Long, MutableSet<Long>>()
+        val kept = if (includeIgnored) DSL.noCondition() else u.IGNORED.isFalse
         characters.distinct().chunked(BATCH).forEach { chunk ->
-            db.select(u.CHARACTER, u.UNIVERSE).from(u).where(u.CHARACTER.oneOf(chunk)).fetch {
+            db.select(u.CHARACTER, u.UNIVERSE).from(u).where(u.CHARACTER.oneOf(chunk), kept).fetch {
                 out.getOrPut(it.value1()!!) { HashSet() } += it.value2()!!
             }
         }

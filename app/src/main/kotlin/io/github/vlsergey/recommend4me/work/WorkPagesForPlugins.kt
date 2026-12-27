@@ -1,5 +1,7 @@
 package io.github.vlsergey.recommend4me.work
 
+import io.github.vlsergey.recommend4me.api.model.CharacterValueRef
+import io.github.vlsergey.recommend4me.api.model.FacetValueUse
 import io.github.vlsergey.recommend4me.api.model.ItemQuery
 import io.github.vlsergey.recommend4me.api.model.ItemSort
 import io.github.vlsergey.recommend4me.api.model.ItemView
@@ -10,6 +12,8 @@ import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tag.TagsController
+import io.github.vlsergey.recommend4me.universe.FandomRepository
+import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniversesController
 import org.springframework.stereotype.Component
 
@@ -97,18 +101,24 @@ class WorkPagesForPlugins(
                 universes.listUniverses(query, null, null, null, null, null, 0, limit).body!!.universes.map {
                     ReadingChoice(it.value, it.name, null, emptyList(), it.parents, false)
                 }
-            else ->
-                search.listFacetValues(source, facet, query, limit).body!!.map {
-                    ReadingChoice(
-                        it.key,
-                        it.name,
-                        it.group?.value,
-                        it.tagUniverses.orEmpty().map { u -> u.value },
-                        emptyList(),
-                        false,
-                    )
-                }
+            else -> choices(source, search.listFacetValues(source, facet, query, limit).body!!)
         }
+
+    /** Search finds names even among excluded entries. Only a universe keeping the character can supply a match. */
+    private fun choices(source: String, hits: List<FacetValueUse>): List<ReadingChoice> {
+        val characters = hits.mapNotNull { (it.ref as? CharacterValueRef)?.character }
+        val kept =
+            if (characters.isEmpty()) emptyMap()
+            else stores.typeOf(source).universes.characters.universesOf(characters, includeIgnored = false)
+        return hits.map {
+            val character = (it.ref as? CharacterValueRef)?.character
+            val scope =
+                if (character == null) it.tagUniverses.orEmpty().map { u -> u.value }
+                else kept[character].orEmpty().sorted().map(FandomRepository::value)
+            val ignored = character != null && it.key !in UniverseFacet.ORIGINAL_CHARACTERS && scope.isEmpty()
+            ReadingChoice(it.key, it.name, it.group?.value, scope, emptyList(), ignored)
+        }
+    }
 
     override fun complete(item: ItemKey, facet: String, saidBy: String) {
         require(saidBy.isNotBlank())
