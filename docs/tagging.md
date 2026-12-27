@@ -679,6 +679,12 @@ The agents decide by these alone; every decision quotes the rule it follows.
    tag it does not mean — an abbreviation of several meanings ("mc" bound to "Мэри Сью") — is bound to a tag of its
    own, left in `misc` and not ignored: it may be offered to mark, and the models learn what it goes with. No mark of
    ambiguity is kept.
+   When separating two meanings, check the site variants on both tags as well as their parents.
+   Move a clear synonym to its existing tag under rule 1. For example, «элементы юмора» belongs with
+   «Элементы юмора / Элементы стёба». «Мягкий юмор» describes style and tells us nothing about how
+   much humour the work contains. Read both tags back after moving variants. Verify the bindings, parents
+   and displayed names, since a site's wording can become the new display name. Restore the intended
+   name under rule 6 if the new wording no longer fits the tag.
    **Ignoring a tag only keeps it from being offered to mark** (owner, 2026-12-11: "ignored tags are not offered as
    normative ones, but the sites' own tags must reach the inputs of every model — so that the normative pairing can
    be told of them"): every model reads every site's tag, an ignored one too — a ship's name («пай», «Гармония») is
