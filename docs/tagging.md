@@ -574,9 +574,12 @@ The tagging session runs this short review, including for a single portion. Keep
    A journey through a fireplace can also support teleportation on the same work.
    When resuming, reconcile `noted_works` with the local record by edition. A missing entry or a
    difference in counts calls for a fresh read. Equal counts alone cannot confirm the contents.
-   Cross-check the affected works against the local evidence. If a work or one of its statements is
-   missing, fetch all pages of its statements, reconcile editions and include it in the recurrence
-   and completion checks. A single saved example can belong to a much larger set of facts.
+   Cross-check the affected works against the local evidence. Recover missing statements from all pages
+   and recheck completion. After a recovery or a merge, regroup open proposals across the entire set
+   by meaning and current work ID. Two older works may now establish a recurrence without the latest book.
+   Check existing names and aliases first. Even a single proposal can match a tag already in the dictionary.
+   Compare what happened in each work. A live camera feed establishes video surveillance.
+   A plan to install cameras alone leaves it unconfirmed.
    Before matching, compare direct `ai-notes/` answers in `field` with all pages of `statements` for that
    field. Check accepted and rejected keys separately. For a key with no statement, check renamed
    or merged values and recover its evidence in the same batch when supported (§2a).
