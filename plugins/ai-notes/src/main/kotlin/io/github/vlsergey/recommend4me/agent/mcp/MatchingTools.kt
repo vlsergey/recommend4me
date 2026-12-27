@@ -165,7 +165,7 @@ class MatchingTools(
     }
 
     private companion object {
-        val ACCEPTED = setOf("ADDED", "CONFIRMED")
+        private val ACCEPTED = setOf("ADDED", "CONFIRMED")
         const val EVIDENCE_SIZE = 25
     }
 }
