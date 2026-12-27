@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.agent
 
 import db.agents.V3__statement_characters_numbered
 import db.agents.V4__statement_characters_parted
+import io.github.vlsergey.recommend4me.agent.mcp.DigestTools
 import io.github.vlsergey.recommend4me.agent.mcp.MatchingTools
 import io.github.vlsergey.recommend4me.agent.mcp.McpController
 import io.github.vlsergey.recommend4me.agent.mcp.ReadingTools
@@ -12,6 +13,7 @@ import io.github.vlsergey.recommend4me.plugin.PluginFeature
 import io.github.vlsergey.recommend4me.plugin.WorkTab
 import io.github.vlsergey.recommend4me.tag.PluginTags
 import io.github.vlsergey.recommend4me.universe.PluginUniverses
+import io.github.vlsergey.recommend4me.work.PluginWorkPages
 import io.github.vlsergey.recommend4me.work.PluginWorks
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.context.annotation.Bean
@@ -24,7 +26,7 @@ import tools.jackson.databind.json.JsonMapper
  * `/api/plugins/ai-notes`, its tab of the screen of a work.
  */
 @AutoConfiguration
-@Import(McpController::class, TaggingTools::class, ReadingTools::class, MatchingTools::class)
+@Import(McpController::class, TaggingTools::class, ReadingTools::class, MatchingTools::class, DigestTools::class)
 class AiNotesAutoConfiguration {
     @Bean fun aiNotes(): PluginFeature = AiNotes
 
@@ -47,7 +49,8 @@ class AiNotesAutoConfiguration {
     ): StatementsController = StatementsController(notes, works, tags, universes)
 
     @Bean
-    fun digestsController(notes: AgentNotes, works: PluginWorks): DigestsController = DigestsController(notes, works)
+    fun digestsController(notes: AgentNotes, works: PluginWorks, pages: PluginWorkPages): DigestsController =
+        DigestsController(notes, works, pages)
 
     @Bean
     fun universeFactsController(

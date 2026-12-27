@@ -3,7 +3,7 @@ package io.github.vlsergey.recommend4me.agent.mcp
 import io.github.vlsergey.recommend4me.item.ItemKey
 
 /** Tool definitions also validate calls. All source and item keys are those of the catalogue. */
-class TaggingTools(read: ReadingTools, write: MatchingTools) {
+class TaggingTools(read: ReadingTools, write: MatchingTools, digests: DigestTools) {
     private val tools =
         listOf(
                 Tool(
@@ -27,6 +27,24 @@ class TaggingTools(read: ReadingTools, write: MatchingTools) {
                     "Read a chapter. Use next as start until the last slice. Offsets count Unicode code points.",
                     obj("source item part", *item, "part" to text, "start" to offset, "length" to integer(1, MAX_TEXT)),
                     read::part,
+                ),
+                Tool(
+                    "digests",
+                    "Read portion summaries across editions in chapter order per edition. Resume with next as start.",
+                    obj("source item", *item, "start" to offset),
+                    digests::list,
+                ),
+                Tool(
+                    "save_digests",
+                    "Save summaries for the edition read. Use inclusive chapter IDs. Identical retries reuse IDs.",
+                    obj(
+                        "source item agent digests",
+                        *item,
+                        "agent" to digestKey,
+                        "digests" to array(digest, MAX_DIGESTS),
+                    ),
+                    digests::save,
+                    true,
                 ),
                 Tool(
                     "field",
@@ -176,6 +194,9 @@ private const val MAX_TEXT = 50000L
 private const val MAX_NAMES = 20
 private const val SEARCH_LIMIT = 25L
 private const val MAX_FACTS = 200
+private const val MAX_DIGESTS = 50
+private const val DIGEST_KEY_LENGTH = 200
+private const val DIGEST_LENGTH = 100_000
 private const val MAX_MATCHES = 500
 private val COMPLETE = listOf("universe", "characters", "secondary-characters", "pairings")
 private val field = choice(COMPLETE + "tags")
@@ -190,6 +211,21 @@ private val boolean =
     }
 private val id = integer(1, Long.MAX_VALUE)
 private val item = arrayOf("source" to text, "item" to id)
+
+private fun boundedText(limit: Int) =
+    Schema(text.spec + ("maxLength" to limit)) { value, path ->
+        text.check(value, path)
+        require((value as String).length <= limit) { "$path exceeds $limit characters" }
+    }
+
+private val digestKey = boundedText(DIGEST_KEY_LENGTH)
+private val digest =
+    obj(
+        "firstPart lastPart text",
+        "firstPart" to digestKey,
+        "lastPart" to digestKey,
+        "text" to boundedText(DIGEST_LENGTH),
+    )
 private val fact =
     obj(
         "facet text",

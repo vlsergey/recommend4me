@@ -343,6 +343,8 @@ as JSON text in `content`. Check `isError` before relying on it. Treat site word
 | `book_tops` | When choosing a book, check unfinished works and fetch the six current rankings. Continue with the returned `offsets` until empty. Deduplicate by `work` across pages. |
 | `book` | Use a site's `source` and internal `item`. Check the earlier works of the cycle, the editions and their coverage. The edition with the most chapters available supplies `textEdition` and `parts`. |
 | `read_part` | Read by `textEdition.source`, `textEdition.item` and `part`. Follow `next` as `start` within each chapter. Offsets count Unicode code points. Report missing chapters. |
+| `save_digests` | Save 1–50 portion summaries for the edition read. Send its `source` and `item`, the reader as `agent`, and `digests` with `firstPart`, `lastPart` and `text`. Both chapter IDs are inclusive. The result gives `ids` in input order and `created`. |
+| `digests` | Read a work's summaries across editions. Use `source` and `item`, then follow `next` as `start`. Group the rows by edition and use its chapter order. |
 | `statements` | Check earlier evidence before adding any. Follow `next` as `start`. A statement alone does not mean the work is finished. |
 | `save_statements` | Send `facts` by item, each with its facet and text. Supply `part` and verbatim `quote` together or omit both. Use `place` for the chapter title. See [evidence and omissions](#evidence-and-omissions). Quotes are checked before writing. Identical facts of this reader reuse their IDs. |
 | `field` | The matcher reads the field and its site words, answers and offers. Page with `start`. A correction with no `saidBy` is the owner's. Use `offersOnly` for at most three later rounds. |
@@ -476,6 +478,11 @@ A reader never holds a long work whole; a work is read in portions and composed.
    The reader writes the portion's **digest** (kept in `work_digest`). It records
    who acts, where and when, what happens, how things stand at its
    end, and what is left open ("Сириус ранен — выживет ли, не сказано").
+   Save it with `save_digests` using the chapter IDs from `book.parts`. Check the whole range against
+   the edition actually read. An unknown or reversed boundary rejects the batch. An identical submission
+   by the same reader for the same edition reuses its ID. Different texts can cover the same chapter
+   when a portion boundary falls inside it. On resumption, check `digests` for that edition, the reader
+   and the ranges already covered. Give the summaries to the composer after independent reading.
 3. **The composer**, one per work, reads the digests in order (40 portions are some 16 000 words) and the portions'
    statements, and makes the work's statements: of the whole (the narration throughout, the span of time, the main
    places), the fates as the whole work tells them (a death undone later is a temporary death — said so, not dropped; an injury healed is said so), a statement repeated

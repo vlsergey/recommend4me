@@ -4,18 +4,39 @@ import io.github.vlsergey.recommend4me.api.ainotes.DigestsApi
 import io.github.vlsergey.recommend4me.api.ainotes.model.NewWorkDigest
 import io.github.vlsergey.recommend4me.api.ainotes.model.WorkDigest
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.work.PluginWorkPages
 import io.github.vlsergey.recommend4me.work.PluginWorks
 import java.time.Instant
 import java.time.ZoneOffset
 import org.springframework.http.ResponseEntity
 
 /** THE DIGESTS OF THE PORTIONS OF THE WORKS' ITEMS (docs/tagging.md, section 5): written, read, deleted. */
-class DigestsController(private val notes: AgentNotes, private val works: PluginWorks) : DigestsApi {
+class DigestsController(
+    private val notes: AgentNotes,
+    private val works: PluginWorks,
+    private val pages: PluginWorkPages,
+) : DigestsApi {
     private val digests
         get() = notes.digests
 
-    override fun listWorkDigests(source: String, item: Long): ResponseEntity<List<WorkDigest>> =
-        ResponseEntity.ok(shown(works.workOf(ItemKey(source, item))))
+    internal fun chapterOrder(key: ItemKey) =
+        pages.edition(key).parts.mapIndexed { index, part -> part.id to index }.toMap()
+
+    internal fun recorded(key: ItemKey) = shown(works.workOf(key))
+
+    override fun listWorkDigests(source: String, item: Long): ResponseEntity<List<WorkDigest>> {
+        val rows = recorded(ItemKey(source, item)).groupBy { ItemKey(it.source, it.item) }
+        return ResponseEntity.ok(rows.flatMap { (edition, entries) -> ordered(edition, entries) })
+    }
+
+    /** Parallel readers can finish out of order. Keep earlier summaries even if a chapter disappeared. */
+    private fun ordered(edition: ItemKey, entries: List<WorkDigest>): List<WorkDigest> {
+        if (entries.size < 2) return entries
+        val order = chapterOrder(edition)
+        return entries.sortedWith(
+            compareBy({ order[it.firstPart] ?: Int.MAX_VALUE }, { order[it.lastPart] ?: Int.MAX_VALUE }, { it.id })
+        )
+    }
 
     override fun addWorkDigests(
         source: String,
@@ -33,7 +54,7 @@ class DigestsController(private val notes: AgentNotes, private val works: Plugin
     override fun deleteWorkDigest(source: String, item: Long, id: Long): ResponseEntity<List<WorkDigest>> {
         val work = works.workOf(ItemKey(source, item))
         if (!digests.delete(work, id)) throw NoSuchElementException("No digest $id of the work $work")
-        return ResponseEntity.ok(shown(work))
+        return listWorkDigests(source, item)
     }
 
     private fun shown(work: Long): List<WorkDigest> =

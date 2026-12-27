@@ -30,6 +30,10 @@ class TaggingMcpSteps(private val stores: Stores, private val json: JsonMapper, 
         assertTrue(request("ping", emptyMap()).isObject)
         val tools = request("tools/list", emptyMap())["tools"]
         assertTrue(tools.any { it["name"].asString() == "match_field" })
+        for (name in listOf("digests", "save_digests")) {
+            val tool = tools.single { it["name"].asString() == name }
+            assertEquals(name == "digests", tool["annotations"]["readOnlyHint"].asBoolean())
+        }
         assertTrue(call("book_tops", mapOf("limit" to 1))["books"].isArray)
         item = mapOf("source" to source, "item" to stores.workOf(source, work))
         book = call("book", item)
@@ -88,6 +92,80 @@ class TaggingMcpSteps(private val stores: Stores, private val json: JsonMapper, 
         val facts = listOf(fact(text), fact("No such quote"))
         call("save_statements", item + mapOf("agent" to READER, "facts" to facts), true)
         assertTrue(call("statements", item)["rows"].isEmpty)
+    }
+
+    @Then("an unknown chapter or a reversed range leaves the MCP digests empty")
+    fun invalidDigests() {
+        val first = mapOf("firstPart" to "p0", "lastPart" to "p1", "text" to "Crossing the bay")
+        val reversed = first + mapOf("firstPart" to "p1", "lastPart" to "p0")
+        val unknown = first + ("lastPart" to "missing")
+        val tooLong = first + ("text" to "x".repeat(MAX_DIGEST_LENGTH + 1))
+        for (invalid in listOf(reversed, unknown, tooLong)) {
+            val batch = item + mapOf("agent" to READER, "digests" to listOf(first, invalid))
+            call("save_digests", batch, true)
+            assertTrue(call("digests", item)["rows"].isEmpty)
+        }
+    }
+
+    @When("the MCP reader submits these digests twice:") fun saveDigests(table: DataTable) = submitDigests(item, table)
+
+    @When("the MCP reader submits these digests twice for {string}:")
+    fun saveEditionDigests(work: String, table: DataTable) {
+        val source = item.getValue("source") as String
+        submitDigests(item + ("item" to stores.workOf(source, work)), table)
+    }
+
+    private fun submitDigests(edition: Map<String, Any>, table: DataTable) {
+        val entries =
+            table.asMaps().map {
+                mapOf(
+                    "firstPart" to it.getValue("first"),
+                    "lastPart" to it.getValue("last"),
+                    "text" to it.getValue("text"),
+                )
+            }
+        val args = edition + mapOf("agent" to READER, "digests" to entries)
+        val saved = call("save_digests", args)
+        assertEquals(entries.distinct().size, saved["created"].asInt())
+        val ids = saved["ids"].toList()
+        assertEquals(entries.size, ids.size)
+        val rows = call("digests", edition)["rows"].filter { it["item"].asLong() == edition["item"] }
+        entries.zip(ids).forEach { (input, id) ->
+            val row = rows.single { it["id"] == id }
+            input.forEach { (key, value) -> assertEquals(value, row[key].asString()) }
+        }
+        val again = call("save_digests", args)
+        assertEquals(0, again["created"].asInt())
+        assertEquals(saved["ids"], again["ids"])
+    }
+
+    @Then("the MCP reader sees these digests in chapter order:")
+    fun digests(table: DataTable) {
+        val rows = call("digests", item)["rows"]
+        val expected = table.asMaps()
+        assertEquals(expected.size, rows.size())
+        expected.forEachIndexed { i, row ->
+            val source = item.getValue("source") as String
+            assertEquals(source, rows[i]["source"].asString())
+            assertEquals(stores.workOf(source, row["work"]!!), rows[i]["item"].asLong())
+            assertEquals(row.getValue("first"), rows[i]["firstPart"].asString())
+            assertEquals(row.getValue("last"), rows[i]["lastPart"].asString())
+            assertEquals(row.getValue("text"), rows[i]["text"].asString())
+            assertEquals(READER, rows[i]["reader"].asString())
+        }
+        assertEquals(rows.last(), call("digests", item + ("start" to expected.lastIndex))["rows"].single())
+    }
+
+    @Then("the MCP reader pages through {int} different summaries of the first chapter")
+    fun digestPages(count: Int) {
+        val parts = (1..count).map { mapOf("firstPart" to "p0", "lastPart" to "p0", "text" to "Section $it") }
+        val args = item + mapOf("agent" to READER, "digests" to parts)
+        val ids = call("save_digests", args)["ids"].toList()
+        assertEquals(count, ids.distinct().size)
+        val first = call("digests", item)
+        val last = call("digests", item + ("start" to first["next"].asInt()))
+        assertTrue(last["next"] == null || last["next"].isNull)
+        assertEquals(ids, (first["rows"].toList() + last["rows"].toList()).map { it["id"] })
     }
 
     private fun fact(quote: String) = mapOf("facet" to "tags", "text" to quote, "part" to "p0", "quote" to quote)
@@ -160,5 +238,6 @@ class TaggingMcpSteps(private val stores: Stores, private val json: JsonMapper, 
         const val FORBIDDEN = 403
         const val VERSION = "2025-11-25"
         const val READER = "reader-of-tests"
+        const val MAX_DIGEST_LENGTH = 100_000
     }
 }

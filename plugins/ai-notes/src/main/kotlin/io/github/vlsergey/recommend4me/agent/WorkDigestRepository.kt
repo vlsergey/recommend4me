@@ -5,6 +5,7 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import java.time.Instant
 import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 
 /** The digest of a portion of an item of a work, as kept. */
 class DigestRow(
@@ -43,23 +44,25 @@ class WorkDigestRepository(private val db: DSLContext) {
     }
 
     /** The [digests] of the item [item] of the work [work] written; their ids, in their order. */
-    fun add(work: Long, item: ItemKey, digests: List<NewDigest>, now: Instant): List<Long> {
-        val d = WORK_DIGEST
-        return digests.map { n ->
-            db.insertInto(d)
-                .set(d.WORK, work)
-                .set(d.SOURCE, item.source)
-                .set(d.ITEM, item.id)
-                .set(d.FIRST_PART, n.firstPart)
-                .set(d.LAST_PART, n.lastPart)
-                .set(d.TEXT, n.text)
-                .set(d.READER, n.reader)
-                .set(d.SAID_AT, now)
-                .returningResult(d.ID)
-                .fetchOne()!!
-                .value1()!!
+    fun add(work: Long, item: ItemKey, digests: List<NewDigest>, now: Instant): List<Long> =
+        db.transactionResult { config ->
+            val tx = DSL.using(config)
+            val d = WORK_DIGEST
+            digests.map { n ->
+                tx.insertInto(d)
+                    .set(d.WORK, work)
+                    .set(d.SOURCE, item.source)
+                    .set(d.ITEM, item.id)
+                    .set(d.FIRST_PART, n.firstPart)
+                    .set(d.LAST_PART, n.lastPart)
+                    .set(d.TEXT, n.text)
+                    .set(d.READER, n.reader)
+                    .set(d.SAID_AT, now)
+                    .returningResult(d.ID)
+                    .fetchOne()!!
+                    .value1()!!
+            }
         }
-    }
 
     /** The digest [id] of the work [work] gone; false of none such. */
     fun delete(work: Long, id: Long): Boolean =

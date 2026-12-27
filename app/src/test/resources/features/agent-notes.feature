@@ -55,6 +55,53 @@ Feature: The notes and the decisions of the AI agents
       | statementMatched | Mcpboat | no     |          |
       | statementMatched | Mcpsky  | no     |          |
 
+  Scenario: MCP digests follow the chapters of each edition and survive retries
+    Given the extension sends the works of "notesite":
+      | work | title      | annotation  |
+      | dm1  | Out to sea | The voyage  |
+      | dm2  | Voyage     | A new draft |
+    And the work "dm1" of "notesite" has the chapters:
+      """
+      We cast off.
+
+      We cross the bay.
+
+      We arrive.
+      """
+    And the work "dm2" of "notesite" has the chapters:
+      """
+      We cast off.
+
+      We cross the bay.
+      """
+    When the user says the work "dm1" of "notesite" and the work "dm2" of "notesite" of "agentbooks" are one work
+    And a local MCP reader opens the work "dm1" of "notesite"
+    Then an unknown chapter or a reversed range leaves the MCP digests empty
+    When the MCP reader submits these digests twice:
+      | first | last | text             |
+      | p2    | p2   | Arrival          |
+      | p0    | p1   | Crossing the bay |
+      | p2    | p2   | Arrival          |
+    And the MCP reader submits these digests twice for "dm2":
+      | first | last | text             |
+      | p0    | p1   | Crossing the bay |
+    Then the MCP reader sees these digests in chapter order:
+      | work | first | last | text             |
+      | dm1  | p0    | p1   | Crossing the bay |
+      | dm1  | p2    | p2   | Arrival          |
+      | dm2  | p0    | p1   | Crossing the bay |
+
+  Scenario: A chapter can span several portions with distinct digests
+    Given the extension sends the works of "notesite":
+      | work | title     | annotation     |
+      | dm3  | The storm | A long chapter |
+    And the work "dm3" of "notesite" has the chapters:
+      """
+      The storm breaks at night.
+      """
+    When a local MCP reader opens the work "dm3" of "notesite"
+    Then the MCP reader pages through 11 different summaries of the first chapter
+
   Scenario: A completion with no statements follows the work and is logged once per mark
     Given the extension sends the works of "notesite":
       | work | title     | annotation            |
