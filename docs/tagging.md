@@ -505,9 +505,11 @@ A reader never holds a long work whole; a work is read in portions and composed.
      candidates. Correct a missed fact under the existing question. For a genuine gap, **update §8** and
      check affected works. Prefer broadening one prompt to listing tags. Replace redundant wording and
      test the change on a known case before giving it to every reader.
-   - Track uncertainty and [coverage gaps](#evidence-and-omissions) separately. Report which initial offers
-     remain unanswered and how many appeared later. Keep accepted, rejected, inherited and owner answers
-     separate from each other and from proposals.
+   - Distinguish uncertainty from [coverage gaps](#evidence-and-omissions).
+     Report unanswered initial offers and later offers separately.
+     Count each key once per work. Separate owner answers, direct acceptances, rejections and inherited tags.
+     An `implied` row can come from a suggestion. Count it as confirmed only if a chain of parents leads
+     to it from an accepted tag. Report the rest separately. Keep proposals out of the answer counts.
 
 ## 8. The questionnaires
 
