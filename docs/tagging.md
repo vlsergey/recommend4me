@@ -453,6 +453,9 @@ advance. Assess reading, classifying, stating a fact and quoting it separately.
    For a tag with several site variants, check `universes[].siteTags` on `GET /api/tags/one`.
    It lists which keys on each site supply each universe. Check those variants before moving a binding.
    An unused variant can still supply a universe. A manual binding has its own author (§3).
+   Compare the exact source keys again just before and after a split. A site update can change them
+   while the list of universes stays the same. If a link remains, verify which variant moved and
+   review the remaining sources separately before making another change.
    Apply §9.7 as soon as two distinct works support the same meaning, without waiting for the owner to
    review a list. Decide each proposal as one of
    - **the same as an existing tag** — the works get that tag, the proposal goes;
@@ -648,7 +651,8 @@ of an offstage deed alone gives no acting role. Distinguish each story universe 
 - **narration** and **form** — Track narrator, viewpoint, person and tense. Where does a character's own
   wording enter the narration outside direct speech? Note register, swearing, other languages, structure,
   length, format (drabble, novel, letters, chat), inserted texts, songs, wordplay, parody, references and author appearances.
-  For calls, letters and messages, say who replies and which words the reader sees verbatim.
+  Track who contacts whom and how, even on a one-sided call. Distinguish what the reader sees
+  verbatim from what a character sends, reads or answers.
 - **ending** — How does each storyline end for the leads? Is it happy, tragic or mixed? Distinguish an
   open ending from a cliffhanger. Keep portion boundaries, open questions and gaps in the digest.
 
