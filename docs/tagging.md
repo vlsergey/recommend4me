@@ -439,6 +439,10 @@ advance. Assess reading, classifying, stating a fact and quoting it separately.
    tags of the relevant groups and universes. Before creating a tag, search Russian and English names,
    including site variants and ungrouped tags (`misc`).
    Check the site's description and example works for the meaning and universe, even for an exact name match.
+   In a filtered list, check which works actually carry that site's word. Compare their stated fandoms
+   and confirmed universes. An empty fandom list leaves the source silent. A model suggestion alone
+   cannot establish a different universe. For example, «Руины» can name a place in Undertale or describe
+   ruined buildings in many worlds. Separate the site's usage from the meaning of earlier answers (§9.8–9).
    Apply §9.7 as soon as two distinct works support the same meaning, without waiting for the owner to
    review a list. Decide each proposal as one of
    - **the same as an existing tag** — the works get that tag, the proposal goes;
