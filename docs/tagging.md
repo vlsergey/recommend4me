@@ -218,9 +218,10 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   a tag that will still be confirmed after the batch gives 409. When correcting an agent's mistake, the same
   batch can withdraw the last match for a child and reject its parent. A child confirmed by the owner or still
   supported by another statement blocks that rejection. These checks precede the writes.
-  An empty `values` with no rejections or proposal
-  clears the match. Omit statements to keep them unchanged. The work retains the owner's answers and the values
-  supported by other statements. After an interruption read back the field and statements before retrying.
+  An empty `values` with no rejections or proposal clears the match. Omitted statements stay unchanged.
+  Each batch also withdraws earlier `ai-notes/` answers on that field whose keys no statement names
+  after the batch, including rejections. The owner's answers stay. After an interruption read back
+  the field and statements before retrying.
 - **A work's universes by an agent** (owner, 2026-12-09: "an API to set a universe"): the universes are a field of
   statements as the tags and the characters are — `POST …/statements` `{facet: "universe", text, reader}`, a crossover's
   every universe a statement of its own ("the Imperium's inquisitors come to Hogwarts" beside Harry Potter's), and `PUT
@@ -573,7 +574,10 @@ The tagging session runs this short review, including for a single portion. Keep
    Cross-check the affected works against the local evidence. If a work or one of its statements is
    missing, fetch all pages of its statements, reconcile editions and include it in the recurrence
    and completion checks. A single saved example can belong to a much larger set of facts.
-   After a hierarchy change, compare the affected statements with the field in both directions.
+   Before matching, compare direct `ai-notes/` answers in `field` with all pages of `statements` for that
+   field. Check accepted and rejected keys separately. For a key with no statement, check renamed
+   or merged values and recover its evidence in the same batch when supported (§2a).
+   Record and verify any withdrawals. After a hierarchy change, check the reverse direction too.
    A rejected parent can hide a supported child. Check whether the child reappeared and review
    the owner's answers and the evidence before restoring it. Verify both the child and the former parent.
    Compare saved statements, fields and digests with the portions read.
