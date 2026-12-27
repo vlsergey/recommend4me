@@ -36,7 +36,10 @@ import io.github.vlsergey.recommend4me.source.downloadsPages
 import io.github.vlsergey.recommend4me.suggestion.ModelValues
 import io.github.vlsergey.recommend4me.text.TextForm
 import io.github.vlsergey.recommend4me.value.ValueKey
+import io.github.vlsergey.recommend4me.work.ReadingPart
+import io.github.vlsergey.recommend4me.work.SeriesBook
 import io.github.vlsergey.recommend4me.work.WorkClusters
+import io.github.vlsergey.recommend4me.work.WorkEdition
 import io.github.vlsergey.recommend4me.work.Works
 import java.time.ZoneOffset
 import org.springframework.stereotype.Component
@@ -101,6 +104,31 @@ class ItemDetailsReader(
     private val series: SeriesViews,
     private val lines: WorkLines,
 ) {
+    /** A reader needs the edition and its place in the series, without a card or the other works of its authors. */
+    internal fun edition(key: ItemKey): WorkEdition? {
+        val store = stores.source(key.source)
+        val head = store?.items?.find(key.id) ?: return null
+        val type = stores.typeOf(key.source)
+        val clusters = works.ofKeys(type, listOf(key))
+        val sites =
+            clusters.fullestFirst(key).filter { it == key || type.source(it.source)?.items?.exists(it.id) == true }
+        val texts = textValues(store, store.items.texts(key.id, TextForm.ORIGINAL))
+        return WorkEdition(
+            head.title,
+            sites,
+            texts.filter { it.key == "annotation" || it.key == "notes" }.map { it.content },
+            partsShown(store, key).map { ReadingPart(it.partId, it.title, it.hasText) },
+            series.readingOrder(type, clusters.members(key)).map { entry ->
+                val work = entry.work
+                SeriesBook(
+                    ItemKey(work.source, work.item),
+                    work.title,
+                    entry.places.associate { it.source to it.position },
+                )
+            },
+        )
+    }
+
     /** The work of [key] as its screen shows it at once: its card as the list shows it, and all the rest of it. */
     fun read(key: ItemKey): ItemDetails? =
         stores.source(key.source)?.let { store ->

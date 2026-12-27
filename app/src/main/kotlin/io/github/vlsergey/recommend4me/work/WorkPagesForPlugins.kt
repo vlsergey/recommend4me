@@ -6,10 +6,12 @@ import io.github.vlsergey.recommend4me.api.model.ItemQuery
 import io.github.vlsergey.recommend4me.api.model.ItemSort
 import io.github.vlsergey.recommend4me.api.model.ItemView
 import io.github.vlsergey.recommend4me.correction.CorrectionsController
+import io.github.vlsergey.recommend4me.item.ItemDetailsReader
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemList
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
+import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tag.TagsController
 import io.github.vlsergey.recommend4me.universe.FandomRepository
@@ -23,6 +25,7 @@ class WorkPagesForPlugins(
     private val stores: Stores,
     private val list: ItemList,
     private val items: ItemsController,
+    private val details: ItemDetailsReader,
     private val search: SearchController,
     private val tags: TagsController,
     private val universes: UniversesController,
@@ -46,19 +49,8 @@ class WorkPagesForPlugins(
         }
     }
 
-    override fun edition(item: ItemKey): WorkEdition {
-        val book = items.getItem(item.source, item.id).body!!
-        return WorkEdition(
-            book.summary.title,
-            book.sites.map { ItemKey(it.source, it.item) },
-            book.texts.filter { it.key == "annotation" || it.key == "notes" }.map { it.content },
-            book.parts.map { ReadingPart(it.partId, it.title, it.hasText) },
-            book.series?.works.orEmpty().map { entry ->
-                val w = entry.work
-                SeriesBook(ItemKey(w.source, w.item), w.title, entry.places.associate { it.source to it.position })
-            },
-        )
-    }
+    override fun edition(item: ItemKey): WorkEdition =
+        details.edition(item) ?: Refusal.NO_SUCH_ITEM.notFound("No item ${item.id} of ${item.source}")
 
     override fun chapter(item: ItemKey, part: String): String = items.getPart(item.source, item.id, part).body!!.content
 

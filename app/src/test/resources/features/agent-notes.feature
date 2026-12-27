@@ -134,6 +134,10 @@ Feature: The notes and the decisions of the AI agents
       """
     When the user says the work "dm1" of "notesite" and the work "dm2" of "notesite" of "agentbooks" are one work
     And a local MCP reader opens the work "dm1" of "notesite"
+    Then the MCP reader opening "dm2" of "notesite" reads the text of "dm1" and sees the editions:
+      | work | title      | synopsis    | chapters |
+      | dm2  | Voyage     | A new draft | 2        |
+      | dm1  | Out to sea | The voyage  | 3        |
     Then an unknown chapter or a reversed range leaves the MCP digests empty
     When the MCP reader submits these digests twice:
       | first | last | text             |

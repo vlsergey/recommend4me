@@ -62,6 +62,24 @@ class TaggingMcpSteps(
         assertEquals("p0", book["parts"].first()["part"].asString())
     }
 
+    @Then("the MCP reader opening {string} of {string} reads the text of {string} and sees the editions:")
+    fun editions(opened: String, source: String, fullest: String, expected: DataTable) {
+        val result = call("book", mapOf("source" to source, "item" to stores.workOf(source, opened)))
+        assertEquals(stores.workOf(source, fullest), result["textEdition"]["item"].asLong())
+        assertEquals(book["parts"], result["parts"])
+        val editions = result["editions"]
+        val rows = expected.asMaps()
+        assertEquals(rows.size, editions.size())
+        rows.forEachIndexed { index, row ->
+            val entry = editions[index]
+            assertEquals(stores.workOf(source, row["work"]!!), entry["item"].asLong())
+            assertEquals(row["title"], entry["title"].asString())
+            assertEquals(row["synopsis"], entry["synopsis"].single().asString())
+            assertEquals(row["chapters"]!!.toInt(), entry["available"].asInt())
+            assertEquals(entry["total"], entry["available"])
+        }
+    }
+
     @Then("the MCP reader sees the series in the order given by {string}:")
     fun series(source: String, expected: DataTable) {
         val rows = expected.asMaps()

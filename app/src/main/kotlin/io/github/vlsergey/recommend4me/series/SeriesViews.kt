@@ -13,6 +13,7 @@ import io.github.vlsergey.recommend4me.item.WorkLines
 import io.github.vlsergey.recommend4me.size.ItemSize
 import io.github.vlsergey.recommend4me.size.WorkSizes
 import io.github.vlsergey.recommend4me.source.FacetRole
+import io.github.vlsergey.recommend4me.source.SourceStore
 import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.source.TypeStore
 import java.time.ZoneOffset
@@ -51,9 +52,20 @@ class SeriesViews(private val stores: Stores, private val lines: WorkLines, priv
     }
 
     /** The series of the work of the items [members]: what its screen shows of it; none of a work of no series. */
-    fun ofWork(type: TypeStore, members: List<ItemKey>): SeriesDetails? {
+    fun ofWork(type: TypeStore, members: List<ItemKey>): SeriesDetails? =
+        seriesOf(type, members)?.let { details(type, it) }
+
+    /** Titles and positions in the same order, without reading grades or the predictions of the list. */
+    internal fun readingOrder(type: TypeStore, members: List<ItemKey>): List<SeriesWork> {
+        val series = seriesOf(type, members) ?: return emptyList()
+        return ordered(type, series) { store, ids ->
+            store.items.heads(ids).mapValues { (id, head) -> RelatedWork(store.id, id, head.title) }
+        }
+    }
+
+    private fun seriesOf(type: TypeStore, members: List<ItemKey>): StoredSeries? {
         val work = type.works.worksOf(members).values.firstOrNull() ?: return null
-        return type.series.ofWorks(listOf(work))[work]?.let { stored(type, it) }?.let { details(type, it) }
+        return type.series.ofWorks(listOf(work))[work]?.let { stored(type, it) }
     }
 
     /** The series [id] as kept, with the items of each of its series of the sites; none of no such series. */
@@ -88,20 +100,29 @@ class SeriesViews(private val stores: Stores, private val lines: WorkLines, priv
 
     /** What the screens show of the [series]: its sites, its works in order, each with its places. */
     private fun details(type: TypeStore, series: StoredSeries): SeriesDetails {
-        val items = type.works.itemsOf(series.works)
         val sites = sitesOf(type, SiteSeriesWorks.ofItems(type, series.sites))
-        val placed = placesOf(type, series)
+        val works = ordered(type, series) { store, ids -> lines.of(type, store, ids) }
+        return SeriesDetails(series.entry.id, series.entry.title, series.sites.keys.mapNotNull { sites[it] }, works)
+    }
+
+    private fun ordered(
+        type: TypeStore,
+        series: StoredSeries,
+        read: (SourceStore, List<Long>) -> Map<Long, RelatedWork>,
+    ): List<SeriesWork> {
+        val items = type.works.itemsOf(series.works)
+        val placed = series.placesOf(type)
         val workOf = items.flatMap { (work, keys) -> keys.map { it to work } }.toMap()
         // A work is shown by an item of a series of a site of the series, or by its first
         val inSeries = series.sites.values.flatten().toSet()
         val shown = items.mapValues { (_, keys) -> keys.firstOrNull { it in inSeries } ?: keys.first() }
-        val shownLines = linesOf(type, shown.values)
+        val shownLines = linesOf(type, shown.values, read)
         val said = type.seriesGroups.groupsOf(series.works).keys
         val all = items.values.flatten()
         val facts = SeriesItemFacts(type, all, sizes)
         val sized = facts.sizes
         val published = facts.firstPublished
-        val volumes = volumesOf(series, sized)
+        val volumes = series.volumesOf(sized)
         val numbered = placed.map { (ref, places) ->
             SiteOrder(
                 places.entries.mapNotNull { (k, p) -> workOf[k]?.let { it to p } }.toMap(),
@@ -111,7 +132,7 @@ class SeriesViews(private val stores: Stores, private val lines: WorkLines, priv
         }
         val titleOf = { work: Long -> shown[work]?.let { shownLines[it]?.title }.orEmpty() }
         val order = SeriesOrder.of(series.works, numbered, compareBy(String.CASE_INSENSITIVE_ORDER, titleOf))
-        val works = order.mapNotNull { work ->
+        return order.mapNotNull { work ->
             val line = shown[work]?.let { shownLines[it] } ?: return@mapNotNull null
             val places =
                 placed.entries.mapNotNull { (ref, of) ->
@@ -129,43 +150,20 @@ class SeriesViews(private val stores: Stores, private val lines: WorkLines, priv
                 words = (listOfNotNull(shown[work]) + own).firstNotNullOfOrNull { sized[it]?.words },
             )
         }
-        return SeriesDetails(series.entry.id, series.entry.title, series.sites.keys.mapNotNull { sites[it] }, works)
     }
-
-    /**
-     * The numbers of the works of the [series] in every series of a site of it that numbers them: of each, item to its
-     * number — of the items of it alone, a work moved to another series of the site not.
-     */
-    private fun placesOf(type: TypeStore, series: StoredSeries): Map<SiteSeriesRef, Map<ItemKey, Int>> {
-        val placed = HashMap<SiteSeriesRef, Map<ItemKey, Int>>()
-        series.sites.keys
-            .groupBy { it.source }
-            .forEach { (source, refs) ->
-                val s = type.source(source) ?: return@forEach
-                s.series.placesOf(refs.map { it.key }).forEach { (key, places) ->
-                    val ref = SiteSeriesRef(source, key)
-                    val members = series.sites[ref].orEmpty().toSet()
-                    placed[ref] = places.mapKeys { ItemKey(source, it.key) }.filterKeys { it in members }
-                }
-            }
-        return placed
-    }
-
-    /**
-     * The volume of every series of a site of the [series]: the words of its works, or of a site that states none the
-     * characters — what tells, of two sites of as many works, whose order goes first ([SeriesOrder]).
-     */
-    private fun volumesOf(series: StoredSeries, sized: Map<ItemKey, ItemSize>): Map<SiteSeriesRef, Double> =
-        series.sites.mapValues { (_, items) -> items.sumOf { (sized[it]?.words ?: sized[it]?.chars)?.value ?: 0.0 } }
 
     /** The [items] as lines of a list: item to its line. */
-    private fun linesOf(type: TypeStore, items: Collection<ItemKey>): Map<ItemKey, RelatedWork> {
+    private fun linesOf(
+        type: TypeStore,
+        items: Collection<ItemKey>,
+        read: (SourceStore, List<Long>) -> Map<Long, RelatedWork>,
+    ): Map<ItemKey, RelatedWork> {
         val out = HashMap<ItemKey, RelatedWork>()
         items
             .groupBy { it.source }
             .forEach { (source, keys) ->
                 val s = type.source(source) ?: return@forEach
-                lines.of(type, s, keys.map { it.id }).forEach { (id, line) -> out[ItemKey(source, id)] = line }
+                read(s, keys.map { it.id }).forEach { (id, line) -> out[ItemKey(source, id)] = line }
             }
         return out
     }
@@ -211,4 +209,31 @@ class SeriesViews(private val stores: Stores, private val lines: WorkLines, priv
 }
 
 /** A normalized series as kept ([entry]), its [works] and its series of the sites with their items. */
-private class StoredSeries(val entry: SeriesEntry, val works: Set<Long>, val sites: Map<SiteSeriesRef, List<ItemKey>>)
+private class StoredSeries(val entry: SeriesEntry, val works: Set<Long>, val sites: Map<SiteSeriesRef, List<ItemKey>>) {
+    /**
+     * The numbers of the works of this series in every series of a site of it that numbers them: of each, item to its
+     * number — of the items of it alone, a work moved to another series of the site not.
+     */
+    fun placesOf(type: TypeStore): Map<SiteSeriesRef, Map<ItemKey, Int>> {
+        val placed = HashMap<SiteSeriesRef, Map<ItemKey, Int>>()
+        sites.keys
+            .groupBy { it.source }
+            .forEach { (source, refs) ->
+                val s = type.source(source) ?: return@forEach
+                s.series.placesOf(refs.map { it.key }).forEach { (key, places) ->
+                    val ref = SiteSeriesRef(source, key)
+                    val members = sites[ref].orEmpty().toSet()
+                    placed[ref] = places.mapKeys { ItemKey(source, it.key) }.filterKeys { it in members }
+                }
+            }
+        return placed
+    }
+
+    /**
+     * The volume of every series of a site of this series: the words of its works, or of a site that states none the
+     * characters — what tells, of two sites of as many works, whose order goes first ([SeriesOrder]).
+     */
+    fun volumesOf(sized: Map<ItemKey, ItemSize>): Map<SiteSeriesRef, Double> = sites.mapValues { (_, items) ->
+        items.sumOf { (sized[it]?.words ?: sized[it]?.chars)?.value ?: 0.0 }
+    }
+}
