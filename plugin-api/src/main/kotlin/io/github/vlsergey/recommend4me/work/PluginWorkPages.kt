@@ -55,6 +55,7 @@ class ReadingValue(
     val corrected: String?,
     val saidBy: String?,
     val implied: Boolean,
+    val impliedByAnswer: Boolean,
     val chance: Double?,
 )
 

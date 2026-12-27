@@ -87,6 +87,7 @@ class ReadingTools(private val pages: PluginWorkPages) {
                         "corrected" to v.corrected,
                         "saidBy" to v.saidBy,
                         "implied" to v.implied,
+                        "impliedByAnswer" to v.impliedByAnswer,
                         "chance" to v.chance,
                     )
                     .filterValues { it != null && it != false }

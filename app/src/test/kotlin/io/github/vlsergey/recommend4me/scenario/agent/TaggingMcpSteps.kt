@@ -189,6 +189,14 @@ class TaggingMcpSteps(private val stores: Stores, private val json: JsonMapper, 
         assertTrue(field["rows"].any { it["saidBy"]?.asString() == "ai-notes/${AgentNoteSteps.MATCHER}" })
     }
 
+    @Then("the MCP client sees {string} implied by {word}")
+    fun inheritance(name: String, source: String) {
+        val rows = call("field", item + ("facet" to "tags"))["rows"]
+        val parent = rows.single { it["name"].asString().equals(name, true) }
+        assertTrue(parent["implied"].asBoolean())
+        assertEquals(source == "answer", parent["impliedByAnswer"]?.asBoolean() == true)
+    }
+
     @Then("the MCP client can page through tag answers and statements or verify them in one request each")
     fun readPages() {
         val tags = item + ("facet" to "tags")

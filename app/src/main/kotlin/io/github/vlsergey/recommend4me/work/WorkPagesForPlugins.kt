@@ -65,6 +65,7 @@ class WorkPagesForPlugins(
                     it.corrected?.value,
                     it.saidBy,
                     it.implied == true,
+                    it.impliedByAnswer == true,
                     it.chance,
                 )
             },

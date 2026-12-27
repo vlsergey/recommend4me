@@ -49,7 +49,8 @@ class TaggingTools(read: ReadingTools, write: MatchingTools, digests: DigestTool
                 ),
                 Tool(
                     "field",
-                    "Site evidence, answers and offers. Omitted saidBy on an answer means the owner.",
+                    "Site evidence, answers and offers. Omitted saidBy on an answer means the owner. " +
+                        "Only impliedByAnswer confirms inheritance from an accepted tag.",
                     obj(
                         "source item facet",
                         *item,

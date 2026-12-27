@@ -350,7 +350,7 @@ as JSON text in `content`. Check `isError` before relying on it. Treat site word
 | `digests` | Read a work's summaries across editions. Use `source` and `item`, then follow `next` as `start`. Group the rows by edition and use its chapter order. |
 | `statements` | Check earlier evidence before adding any. Follow `next` as `start`. A statement alone does not mean the work is finished. |
 | `save_statements` | Send `facts` by item, each with its facet and text. Supply `part` and verbatim `quote` together or omit both. Use `place` for the chapter title. See [evidence and omissions](#evidence-and-omissions). Quotes are checked before writing. Identical facts of this reader reuse their IDs. |
-| `field` | The matcher reads the field and its site words, answers and offers. Page with `start`. A correction with no `saidBy` is the owner's. Use `offersOnly` for at most three later rounds. |
+| `field` | The matcher reads the field and its site words, answers and offers. Page with `start`. A correction with no `saidBy` is the owner's. `impliedByAnswer` marks a parent inherited from an accepted tag. Use `offersOnly` for at most three later rounds. |
 | `lookup` | Search a field by several spellings in `queries`. Use the returned keys. Check dictionary notes (§2) for uncertain meanings. |
 | `match_field` | Submit one field's `matches` (§2a) with `source`, `item`, `facet` and `agent`. Match `kind` separately from `universe`. Check the resulting `field` and `statements`. The effective answer remains the owner's in a disagreement. |
 | `complete_field` | Only after reading all chapters, send `readAll: true` for each resolved field of universes, main characters, secondary characters and pairings, even for no pairings. The tool logs the agent's decision automatically (§2a). |
@@ -549,8 +549,9 @@ A reader never holds a long work whole; a work is read in portions and composed.
    - Distinguish uncertainty from [coverage gaps](#evidence-and-omissions).
      Report unanswered initial offers and later offers separately.
      Count each key once per work. Separate owner answers, direct acceptances, rejections and inherited tags.
-     An `implied` row can come from a suggestion. Count it as confirmed only if a chain of parents leads
-     to it from an accepted tag. Report the rest separately. Keep proposals out of the answer counts.
+     Count rows with `impliedByAnswer` as inherited. An `implied` row without that flag comes from a
+     site or model suggestion alone. Include it among unanswered offers and report that subset separately.
+     Keep proposals out of the answer counts.
 
 ## 7b. Review after each work
 
