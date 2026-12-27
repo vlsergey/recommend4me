@@ -651,10 +651,11 @@ Check earlier labels against the composer's clarifications for the same people a
 if a couple adopted a child together, calling one of them a stepparent does not establish that relationship.
 Recheck affected matches and proposals across portions. Other families in the story need their own evidence.
 
-For places, times and canon events, identify the action shown in the scene, including in a flashback.
-Choose the most specific supported setting and check the setting implied by parent tags.
-A destination, birthplace, birth year or retold journey alone does not establish a scene.
-For example, recounting last year's tournament does not place the story in that school year.
+For each proposed link to a place, time or canon event, name the action the reader sees in that passage,
+including in a flashback. At a hearing about an attack, testimony supports the hearing. Link the attack
+to the scene that shows it, even if both tags already apply to the book. Check the setting implied by
+every parent. A destination, birthplace or account of last year's tournament cannot place a scene there
+or in that year. A confirmed outcome can stand on its own. For example, charges can be dropped without a trial.
 
 Before rejecting a tag, check for supporting facts and narrower tags across the work.
 Check secondary plots even when one genre or pairing predominates. A reader's genre list may be incomplete.
