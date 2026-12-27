@@ -594,7 +594,9 @@ of an offstage deed alone gives no acting role. Distinguish each story universe 
 
 Use the [portion rules](#7a-a-work-larger-than-a-readers-context). Resolve identities and outcomes in story
 order, keeping flashbacks and framing scenes distinct. When accounts conflict, preserve who said what
-and when. Leave unresolved details open. Record the overall ending separately from the outcomes
+and when. Pass every matcher a short list of later clarifications that affect earlier portions.
+Identify the people involved, the time the fact holds and the evidence. Leave unresolved details open.
+Record the overall ending separately from the outcomes
 of individual storylines. A narrator and anyone central in at least a quarter of the portions are **main**.
 Both members of a pairing with a main character are main. Everyone else who acted or spoke in any portion
 is **secondary** (owner, 2026-12-09).
@@ -612,6 +614,10 @@ chapters with each edition's publication status when known. A paused translation
 can leave plot lines unresolved without establishing an open ending.
 
 ### Matcher
+
+Check earlier labels against the composer's clarifications for the same people and time. For example,
+if a couple adopted a child together, calling one of them a stepparent does not establish that relationship.
+Recheck affected matches and proposals across portions. Other families in the story need their own evidence.
 
 For place and time, identify the action shown there and then. A destination, birthplace, birth year or
 retold journey alone does not establish a scene. Choose the most specific supported setting.
