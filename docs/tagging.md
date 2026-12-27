@@ -343,7 +343,7 @@ as JSON text in `content`. Check `isError` before relying on it. Treat site word
 
 | Tool | When to use it |
 |---|---|
-| `book_tops` | When choosing a book, check unfinished works and fetch the six current rankings. Continue with the returned `offsets` until empty. Deduplicate by `work` across pages. |
+| `book_tops` | Check unfinished works and fetch the six current rankings. Follow the returned `offsets` to the chosen depth in each ranking (100 for the first run), or until empty. Deduplicate by `work` across pages. If all candidates are covered or blocked, continue from those offsets. |
 | `book` | Use a site's `source` and internal `item`. Check the earlier works of the cycle, the editions and their coverage. The edition with the most chapters available supplies `textEdition` and `parts`. |
 | `read_part` | Read by `textEdition.source`, `textEdition.item` and `part`. Follow `next` as `start` within each chapter. Offsets count Unicode code points. Report missing chapters. |
 | `save_digests` | Save 1–50 portion summaries for the edition read. Send its `source` and `item`, the reader as `agent`, and `digests` with `firstPart`, `lastPart` and `text`. Both chapter IDs are inclusive. The result gives `ids` in input order and `created`. |
@@ -667,9 +667,11 @@ can leave plot lines unresolved without establishing an open ending.
 
 ### Matcher
 
-Check earlier labels against the composer's clarifications for the same people and time. For example,
-if a couple adopted a child together, calling one of them a stepparent does not establish that relationship.
-Recheck affected matches and proposals across portions. Other families in the story need their own evidence.
+Check earlier labels against the composer's clarifications for the same people and time.
+Distinguish kinship, adoption, stepfamilies and comparisons. A mentor described as «как отец»
+supports «Отцовская фигура». His death alone cannot establish parental loss. If a couple adopted a child together,
+a passing reference to a stepparent cannot override the adoption.
+Recheck affected matches across portions. Other families in the story need their own evidence.
 
 For each proposed link to a place, time or canon event, name the action the reader sees in that passage,
 including in a flashback. At a hearing about an attack, testimony supports the hearing. Link the attack
