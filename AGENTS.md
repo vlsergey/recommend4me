@@ -16,6 +16,9 @@ across portions. Group details by what a reader would choose a book for. When tw
 support that meaning, apply [§9.3 and §9.7](docs/tagging.md#9-the-rules-of-the-dictionary-for-the-ai),
 review the hierarchy, and match the result back to both works. Keep proposals and verified matches separate in reports.
 
+After each work, [review the tagging process](docs/tagging.md#7b-review-after-each-work).
+Trace mistakes to the step that caused them, check fixes on earlier examples and compare the next work.
+
 The owner authorizes automatic requests to the `recommend4me (data)` session for missing canonical characters.
 After saving the work's statements, send the request without asking again, even if that session is busy.
 Follow [the handoff in §7](docs/tagging.md#missing-canonical-characters) and record delivery separately from completion.

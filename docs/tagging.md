@@ -511,6 +511,26 @@ A reader never holds a long work whole; a work is read in portions and composed.
      An `implied` row can come from a suggestion. Count it as confirmed only if a chain of parents leads
      to it from an accepted tag. Report the rest separately. Keep proposals out of the answer counts.
 
+## 7b. Review after each work
+
+The tagging session runs this short review, including for a single portion. Keep it out of the reader's prompt.
+
+1. **Verify the result.** Compare saved statements, fields and digests with the portions read.
+   Check changed answers and their authors, inherited tags, contradictions and unresolved names.
+   Leave affected fields open and track outstanding catalogue requests.
+2. **Find the cause.** Review missed offers, refusals and corrections against the evidence. Locate the first
+   mistake in reading, combining facts, matching, the dictionary or saving. Separate genuine uncertainty
+   from preventable omissions. A lower skip rate alone does not establish better tagging.
+3. **Fix the right step.** Recover missed facts and matches. Check repeated proposals across distinct works,
+   synonyms, parents and siblings under §9. Reapply corrections to all affected works and verify the results.
+   If the questionnaire missed a useful distinction, replace or broaden a question before adding one.
+4. **Test the change.** Try it on the original miss and a similar case where the tag would be wrong.
+   Compare the next work with these examples. Keep a change that improves accuracy at reasonable cost.
+   Revise it if it creates false matches, duplicate facts or unnecessary context.
+5. **Carry the result forward.** Update the relevant instruction when a recurring mistake or owner correction
+   changes the rule. Record unresolved cases for the next pass. In the work summary, give verified counts,
+   dictionary changes and what the review improved. Track text bytes, tokens and quota separately.
+
 ## 8. The questionnaires
 
 ### Reader
