@@ -627,7 +627,9 @@ of an offstage deed alone gives no acting role. Distinguish each story universe 
 Use the [portion rules](#7a-a-work-larger-than-a-readers-context). Resolve identities and outcomes in story
 order, keeping flashbacks and framing scenes distinct. When accounts conflict, preserve who said what
 and when. Pass every matcher a short list of later clarifications that affect earlier portions.
-Identify the people involved, the time the fact holds and the evidence. Leave unresolved details open.
+Identify the people involved, the time the fact holds and the evidence. Check claims such as “never”
+or “nowhere” against the other portions for counterexamples. If someone withholds a name in one
+conversation, say from whom. Leave unresolved details open.
 Record the overall ending separately from the outcomes
 of individual storylines. A narrator and anyone central in at least a quarter of the portions are **main**.
 Both members of a pairing with a main character are main. Everyone else who acted or spoke in any portion
