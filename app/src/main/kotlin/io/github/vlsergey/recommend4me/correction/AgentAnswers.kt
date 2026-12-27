@@ -37,26 +37,18 @@ class AgentAnswers(private val answering: Answering, private val events: Applica
         saidBy: String,
         write: (ValueKey, Boolean) -> Unit,
     ) {
-        val written = written(store, item, facet, answers.has, answers.hasNot, saidBy, write)
-        val back = takenBack(store, item, facet, answers, saidBy)
-        if (written || back) events.publishEvent(WorkFieldChangeEvent(store.type, item.source, listOf(item.id), facet))
-    }
-
-    /**
-     * The answers on the [facet] of the work of the item [item] of the agents of the plugin of [saidBy] — "<plugin>/…"
-     * — on values none of [Said.has], [Said.hasNot] and [Said.named] taken back; the owner's and another plugin's left
-     * as they are: whether any was.
-     */
-    private fun takenBack(store: SourceStore, item: ItemKey, facet: String, answers: Said, saidBy: String): Boolean {
         val named = (answers.has + answers.hasNot + answers.named).toSet()
         val plugin = saidBy.substringBefore('/') + "/"
-        val agents =
-            store.corrections.facetsOf(item.id).filter {
+        val (withdrawn, kept) =
+            store.corrections.facetsOf(item.id).partition {
                 it.facet == facet && it.saidBy?.startsWith(plugin) == true && it.key !in named
             }
+        // Check parents against the answers that will remain. A refused batch must leave even the withdrawals undone.
+        val written = written(store, item, facet, answers, kept, saidBy, write)
         val normative = store.kinds.of(facet) != ValueKind.WORD
-        agents.forEach { answering.unsetMarked(store, item.id, facet, it.key.text, it.key.takeIf { normative }) }
-        return agents.isNotEmpty()
+        withdrawn.forEach { answering.unsetMarked(store, item.id, facet, it.key.text, it.key.takeIf { normative }) }
+        if (written || withdrawn.isNotEmpty())
+            events.publishEvent(WorkFieldChangeEvent(store.type, item.source, listOf(item.id), facet))
     }
 
     /**
@@ -73,7 +65,8 @@ class AgentAnswers(private val answering: Answering, private val events: Applica
     ) {
         val answered = has.filter { (id, value) ->
             val item = ItemKey(store.id, id)
-            written(store, item, facet, listOf(value), emptyList(), saidBy) { v, _ -> write(id, v) }
+            val proposal = Said(listOf(value), emptyList(), emptyList())
+            written(store, item, facet, proposal, store.corrections.facetsOf(id), saidBy) { v, _ -> write(id, v) }
         }
         if (answered.isNotEmpty())
             events.publishEvent(WorkFieldChangeEvent(store.type, store.id, answered.keys.toList(), facet))
@@ -84,14 +77,13 @@ class AgentAnswers(private val answering: Answering, private val events: Applica
         store: SourceStore,
         item: ItemKey,
         facet: String,
-        has: Collection<ValueKey>,
-        hasNot: Collection<ValueKey>,
+        proposal: Said,
+        own: List<FacetCorrection>,
         saidBy: String,
         write: (ValueKey, Boolean) -> Unit,
     ): Boolean {
-        val both = has.toSet() intersect hasNot.toSet()
+        val both = proposal.has.toSet() intersect proposal.hasNot.toSet()
         require(both.isEmpty()) { "The work of $item is said to have and not to have $both of $facet at once" }
-        val own = store.corrections.facetsOf(item.id)
         // The owner's word on a value — of a character in either field of the characters, a mark of the owner's on it
         // among them — is never said again, nor taken back: of a field of one value, none answered where the owner
         // gave it one
@@ -103,7 +95,7 @@ class AgentAnswers(private val answering: Answering, private val events: Applica
             store.schema.facet(facet)?.single == true && own.any { it.saidBy == null && it.facet == facet && it.added }
         // What the agent said already, as it says it now, is not said again
         val said = own.filter { it.facet == facet && it.saidBy == saidBy }.associate { it.key to it.added }
-        val answers = has.distinct().associateWith { true } + hasNot.distinct().associateWith { false }
+        val answers = proposal.has.associateWith { true } + proposal.hasNot.associateWith { false }
         val writing =
             if (held) emptyMap() else answers.filter { (value, added) -> said[value] != added && value.text !in owners }
         refuseAboveHeld(store, item.id, facet, own, writing)

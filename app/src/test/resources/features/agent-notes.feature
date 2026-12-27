@@ -535,6 +535,58 @@ Feature: The notes and the decisions of the AI agents
       | tags  | abrock | ai-notes/matcher-of-tests | yes    |
       | tags  | abfog  | the user                  | yes    |
 
+  Scenario: A batch can rule out a parent only when it withdraws the last agent answer supporting the child
+    Given the extension sends the works of "notesite":
+      | work | title       | tags            | annotation                         |
+      | aw1  | The message | awclinic,awward | They speak of a ward on the phone. |
+    And the background has run
+    And the user says on the screens of the tags of "notesite":
+      | tag    | says     | what     |
+      | awward | is under | awclinic |
+    When a reader says of the work "aw1" of "notesite":
+      | field | group | text                  |
+      | tags  | place | A call about the ward |
+      | tags  | place | A second call         |
+    And the matcher answers one field of the work "aw1" of "notesite" in one batch:
+      | text                  | values |
+      | A call about the ward | awward |
+      | A second call         | awward |
+    Then the matcher's batch for the work "aw1" of "notesite" is refused with 409 tagImplied:
+      | text                  | values | rules out | why                |
+      | A call about the ward |        | awclinic  | Both calls at home |
+    When the matcher answers one field of the work "aw1" of "notesite" in one batch:
+      | text                  | values | rules out | why                |
+      | A call about the ward |        | awclinic  | Both calls at home |
+      | A second call         |        |           |                    |
+    Then the answers on the work "aw1" of "notesite" are said by:
+      | field | value    | by                        | answer |
+      | tags  | awclinic | ai-notes/matcher-of-tests | no     |
+    And the statements of the work "aw1" of "notesite" are:
+      | text                  | values | rules out                    |
+      | A call about the ward |        | Awclinic: Both calls at home |
+      | A second call         |        |                              |
+    # Ruling out the clinic hides the ward. Clear that answer to check the old approval is gone.
+    When the matcher answers one field of the work "aw1" of "notesite" in one batch:
+      | text                  | values |
+      | A call about the ward |        |
+    Then the answers on the work "aw1" of "notesite" are said by:
+      | field | value    | by     | answer |
+      | tags  | awward   | nobody | none   |
+      | tags  | awclinic | nobody | none   |
+    When the matcher answers one field of the work "aw1" of "notesite" in one batch:
+      | text                  | values |
+      | A call about the ward | awward |
+    And the user answers on the works of "notesite":
+      | work | field | value  | answer |
+      | aw1  | tags  | awward | yes    |
+    Then the matcher's batch for the work "aw1" of "notesite" is refused with 409 tagImplied:
+      | text                  | values | rules out | why                |
+      | A call about the ward |        | awclinic  | Both calls at home |
+    And the answers on the work "aw1" of "notesite" are said by:
+      | field | value    | by       | answer |
+      | tags  | awward   | the user | yes    |
+      | tags  | awclinic | nobody   | none   |
+
   Scenario: An agent's word that a work has not a value, ruled out by a statement with why, never over the user's
     Given the extension sends the works of "notesite":
       | work | title    | tags                              | annotation                                   |

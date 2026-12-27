@@ -215,7 +215,10 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
 
   The response lists the updated statements in request order. A repeated ID, a mixture of fields or conflicting
   answers in the batch gives 400. A missing statement or one of a different work gives 404. A rejection above
-  a confirmed tag gives 409. These checks precede the writes. An empty `values` with no rejections or proposal
+  a tag that will still be confirmed after the batch gives 409. When correcting an agent's mistake, the same
+  batch can withdraw the last match for a child and reject its parent. A child confirmed by the owner or still
+  supported by another statement blocks that rejection. These checks precede the writes.
+  An empty `values` with no rejections or proposal
   clears the match. Omit statements to keep them unchanged. The work retains the owner's answers and the values
   supported by other statements. After an interruption read back the field and statements before retrying.
 - **A work's universes by an agent** (owner, 2026-12-09: "an API to set a universe"): the universes are a field of
