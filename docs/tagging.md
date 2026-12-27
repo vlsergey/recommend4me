@@ -527,7 +527,11 @@ A reader never holds a long work whole; a work is read in portions and composed.
 
 The tagging session runs this short review, including for a single portion. Keep it out of the reader's prompt.
 
-1. **Verify the result.** Compare saved statements, fields and digests with the portions read.
+1. **Verify the result.** Before matching, follow every parent chain of a proposed tag.
+   If the owner rejected any ancestor, keep the evidence and report the conflict without adding the tag.
+   After a hierarchy change, repeat this check on affected works. Read back both the statement and the field.
+   A stored link alone does not establish acceptance.
+   Compare saved statements, fields and digests with the portions read.
    Check changed answers and their authors, inherited tags, contradictions and unresolved names.
    Leave affected fields open and track outstanding catalogue requests.
 2. **Find the cause.** Review missed offers, refusals and corrections against the evidence. Locate the first
