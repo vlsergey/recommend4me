@@ -8,8 +8,11 @@ Each agent covers every topic to the fullest extent its own rules allow. Follow 
 [evidence rules in §7](docs/tagging.md#evidence-and-omissions) for individual quotes or statements it must omit.
 Continue with the rest. An omission alone never justifies a negative answer or closing a field.
 Check unfinished works and the six current tops when choosing the next book. Preserve the owner's answers.
-Submit matches together by field. Once the whole text is read and all universes are known, mark the field
-complete. A crossover discovered later can be added without reopening it.
+Submit matches together by field. Check the [universe kind and pairings](docs/tagging.md#universe-kind-and-pairings)
+on every work. Match one `kind` separately from the named universes. After reading the whole work,
+mark `pairings` complete once all pairs are resolved, including when there are none.
+Complete `universe` once all borrowed universes are confirmed. A crossover discovered later can be
+added without reopening it.
 
 The tagging session handles the dictionary while readers and matchers analyse works. Compare proposals
 across portions. Group details by what a reader would choose a book for. When two distinct works

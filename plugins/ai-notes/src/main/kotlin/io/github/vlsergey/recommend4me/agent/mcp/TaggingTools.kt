@@ -1,6 +1,7 @@
 package io.github.vlsergey.recommend4me.agent.mcp
 
 import io.github.vlsergey.recommend4me.item.ItemKey
+import io.github.vlsergey.recommend4me.universe.UniverseFacets
 
 /** Tool definitions also validate calls. All source and item keys are those of the catalogue. */
 class TaggingTools(read: ReadingTools, write: MatchingTools, digests: DigestTools) {
@@ -79,7 +80,9 @@ class TaggingTools(read: ReadingTools, write: MatchingTools, digests: DigestTool
                 ),
                 Tool(
                     "match_field",
-                    "Replace matches of selected statements of one field and log decisions. [] clears values.",
+                    "Replace matches of one field and log decisions. [] clears values. For kind, choose one of " +
+                        UniverseFacets.KIND_FACET.values!!.joinToString { it.key } +
+                        ".",
                     obj(
                         "source item agent facet matches",
                         *item,
@@ -199,7 +202,7 @@ private const val DIGEST_KEY_LENGTH = 200
 private const val DIGEST_LENGTH = 100_000
 private const val MAX_MATCHES = 500
 private val COMPLETE = listOf("universe", "characters", "secondary-characters", "pairings")
-private val field = choice(COMPLETE + "tags")
+private val field = choice(COMPLETE + listOf("tags", UniverseFacets.KIND))
 private val offset = integer(0, Int.MAX_VALUE.toLong())
 private val text =
     Schema(mapOf("type" to "string", "minLength" to 1)) { value, path ->

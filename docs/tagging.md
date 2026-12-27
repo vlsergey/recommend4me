@@ -80,8 +80,8 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
 
 - **`work_statement`** — what an AI reader says a work has (owner, 2026-12-09: "a table of the AI's statements about
   the work"), kept so that a dictionary changed is matched again without reading the work again:
-  `id` identity; `work` — the normalized work (`normalized_work`, no cascade); `facet` — the field it is of (the tags,
-  the main or the secondary characters, the pairings); `tag_group` — of a statement of the tags, null else; `text` — the statement in
+  `id` identity; `work` — the normalized work (`normalized_work`, no cascade); `facet` — the field it is of (the universe kind,
+  named universes, tags, main or secondary characters, pairings); `tag_group` — of a statement of the tags, null else; `text` — the statement in
   the reader's words; `quote` — the words of the work it rests on, verbatim, null for a statement of the whole work
   or when the reader can give the fact but must omit the quotation (§7);
   `item` — the site's item quoted (`item.internal_id`), `part` — its chapter as the source keeps it, `place` — the
@@ -349,7 +349,7 @@ as JSON text in `content`. Check `isError` before relying on it. Treat site word
 | `save_statements` | Send `facts` by item, each with its facet and text. Supply `part` and verbatim `quote` together or omit both. Use `place` for the chapter title. See [evidence and omissions](#evidence-and-omissions). Quotes are checked before writing. Identical facts of this reader reuse their IDs. |
 | `field` | The matcher reads the field and its site words, answers and offers. Page with `start`. A correction with no `saidBy` is the owner's. Use `offersOnly` for at most three later rounds. |
 | `lookup` | Search a field by several spellings in `queries`. Use the returned keys. Check dictionary notes (§2) for uncertain meanings. |
-| `match_field` | Submit one field's `matches` (§2a) with `source`, `item`, `facet` and `agent`. Check the resulting `field` and `statements`. The effective answer remains the owner's in a disagreement. |
+| `match_field` | Submit one field's `matches` (§2a) with `source`, `item`, `facet` and `agent`. Match `kind` separately from `universe`. Check the resulting `field` and `statements`. The effective answer remains the owner's in a disagreement. |
 | `complete_field` | Only after reading all chapters, send `readAll: true` for each resolved field of universes, main characters, secondary characters and pairings, even for no pairings. The tool logs the agent's decision automatically (§2a). |
 
 After a connection failure read back the statements and the field. Where nothing else changed, repeating the
@@ -360,6 +360,23 @@ Three steps — a reader, a matcher, the normalization — never one agent readi
 
 **Model choice** (owner, 2026-12-17). For each step (reading, composition, matching, normalization and review),
 choose the model with the best balance of cost and quality.
+
+### Universe kind and pairings
+
+Check both fields for every work (owner, 2026-12-27). Preserve the owner's choices and completion marks.
+
+- **Тип вселенной** (`kind`) takes one answer for the whole work. Use the reader's account of the world
+  to save a `kind` statement and match it with `match_field`. A borrowed story world, including a crossover
+  or an alternate version of canon, gives `fanfiction`. Match each borrowed universe separately in `universe`.
+  For an independent work choose `realism` for our world as it is, `alternative-history` for a changed course
+  of real history, or `original` for a world of its own. These three need no named universe.
+  A site's “original work” label alone cannot distinguish them. Leave an uncertain choice open.
+  `kind` takes no `complete_field` call.
+- **Других пейрингов нет** (`pairings`) is a separate decision. After reading the whole text, reconcile
+  the pairs across portions and check the site's suggestions. Once all pairs are accounted for,
+  call `complete_field` with `facet: "pairings"` and `readAll: true`, even for zero pairs.
+  An open character field delays this mark only if it leaves a pairing unresolved. Revisit such pairs
+  after a catalogue update. A missing chapter or an unresolved partner keeps the field open.
 
 ### Evidence and omissions
 
@@ -533,7 +550,8 @@ The tagging session runs this short review, including for a single portion. Keep
    A stored link alone does not establish acceptance.
    Compare saved statements, fields and digests with the portions read.
    Check changed answers and their authors, inherited tags, contradictions and unresolved names.
-   Leave affected fields open and track outstanding catalogue requests.
+   Read back the selected `kind` and the completion and author of `pairings` independently.
+   Record what is missing for either unresolved field and track outstanding catalogue requests.
 2. **Find the cause.** Review missed offers, refusals and corrections against the evidence. Locate the first
    mistake in reading, combining facts, matching, the dictionary or saving. Separate genuine uncertainty
    from preventable omissions. A lower skip rate alone does not establish better tagging.
@@ -587,7 +605,8 @@ of an offstage deed alone gives no acting role. Distinguish each story universe 
 
 **Step back once per portion.** Check what the scenes add up to.
 
-- **world** and **premises** — What rules, history, powers and institutions shape this world?
+- **world** and **premises** — Whose world is it and how does it differ from ours?
+  What rules, history, powers and institutions shape it?
   What drives the plot, such as a secret identity, a time loop or a change of worlds? What breaks the rules?
   On `tags` statements give the relevant `group`. Leave it unset for world facts and events.
 - **themes**, **genre** and **tone** — Which questions, conflicts and feelings recur? What genres fit the

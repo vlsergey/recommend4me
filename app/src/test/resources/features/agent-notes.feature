@@ -55,6 +55,33 @@ Feature: The notes and the decisions of the AI agents
       | statementMatched | Mcpboat | no     |          |
       | statementMatched | Mcpsky  | no     |          |
 
+  Scenario: An MCP matcher answers the universe kind once and leaves the owner's kind in place
+    Given the extension sends the works of "notesite":
+      | work  | title          | tags    | annotation              |
+      | kmcp1 | The first trip | kindsea | In a borrowed universe. |
+      | kmcp2 | The return     | kindsea | Another trip.           |
+    And the work "kmcp1" of "notesite" has the chapters:
+      """
+      Back to the old kingdom.
+      """
+    And the work "kmcp2" of "notesite" has the chapters:
+      """
+      Return of the prince.
+      """
+    And the user answers on the works of "notesite":
+      | work  | field | value      | answer |
+      | kmcp2 | kind  | original   | yes    |
+    When a local MCP reader opens the work "kmcp1" of "notesite"
+    And the MCP matcher identifies fan fiction from "Back to the old kingdom." and the selected kind is "fanfiction"
+    Then the answers on the work "kmcp1" of "notesite" are said by:
+      | field | value      | by                        | answer |
+      | kind  | fanfiction | ai-notes/matcher-of-tests | yes    |
+    When a local MCP reader opens the work "kmcp2" of "notesite"
+    And the MCP matcher identifies fan fiction from "Return of the prince." and the selected kind is "original"
+    Then the answers on the work "kmcp2" of "notesite" are said by:
+      | field | value      | by       | answer |
+      | kind  | original   | the user | yes    |
+
   Scenario: MCP digests follow the chapters of each edition and survive retries
     Given the extension sends the works of "notesite":
       | work | title      | annotation  |

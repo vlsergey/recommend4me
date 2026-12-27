@@ -3,6 +3,7 @@ package io.github.vlsergey.recommend4me.agent
 import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.tag.PluginTags
 import io.github.vlsergey.recommend4me.universe.PluginUniverses
+import io.github.vlsergey.recommend4me.universe.UniverseFacets
 import io.github.vlsergey.recommend4me.work.CharacterPair
 import io.github.vlsergey.recommend4me.work.PluginWorks
 
@@ -37,14 +38,22 @@ class StatementAnswers(
         val rows = statements.ofWork(work).associateBy { it.id }
         val facets = ids.map { rows[it]?.facet ?: throw NoSuchElementException("No statement $it of the work $work") }
         val facet = requireNotNull(facets.distinct().singleOrNull()) { "Match one field at a time" }
-        val named =
-            rows.values
-                .filter { it.facet == facet && it.id !in ids }
-                .flatMap { it.values + it.rejected.map { r -> r.value } }
-                .distinct()
+        val kept = rows.values.filter { it.facet == facet && it.id !in ids }
+        val named = kept.flatMap { it.values + it.rejected.map { r -> r.value } }.distinct()
         val has = matches.flatMap { it.values }.distinct()
         val hasNot = matches.flatMap { it.rejected }.map { it.value }.distinct()
+        if (facet == UniverseFacets.KIND) checkKind(kept, has, hasNot)
         answer(key, facet, Matched(has, hasNot, named), matcher)
+    }
+
+    /** Check the combined evidence before a single-valued answer can displace an earlier one. */
+    private fun checkKind(kept: List<StatementRow>, has: List<String>, hasNot: List<String>) {
+        val kinds = UniverseFacets.KIND_FACET.values!!.map { it.key }
+        require(kinds.containsAll(has + hasNot)) { "Unknown universe kind" }
+        val chosen = (has + kept.flatMap { it.values }).toSet()
+        require(chosen.size <= 1) { "Choose one universe kind for the work" }
+        val rejected = hasNot + kept.flatMap { it.rejected }.map { it.value }
+        require(chosen.none { it in rejected }) { "Conflicting answers on the universe kind" }
     }
 
     /**

@@ -189,6 +189,33 @@ class TaggingMcpSteps(private val stores: Stores, private val json: JsonMapper, 
         assertTrue(field["rows"].any { it["saidBy"]?.asString() == "ai-notes/${AgentNoteSteps.MATCHER}" })
     }
 
+    @When("the MCP matcher identifies fan fiction from {string} and the selected kind is {string}")
+    fun matchKind(quote: String, selected: String) {
+        val field = item + ("facet" to "kind")
+        val args = field + ("agent" to AgentNoteSteps.MATCHER)
+        val names = mapOf("source" to item.getValue("source"), "facet" to "kind", "queries" to listOf("фанф"))
+        val kind = call("lookup", names)["фанф"].single()["key"].asString()
+        assertEquals("fanfiction", kind)
+        val clue = fact(quote) + ("facet" to "kind")
+        val facts = listOf(clue, clue + ("text" to "A second clue"))
+        val ids = call("save_statements", item + mapOf("agent" to READER, "facts" to facts))["ids"]
+        val first = mapOf("id" to ids.first().asLong(), "values" to listOf(kind))
+        val second = mapOf("id" to ids.last().asLong(), "values" to listOf("original"))
+        val invalid = second + ("values" to listOf("invented"))
+        call("match_field", args + ("matches" to listOf(invalid)), true)
+        call("match_field", args + ("matches" to listOf(first, second)), true)
+        assertTrue(call("statements", field)["rows"].all { it["values"].isEmpty })
+        call("match_field", args + ("matches" to listOf(first)))
+        call("match_field", args + ("matches" to listOf(second)), true)
+        val no = mapOf("key" to kind, "why" to "Contradicts the first clue")
+        val opposite = second + mapOf("values" to emptyList<String>(), "rejected" to listOf(no))
+        call("match_field", args + ("matches" to listOf(opposite)), true)
+        call("complete_field", args + ("readAll" to true), true)
+        val rows = call("field", field)["rows"]
+        val chosen = rows.single { it["corrected"]?.asString() in setOf("ADDED", "CONFIRMED") }
+        assertEquals(selected, chosen["key"].asString())
+    }
+
     @When("the MCP reader marks all pairings named after reading the entire work")
     fun complete() {
         val args = item + mapOf("facet" to "pairings", "agent" to AgentNoteSteps.MATCHER)

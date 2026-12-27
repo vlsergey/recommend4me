@@ -758,7 +758,7 @@ components:
           format: int64
         facet:
           type: string
-          description: The field it is of - the tags, the universes, the main or the secondary characters, the pairings
+          description: The field of the statement, including kind, universe, characters, secondary-characters, pairings and tags
         group:
           $ref: '#/components/schemas/TagGroup'
         role:
@@ -851,7 +851,7 @@ components:
       properties:
         facet:
           type: string
-          description: The field it is of - the tags, the universes, the main or the secondary characters, the pairings
+          description: The field of the statement, including kind, universe, characters, secondary-characters, pairings and tags
         group:
           $ref: '#/components/schemas/TagGroup'
         role:
@@ -909,8 +909,9 @@ components:
         values:
           type: array
           description: |
-            The keys of the values of the statement's field saying it - of the universes a universe's value
-            (UniverseInfo.value of the application's API), a crossover's every universe by a statement of its own
+            The keys of the values supported by this statement. For kind, choose one value across the work
+            (fanfiction, realism, alternative-history or original). For universe, use UniverseInfo.value
+            from the application's API, with a separate statement for each universe in a crossover.
           items:
             type: string
         rejected:
