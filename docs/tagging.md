@@ -558,6 +558,9 @@ The tagging session runs this short review, including for a single portion. Keep
    Before removing a parent, find works that inherit it through that link. Match the parent to its own
    evidence when no other path supplies it. For example, a Floo call shows use of the network.
    A journey through a fireplace can also support teleportation on the same work.
+   Cross-check the affected works against the local evidence. If a work or one of its statements is
+   missing, fetch all pages of its statements, reconcile editions and include it in the recurrence
+   and completion checks. A single saved example can belong to a much larger set of facts.
    After a hierarchy change, compare the affected statements with the field in both directions.
    A rejected parent can hide a supported child. Check whether the child reappeared and review
    the owner's answers and the evidence before restoring it. Verify both the child and the former parent.
@@ -646,8 +649,9 @@ Both members of a pairing with a main character are main. Everyone else who acte
 is **secondary** (owner, 2026-12-09).
 
 After reading, compare the cast with the sites. Note agreement, changed roles, inactive names and missing leads.
-Before combining or dropping cast entries, compare each action and line with the story facts.
-Keep any missing fact once in `tags` with its original evidence, including named beings and objects.
+Before combining or dropping cast and pairing entries, compare their actions and dialogue with `tags`.
+Keep missing facts about named beings, objects and relationship milestones once with their original evidence.
+For example, a couple's names belong in `pairings`. Keep their first kiss in `tags` if no fact covers it yet.
 
 Check publication details (`service`) once per work, even for a single portion. Use `book.editions` and
 `book.series` to identify the version and its position on each site. Attribute publication claims to their
@@ -721,7 +725,9 @@ The agents decide by these alone; every decision quotes the rule it follows.
    rule. A tag made also gets its children among the existing tags. Count distinct normalized works. Multiple
    chapters, site copies or statements of one work count once. Compare the evidence behind variant names and
    translations, and distinguish namesakes. Each parent must follow from the child's meaning in every work.
-   For example, growing up without a father does not establish that a single parent raised the child.
+   Try a counterexample. A scene aboard a landed spaceship still takes place on a spaceship.
+   Match the space setting separately when the scene takes place in orbit or beyond.
+   Likewise, growing up without a father does not establish that a single parent raised the child.
 8. **A site's variant meaning something else is unbound, never ignored** (owner, 2026-12-09): a variant bound to a
    tag it does not mean — an abbreviation of several meanings ("mc" bound to "Мэри Сью") — is bound to a tag of its
    own, left in `misc` and not ignored: it may be offered to mark, and the models learn what it goes with. No mark of
