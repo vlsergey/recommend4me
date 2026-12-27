@@ -497,8 +497,8 @@ A reader never holds a long work whole; a work is read in portions and composed.
    marked meets it. What a tag means is read of the works that have it (the list filtered by it: their universes,
    their other tags, their annotations), never guessed of its name alone (owner, 2026-12-09).
    **Learn from unanswered offers** (owner, 2026-12-09 and 2026-12-26). Save the initial offer keys before
-   matching. Check those offers and up to three later rounds (§7). Revisit a work and tag when the evidence
-   or dictionary changes. A score or site word alone warrants neither acceptance nor rejection.
+   matching. Check those offers and up to three later rounds (§7). Revisit decisions when evidence or the
+   hierarchy changes. A score or site word alone warrants neither acceptance nor rejection.
 
    - Check saved facts across groups, including synonyms, broader and narrower meanings. Fix missed matches.
    - When a passage could settle an open question, ask the reader about it in neutral terms without showing
@@ -522,7 +522,7 @@ Split claims needing different evidence. Omit empty headings. Report absence onl
 explanation? Keep cause and effect together. Distinguish action from memory, hearsay, plans, dreams,
 comparisons and denials. Attribute beliefs and note later corrections.
 
-- **events** — What happens in order, from brief encounters to turning points? Keep each event in one statement.
+- **events** — What happens in order, from brief encounters to turning points? Group only what one passage supports.
 - **place** and **time** — Where and when does each scene unfold, even briefly or in a flashback?
   Track moves within a location, rooms and vehicles. Note dates, duration, time of day, seasons, holidays,
   eras, school years, jumps and parallel timelines.
@@ -571,9 +571,8 @@ Both members of a pairing with a main character are main. Everyone else who acte
 is **secondary** (owner, 2026-12-09).
 
 After reading, compare the cast with the sites. Note agreement, changed roles, inactive names and missing leads.
-Before combining or dropping cast entries, check what their evidence establishes beyond identity.
-If a story fact appears only there, record it once in `tags` with its evidence. For instance,
-an unnamed animal's dialogue can establish that the story features a talking animal.
+Before combining or dropping cast entries, compare each action and line with the story facts.
+Keep any missing fact once in `tags` with its original evidence, including named beings and objects.
 
 Check publication details (`service`) once per work, even for a single portion. Use `book.editions` and
 `book.series` to identify the version and its position on each site. Attribute publication claims to their
@@ -587,6 +586,9 @@ can leave plot lines unresolved without establishing an open ending.
 
 For place and time, identify the action shown there and then. A destination, birthplace, birth year or
 retold journey alone does not establish a scene. Choose the most specific supported setting.
+
+Before rejecting a tag, check for supporting facts and narrower tags across the work.
+Check secondary plots even when one genre or pairing predominates. A reader's genre list may be incomplete.
 
 Match characters and pairings using the universes' vocabulary (`CharacterVocabulary`) and spelling variants.
 Keep original characters separate from
