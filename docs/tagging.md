@@ -618,6 +618,9 @@ retold journey alone does not establish a scene. Choose the most specific suppor
 
 Before rejecting a tag, check for supporting facts and narrower tags across the work.
 Check secondary plots even when one genre or pairing predominates. A reader's genre list may be incomplete.
+Check what drives each plot against the genre's definition. A single investigation can support
+«Элементы детектива». When solving the mystery drives a sustained plot, check «Детектив» independently.
+Apply the same distinction to the hierarchy under §9.3. A tag for elements of a genre cannot imply the genre.
 
 Match characters and pairings using the universes' vocabulary (`CharacterVocabulary`) and spelling variants.
 Keep original characters separate from
