@@ -610,8 +610,9 @@ comparisons and denials. Attribute beliefs and note later corrections.
 - **society** — Which groups, institutions and social circles shape a scene? Give names, members and leaders.
 - **situations** — What do people actually do together or alone? Notice ordinary routines, journeys, shared
   spaces, gestures, physical contact, care and the objects used, as well as confrontations.
-- **relationships** — Who is related to whom? Trace family, friendship, rivalry, authority and romance.
-  Who helps, hurts or wants whom? Is it mutual? What changes, how quickly, and where do they stand at the end?
+- **relationships** — Trace family, friendship, rivalry, authority and romance. Who helps, hurts or wants whom?
+  Who initiates contact? How does each side respond, including after a refusal?
+  How quickly do relationships change and where do they stand at the end?
 - **harm** — Who suffers what injury, illness, deprivation, violence or death? How, with what treatment,
   lasting effects, recovery or reversal?
 - **sex** — What is depicted or mentioned, how explicitly, and who is involved? Record age at the time and
@@ -637,10 +638,10 @@ of an offstage deed alone gives no acting role. Distinguish each story universe 
 - **themes**, **genre** and **tone** — Which questions, conflicts and feelings recur? What genres fit the
   story? How does the mood shift, including humour or comfort within darker scenes?
 - **direction** — Which of джен, гет, слэш, фемслэш or смешанная predominates? Which are only elements?
-- **narration** and **form** — Who narrates, whose eyes do we see through, in what person and tense? What
-  changes? Note register, swearing, other languages, structure, length and format (drabble, novel, letters,
-  chat), inserted texts, songs, wordplay, parody, references and author appearances.
-  For letters and messages, say whether anyone replies and which messages the reader sees verbatim.
+- **narration** and **form** — Track narrator, viewpoint, person and tense. Where does a character's own
+  wording enter the narration outside direct speech? Note register, swearing, other languages, structure,
+  length, format (drabble, novel, letters, chat), inserted texts, songs, wordplay, parody, references and author appearances.
+  For calls, letters and messages, say who replies and which words the reader sees verbatim.
 - **ending** — How does each storyline end for the leads? Is it happy, tragic or mixed? Distinguish an
   open ending from a cliffhanger. Keep portion boundaries, open questions and gaps in the digest.
 
