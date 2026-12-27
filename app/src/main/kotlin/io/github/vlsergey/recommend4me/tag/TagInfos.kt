@@ -74,7 +74,15 @@ fun NamedTag.toApi(languages: List<String>, universes: Map<String, String>) =
 /** A universe a tag is of as the API shows it, with who said it, named by the names of the [universes] read. */
 fun tagUniverse(said: TagUniverseSaid, universes: Map<String, String>): TagUniverse {
     val value = FandomRepository.value(said.universe)
-    return TagUniverse(value, universes[value] ?: value, said.byHand, said.sites, said.agent)
+    val variants = said.variants.groupBy({ it.source }, { it.tag })
+    return TagUniverse(
+        value,
+        universes[value] ?: value,
+        said.byHand,
+        variants.keys.toList(),
+        said.agent,
+        variants.takeIf { it.isNotEmpty() },
+    )
 }
 
 /** A site's tag of a tag as the API shows it. */

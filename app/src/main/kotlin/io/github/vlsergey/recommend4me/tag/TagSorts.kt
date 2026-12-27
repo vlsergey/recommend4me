@@ -20,9 +20,9 @@ class TagGroupRow(val key: String, val position: Int, val spoiler: Boolean)
 
 /**
  * A universe a tag is of, and who said so: bound by hand ([byHand]) — by the owner, or by the AI agent [agent] —, the
- * [sites] by the fandoms of their tags.
+ * site's [variants] by the fandoms the site states for each one.
  */
-class TagUniverseSaid(val universe: Long, val byHand: Boolean, val agent: String?, val sites: List<String>)
+class TagUniverseSaid(val universe: Long, val byHand: Boolean, val agent: String?, val variants: List<SiteTagRef>)
 
 /**
  * What sort a tag is: its group, the universes it is of — none of a general tag —, and the AI agent that made it
@@ -117,24 +117,27 @@ class TagSorts(private val db: DSLContext) {
 
     /**
      * The universes the tags [keys] — every one, null — are of by the sites: of each site's tag bound to one, the
-     * fandoms the site says it is of, bound to a universe: tag, universe, site.
+     * fandoms the site says it is of, bound to a universe: normalized tag, universe, site's tag.
      */
-    private fun bySites(keys: Collection<Long>?): List<Triple<Long, Long, String>> {
+    private fun bySites(keys: Collection<Long>?): List<Triple<Long, Long, SiteTagRef>> {
         val s = SITE_TAG
         val f = SITE_TAG_FANDOM
         val b = FANDOM_SITE
         val from =
-            if (keys == null) db.select(s.NORMALIZED, b.FANDOM, s.SOURCE).from(s)
+            if (keys == null) db.select(s.NORMALIZED, b.FANDOM, s.SOURCE, s.TAG).from(s)
             else {
                 val asked = AskedKeys.numbers(keys)
-                db.select(s.NORMALIZED, b.FANDOM, s.SOURCE).from(asked.table).join(s).on(s.NORMALIZED.eq(asked.key))
+                db.select(s.NORMALIZED, b.FANDOM, s.SOURCE, s.TAG)
+                    .from(asked.table)
+                    .join(s)
+                    .on(s.NORMALIZED.eq(asked.key))
             }
         return from
             .join(f)
             .on(f.SOURCE.eq(s.SOURCE), f.TAG.eq(s.TAG))
             .join(b)
             .on(b.SOURCE.eq(f.SOURCE), b.SITE_KEY.eq(f.FANDOM))
-            .fetch { Triple(it.value1()!!, it.value2()!!, it.value3()!!) }
+            .fetch { Triple(it.value1()!!, it.value2()!!, SiteTagRef(it.value3()!!, it.value4()!!)) }
     }
 
     /** The tags [ids] put in the [group]. */

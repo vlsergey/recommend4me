@@ -448,6 +448,9 @@ advance. Assess reading, classifying, stating a fact and quoting it separately.
    and confirmed universes. An empty fandom list leaves the source silent. A model suggestion alone
    cannot establish a different universe. For example, «Руины» can name a place in Undertale or describe
    ruined buildings in many worlds. Separate the site's usage from the meaning of earlier answers (§9.8–9).
+   For a tag with several site variants, check `universes[].siteTags` on `GET /api/tags/one`.
+   It lists which keys on each site supply each universe. Check those variants before moving a binding.
+   An unused variant can still supply a universe. A manual binding has its own author (§3).
    Apply §9.7 as soon as two distinct works support the same meaning, without waiting for the owner to
    review a list. Decide each proposal as one of
    - **the same as an existing tag** — the works get that tag, the proposal goes;

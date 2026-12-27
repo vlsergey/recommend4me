@@ -10389,6 +10389,15 @@ components:
           items:
             type: string
           description: The sites saying it, by their ids
+        siteTags:
+          type: object
+          description: >
+            Keys of the variants whose site fandoms give this universe, grouped by source.
+            A manual binding contributes no site keys.
+          additionalProperties:
+            type: array
+            items:
+              type: string
 
     TagsPlaced:
       type: object

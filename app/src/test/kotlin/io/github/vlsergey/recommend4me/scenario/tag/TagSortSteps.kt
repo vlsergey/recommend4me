@@ -176,6 +176,10 @@ class TagSortSteps(
         val shown =
             info.universes.associate { u ->
                 val hand = if (!u.byHand) null else u.saidBy?.let { "agent $it" } ?: BY_HAND
+                val variants = u.siteTags.orEmpty()
+                assertEquals(u.sites.toSet(), variants.keys)
+                val keys = if (source in expected.getValue(u.value)) listOf(tag) else emptyList()
+                assertEquals(keys, variants[source].orEmpty())
                 u.value to (u.sites + listOfNotNull(hand)).toSet()
             }
         assertEquals(expected, shown)
