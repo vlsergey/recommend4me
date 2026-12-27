@@ -546,8 +546,12 @@ The tagging session runs this short review, including for a single portion. Keep
 
 1. **Verify the result.** Before matching, follow every parent chain of a proposed tag.
    If the owner rejected any ancestor, keep the evidence and report the conflict without adding the tag.
-   After a hierarchy change, repeat this check on affected works. Read back both the statement and the field.
-   A stored link alone does not establish acceptance.
+   Before removing a parent, find works that inherit it through that link. Match the parent to its own
+   evidence when no other path supplies it. For example, a Floo call shows use of the network.
+   A journey through a fireplace can also support teleportation on the same work.
+   After a hierarchy change, compare the affected statements with the field in both directions.
+   A rejected parent can hide a supported child. Check whether the child reappeared and review
+   the owner's answers and the evidence before restoring it. Verify both the child and the former parent.
    Compare saved statements, fields and digests with the portions read.
    Check changed answers and their authors, inherited tags, contradictions and unresolved names.
    Read back the selected `kind` and the completion and author of `pairings` independently.
