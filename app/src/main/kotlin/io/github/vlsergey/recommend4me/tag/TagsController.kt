@@ -54,10 +54,10 @@ class TagsController(
                 group?.value,
                 universe?.let { FandomRepository.idOf(it) ?: Refusal.NO_SUCH_UNIVERSE.notFound("No universe $it") },
             )
-        val (total, page) = tags.list(t, filter, offset.coerceAtLeast(0), limit.coerceIn(1, MAX_PAGE))
+        val page = tags.page(t, filter, offset.coerceAtLeast(0), limit.coerceIn(1, MAX_PAGE))
         return ResponseEntity.ok(
             TagPage(
-                total = total,
+                total = t.tags.list.count(filter),
                 tags = showing.of(page),
                 sources = tags.sources(t, facet),
             )

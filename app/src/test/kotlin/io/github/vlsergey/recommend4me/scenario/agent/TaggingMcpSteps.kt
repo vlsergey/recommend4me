@@ -6,6 +6,7 @@ import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.scenario.tag.workOf
 import io.github.vlsergey.recommend4me.scenario.universe.UniverseSteps
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.tag.TagsController
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.springframework.http.MediaType
@@ -21,6 +22,7 @@ class TaggingMcpSteps(
     private val json: JsonMapper,
     context: WebApplicationContext,
     private val universes: UniverseSteps,
+    private val tags: TagsController,
 ) {
     private val http = MockMvcBuilders.webAppContextSetup(context).build()
     private lateinit var item: Map<String, Any>
@@ -37,6 +39,27 @@ class TaggingMcpSteps(
             val kept = row["universes"].orEmpty().split(',').filter { it.isNotBlank() }.map(universes::valueOf)
             assertEquals(kept.toSet(), hit["universes"].mapNotNull { it.asString() }.toSet(), name)
             assertEquals(row["ignored"] == "yes", hit["ignored"].asBoolean(), name)
+        }
+    }
+
+    @Then("the MCP matcher finds at most {int} tags per spelling on {string}:")
+    fun tagLookup(limit: Int, source: String, expected: DataTable) {
+        val rows = expected.asMaps()
+        val queries = rows.map { it.getValue("spelling") }
+        val args = mapOf("source" to source, "facet" to "tags", "queries" to queries, "limit" to limit)
+        val found = call("lookup", args)
+        for (row in rows) {
+            val word = row.getValue("spelling")
+            val page = tags.listTags(word, null, null, null, null, null, 0, limit).body!!.tags
+            val hits = found[word].toList()
+            assertEquals(row["names"].orEmpty(), hits.joinToString(",") { it["name"].asString() }, word)
+            assertEquals(page.map { it.key }, hits.map { it["key"].asString() }, word)
+            page.zip(hits).forEach { (tag, hit) ->
+                assertEquals(tag.parents.map { it.key }, hit["parents"].toList().map { it.asString() })
+                assertEquals(tag.universes.map { it.value }, hit["universes"].toList().map { it.asString() })
+                assertEquals(tag.group.value, hit["group"].asString())
+                assertEquals(tag.ignored, hit["ignored"].asBoolean())
+            }
         }
     }
 

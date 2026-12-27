@@ -53,21 +53,11 @@ class TagList(private val db: DSLContext) {
 
     /** The numbers of every tag the [filter] asks for, in no order. */
     fun ids(filter: TagFilter): Set<Long> =
-        db.select(NORMALIZED_TAG.ID)
-            .from(NORMALIZED_TAG)
-            .leftJoin(TAG_STAT)
-            .on(TAG_STAT.TAG.eq(NORMALIZED_TAG.ID))
-            .where(conditionOf(filter))
-            .fetchSet { it.value1()!! }
+        db.select(NORMALIZED_TAG.ID).from(NORMALIZED_TAG).where(conditionOf(filter)).fetchSet { it.value1()!! }
 
     /** How many tags the [filter] asks for: counted in the database. */
     fun count(filter: TagFilter): Int =
-        db.selectCount()
-            .from(NORMALIZED_TAG)
-            .leftJoin(TAG_STAT)
-            .on(TAG_STAT.TAG.eq(NORMALIZED_TAG.ID))
-            .where(conditionOf(filter))
-            .fetchOne(0, Int::class.java)!!
+        db.selectCount().from(NORMALIZED_TAG).where(conditionOf(filter)).fetchOne(0, Int::class.java)!!
 
     private fun conditionOf(filter: TagFilter): Condition {
         val ignored = filter.ignored?.let { NORMALIZED_TAG.IGNORED.eq(it) } ?: DSL.noCondition()
@@ -99,31 +89,29 @@ class TagList(private val db: DSLContext) {
 
     /**
      * A tag of a name holding [query], any case: the user's, the one worked out, a site's — of a site's tag of no name
-     * kept, its key —, an entry's in any language, a label or an alias.
+     * kept, its key —, an entry's in any language, a label or an alias. Search each set of names once. Correlated
+     * EXISTS probes the sites and entries again for every candidate tag, even for a word that matches nothing.
+     * Membership by ID counts a tag once however many of its names match.
      */
     private fun named(query: String): Condition {
         val e = NORMALIZED_TAG_ENTRY
         val x = TAG_ENTRY_TEXT
-        return NORMALIZED_TAG.NAME.containsIgnoreCase(query)
-            .or(TAG_STAT.CALCULATED_NAME.containsIgnoreCase(query))
-            .or(
-                DSL.exists(
-                    DSL.selectOne()
-                        .from(SITE_TAG)
-                        .where(
-                            SITE_TAG.NORMALIZED.eq(NORMALIZED_TAG.ID),
-                            DSL.coalesce(SITE_TAG.NAME, SITE_TAG.TAG).containsIgnoreCase(query),
-                        )
-                )
-            )
-            .or(
-                DSL.exists(
-                    DSL.selectOne()
-                        .from(e)
-                        .join(x)
-                        .on(x.CATALOGUE.eq(e.CATALOGUE), x.ENTRY.eq(e.ENTRY))
-                        .where(e.TAG.eq(NORMALIZED_TAG.ID), x.TEXT.containsIgnoreCase(query))
-                )
-            )
+        val t = NORMALIZED_TAG
+        val s = TAG_STAT
+        val explicit = DSL.select(t.ID).from(t).where(t.NAME.containsIgnoreCase(query))
+        val calculated = DSL.select(s.TAG).from(s).where(s.CALCULATED_NAME.containsIgnoreCase(query))
+        val site =
+            DSL.select(SITE_TAG.NORMALIZED)
+                .from(SITE_TAG)
+                .where(DSL.coalesce(SITE_TAG.NAME, SITE_TAG.TAG).containsIgnoreCase(query))
+        val entry =
+            DSL.select(e.TAG)
+                .from(x)
+                .join(e)
+                .on(x.CATALOGUE.eq(e.CATALOGUE), x.ENTRY.eq(e.ENTRY))
+                .where(x.TEXT.containsIgnoreCase(query))
+        // H2 can reuse the result of a SELECT inside IN. A bare UNION there runs again for each match.
+        val matches = explicit.unionAll(calculated).unionAll(site).unionAll(entry).asTable("matches")
+        return t.ID.`in`(DSL.select(matches.field(t.ID)!!).from(matches))
     }
 }

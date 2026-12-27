@@ -13,7 +13,9 @@ import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
 import io.github.vlsergey.recommend4me.refusal.Refusal
 import io.github.vlsergey.recommend4me.source.Stores
-import io.github.vlsergey.recommend4me.tag.TagsController
+import io.github.vlsergey.recommend4me.tag.TagFilter
+import io.github.vlsergey.recommend4me.tag.Tags
+import io.github.vlsergey.recommend4me.tag.requiredScope
 import io.github.vlsergey.recommend4me.universe.FandomRepository
 import io.github.vlsergey.recommend4me.universe.UniverseFacet
 import io.github.vlsergey.recommend4me.universe.UniversesController
@@ -27,7 +29,7 @@ class WorkPagesForPlugins(
     private val items: ItemsController,
     private val details: ItemDetailsReader,
     private val search: SearchController,
-    private val tags: TagsController,
+    private val tags: Tags,
     private val universes: UniversesController,
     private val corrections: CorrectionsController,
 ) : PluginWorkPages {
@@ -79,13 +81,13 @@ class WorkPagesForPlugins(
     override fun lookup(source: String, facet: String, query: String, limit: Int): List<ReadingChoice> =
         when (facet) {
             "tags" ->
-                tags.listTags(query, null, null, null, null, null, 0, limit).body!!.tags.map { tag ->
+                tags.page(tags.requiredScope(), TagFilter(query), 0, limit).map { tag ->
                     ReadingChoice(
-                        tag.key,
-                        tag.name,
-                        tag.group.value,
-                        tag.universes.map { it.value },
-                        tag.parents.map { it.key },
+                        tag.stats.key,
+                        tag.name.name,
+                        tag.sort.group,
+                        tag.sort.universeIds.map(FandomRepository::value),
+                        tag.parents.map { it.first },
                         tag.ignored,
                     )
                 }

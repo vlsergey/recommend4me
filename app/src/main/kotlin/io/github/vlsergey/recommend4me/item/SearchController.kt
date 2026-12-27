@@ -107,7 +107,7 @@ class SearchController(
     private fun tagValues(store: SourceStore, piece: String, wanted: Int): List<FacetValueUse>? {
         val scope = tags.scope() ?: return null
         // A tag the user ignores is not offered to add
-        return if (piece.isEmpty()) uses(tags.list(scope, TagFilter(ignored = false), 0, wanted).second)
+        return if (piece.isEmpty()) uses(tags.page(scope, TagFilter(ignored = false), 0, wanted))
         else {
             val found = tagFinding.findOrNew(scope, store.id, piece, wanted)
             val used = uses(found.mapNotNull { it.tag }).associateBy { it.key }

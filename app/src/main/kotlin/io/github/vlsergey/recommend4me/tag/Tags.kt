@@ -285,10 +285,10 @@ class Tags(
         )
     }
 
-    /** The tags of a type the [filter] asks for with their names, the most used first ([TagList]). */
-    fun list(scope: TagScope, filter: TagFilter, offset: Int, limit: Int): Pair<Int, List<NamedTag>> {
+    /** A page of named tags in [TagList] order. A dictionary lookup needs just the first matches. */
+    fun page(scope: TagScope, filter: TagFilter, offset: Int, limit: Int): List<NamedTag> {
         val ids = scope.tags.list.page(filter, offset, limit)
-        return scope.tags.list.count(filter) to namingOf(scope, ids).inOrder(ids)
+        return if (ids.isEmpty()) emptyList() else namingOf(scope, ids).inOrder(ids)
     }
 
     /**

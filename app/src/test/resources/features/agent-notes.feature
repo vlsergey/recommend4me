@@ -39,6 +39,25 @@ Feature: The notes and the decisions of the AI agents
       | name    | universes | ignored |
       | Station |           | yes     |
 
+  Scenario: The MCP matcher sees the first tags for each spelling, with a tag matching several names once
+    Given the extension sends the works of "notesite":
+      | work | title | tags                            | annotation |
+      | mq1  | Ships | mqbarge,mqboat,mqship,mqvessel | A fleet.   |
+    And the user says on the screens of the tags of "notesite":
+      | tag      | says           | what          |
+      | mqbarge  | is merged into | mqboat        |
+      | mqboat   | is named       | MQ boat       |
+      | mqboat   | is under       | mqvessel      |
+      | mqship   | is named       | MQ ship       |
+      | mqvessel | is named       | MQ vessel     |
+    Then the MCP matcher finds at most 2 tags per spelling on "notesite":
+      | spelling | names           |
+      | mQ       | MQ boat,MQ ship |
+      | MQBARge  | MQ boat         |
+      | q ves    | MQ vessel       |
+      | mq_boat  |                 |
+      | mq%ship  |                 |
+
   Scenario: An MCP client reads a chapter and submits checked evidence and matches, even after a lost response
     Given the extension sends the works of "notesite":
       | work  | title       | tags           | annotation      |
