@@ -25,6 +25,26 @@ class MatchingTools(
 ) {
     private fun evidence(key: ItemKey) = notes.listWorkStatements(key.source, key.id).body!!
 
+    fun notedWorks(args: Arguments): Any {
+        val limit = args.int("limit", DEFAULT_WORKS)
+        val page = notes.notedWorks(args.cursor(), limit + 1)
+        val works = page.take(limit)
+        val editions = pages.editionsOf(works.map { it.work })
+        val rows = works.map { notes ->
+            val sites = editions[notes.work].orEmpty().sortedWith(compareBy({ it.source }, { it.id }))
+            mapOf(
+                "work" to notes.work,
+                "editions" to sites.map { mapOf("source" to it.source, "item" to it.id) },
+                "statements" to notes.statements,
+                "digests" to notes.digests,
+            )
+        }
+        return buildMap<String, Any> {
+            put("rows", rows)
+            if (page.size > limit) put("next", works.last().work)
+        }
+    }
+
     fun statements(args: Arguments): Any {
         val facet = args.optional("facet")
         val rows = evidence(args.item()).filter { facet == null || it.facet == facet }
@@ -167,5 +187,6 @@ class MatchingTools(
     private companion object {
         private val ACCEPTED = setOf("ADDED", "CONFIRMED")
         const val EVIDENCE_SIZE = 25
+        const val DEFAULT_WORKS = 50
     }
 }

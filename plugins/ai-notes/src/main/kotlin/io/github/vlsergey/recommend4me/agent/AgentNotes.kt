@@ -19,6 +19,7 @@ import org.springframework.context.event.EventListener
  * merged, two universes merged. A universe some fact or note is of is never let go of as unused ([held]).
  */
 class AgentNotes(db: DSLContext, private val tags: PluginTags) : UniversesHeld {
+    val works = NotedWorks(db)
     val statements = WorkStatementRepository(db)
     private val statementValues = StatementValues(db)
     val digests = WorkDigestRepository(db)

@@ -30,9 +30,9 @@ class TaggingMcpSteps(private val stores: Stores, private val json: JsonMapper, 
         assertTrue(request("ping", emptyMap()).isObject)
         val tools = request("tools/list", emptyMap())["tools"]
         assertTrue(tools.any { it["name"].asString() == "match_field" })
-        for (name in listOf("digests", "save_digests")) {
+        for (name in listOf("digests", "save_digests", "noted_works")) {
             val tool = tools.single { it["name"].asString() == name }
-            assertEquals(name == "digests", tool["annotations"]["readOnlyHint"].asBoolean())
+            assertEquals(name != "save_digests", tool["annotations"]["readOnlyHint"].asBoolean())
         }
         assertTrue(call("book_tops", mapOf("limit" to 1))["books"].isArray)
         item = mapOf("source" to source, "item" to stores.workOf(source, work))
@@ -271,6 +271,47 @@ class TaggingMcpSteps(private val stores: Stores, private val json: JsonMapper, 
         assertEquals(answer, call("complete_field", full))
         assertTrue(!call("complete_field", full + ("agent" to READER)).has("decisionId"))
         assertTrue(!call("complete_field", full + ("facet" to "characters")).has("decisionId"))
+    }
+
+    @Then("the MCP client finds the following notes for {string} of {string} across pages:")
+    fun notedWorks(works: String, source: String, expected: DataTable) {
+        val names = works.split(',').associateBy { stores.workOf(source, it) }
+        call("noted_works", mapOf("limit" to 0), true)
+        call("noted_works", mapOf("after" to -1), true)
+        val actual = mutableListOf<List<String>>()
+        for (row in notedPages()) {
+            val editions =
+                row["editions"]
+                    .filter { it["source"].asString() == source }
+                    .mapNotNull { names[it["item"].asLong()] }
+                    .sorted()
+            if (editions.isNotEmpty()) {
+                actual.add(
+                    listOf(
+                        editions.joinToString(","),
+                        row["statements"].asInt().toString(),
+                        row["digests"].asInt().toString(),
+                    )
+                )
+            }
+        }
+        assertEquals(expected.cells().drop(1).sortedBy { it.first() }, actual.sortedBy { it.first() })
+    }
+
+    private fun notedPages(): List<JsonNode> {
+        val rows = mutableListOf<JsonNode>()
+        var cursor = 0L
+        while (true) {
+            val page = call("noted_works", mapOf("limit" to 1, "after" to cursor))
+            val entries = page["rows"].toList()
+            assertTrue(entries.size <= 1)
+            rows.addAll(entries)
+            if (!page.has("next")) return rows
+            val next = page["next"].asLong()
+            assertTrue(next > cursor)
+            assertEquals(next, entries.single()["work"].asLong())
+            cursor = next
+        }
     }
 
     private fun call(name: String, args: Map<String, Any>, failed: Boolean = false): JsonNode {

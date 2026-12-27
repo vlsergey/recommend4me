@@ -127,6 +127,39 @@ Feature: The notes and the decisions of the AI agents
       | dm1  | p2    | p2   | Arrival          |
       | dm2  | p0    | p1   | Crossing the bay |
 
+  Scenario: Resume from the works with evidence, including summaries alone and merged editions
+    Given the extension sends the works of "notesite":
+      | work | title       | annotation      |
+      | nw1  | Shoal       | Fishing at dawn |
+      | nw2  | Shoal again | A new edition   |
+      | nw3  | Estuary     | High tide       |
+      | nw4  | Open seas   | Another trip    |
+    And the work "nw1" of "notesite" has the chapters:
+      """
+      We reached the beach at sunrise.
+      """
+    When a reader says of the work "nw1" of "notesite":
+      | field | group | role | text          | quote | part |
+      | tags  | place |      | At the beach  |       |      |
+      | tags  | time  |      | At sunrise    |       |      |
+    And a reader digests the work "nw2" of "notesite":
+      | first | last | text       |
+      | p0    | p0   | The catch  |
+    And a reader digests the work "nw3" of "notesite":
+      | first | last | text       |
+      | p0    | p0   | High water |
+    And a local MCP reader opens the work "nw1" of "notesite"
+    Then the MCP client finds the following notes for "nw1,nw2,nw3,nw4" of "notesite" across pages:
+      | editions | statements | digests |
+      | nw1      | 2          | 0       |
+      | nw2      | 0          | 1       |
+      | nw3      | 0          | 1       |
+    When the user says the work "nw1" of "notesite" and the work "nw2" of "notesite" of "agentbooks" are one work
+    Then the MCP client finds the following notes for "nw1,nw2,nw3,nw4" of "notesite" across pages:
+      | editions | statements | digests |
+      | nw1,nw2  | 2          | 1       |
+      | nw3      | 0          | 1       |
+
   Scenario: A chapter can span several portions with distinct digests
     Given the extension sends the works of "notesite":
       | work | title     | annotation     |

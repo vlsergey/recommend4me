@@ -35,6 +35,8 @@ class StatementsController(
 
     private val answers = StatementAnswers(notes, works, tags, universes)
 
+    internal fun notedWorks(after: Long, limit: Int): List<NotedWork> = notes.works.page(after, limit)
+
     override fun listWorkStatements(source: String, item: Long): ResponseEntity<List<WorkStatement>> =
         ResponseEntity.ok(shown(source, works.workOf(ItemKey(source, item))))
 

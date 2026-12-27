@@ -8,6 +8,7 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 import io.github.vlsergey.recommend4me.item.ItemList
 import io.github.vlsergey.recommend4me.item.ItemsController
 import io.github.vlsergey.recommend4me.item.SearchController
+import io.github.vlsergey.recommend4me.source.Stores
 import io.github.vlsergey.recommend4me.tag.TagsController
 import io.github.vlsergey.recommend4me.universe.UniversesController
 import org.springframework.stereotype.Component
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Component
 /** Project the application's work screens and dictionary pages onto the plugins' API. */
 @Component
 class WorkPagesForPlugins(
+    private val stores: Stores,
     private val list: ItemList,
     private val items: ItemsController,
     private val search: SearchController,
@@ -32,6 +34,12 @@ class WorkPagesForPlugins(
             )
         val page = list.page("books", query, versions = null)
         return BookPage(page.items.map { RankedBook(ItemKey(it.source, it.item), it.title, it.work) }, page.nextOffset)
+    }
+
+    override fun editionsOf(works: Collection<Long>): Map<Long, List<ItemKey>> = buildMap {
+        for (type in stores.types) {
+            if (type.sources.isNotEmpty()) putAll(type.works.itemsOf(works))
+        }
     }
 
     override fun edition(item: ItemKey): WorkEdition {

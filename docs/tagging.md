@@ -345,6 +345,7 @@ as JSON text in `content`. Check `isError` before relying on it. Treat site word
 |---|---|
 | `book_tops` | Check unfinished works and fetch the six current rankings. Follow the returned `offsets` to the chosen depth in each ranking (100 for the first run), or until empty. Deduplicate by `work` across pages. If all candidates are covered or blocked, continue from those offsets. |
 | `book` | Use a site's `source` and internal `item`. Check the earlier works of the cycle, the editions and their coverage. The edition with the most chapters available supplies `textEdition` and `parts`. |
+| `noted_works` | Page through works with statements or digests, including unfinished ones. Pass `next` as `after` until absent. Each row gives one normalized work, its current `editions` and counts of statements and digests. Up to 200 works per page. |
 | `read_part` | Read by `textEdition.source`, `textEdition.item` and `part`. Follow `next` as `start` within each chapter. Offsets count Unicode code points. Report missing chapters. |
 | `save_digests` | Save 1–50 portion summaries for the edition read. Send its `source` and `item`, the reader as `agent`, and `digests` with `firstPart`, `lastPart` and `text`. Both chapter IDs are inclusive. The result gives `ids` in input order and `created`. |
 | `digests` | Read a work's summaries across editions. Use `source` and `item`, then follow `next` as `start`. Group the rows by edition and use its chapter order. |
@@ -567,6 +568,8 @@ The tagging session runs this short review, including for a single portion. Keep
    Before removing a parent, find works that inherit it through that link. Match the parent to its own
    evidence when no other path supplies it. For example, a Floo call shows use of the network.
    A journey through a fireplace can also support teleportation on the same work.
+   When resuming, reconcile `noted_works` with the local record by edition. A missing entry or a
+   difference in counts calls for a fresh read. Equal counts alone cannot confirm the contents.
    Cross-check the affected works against the local evidence. If a work or one of its statements is
    missing, fetch all pages of its statements, reconcile editions and include it in the recurrence
    and completion checks. A single saved example can belong to a much larger set of facts.

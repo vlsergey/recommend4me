@@ -18,6 +18,13 @@ class TaggingTools(read: ReadingTools, write: MatchingTools, digests: DigestTool
                     read::tops,
                 ),
                 Tool(
+                    "noted_works",
+                    "Works with saved statements or digests, once per normalized work with all current editions. " +
+                        "Use next as after. Counts include unfinished work.",
+                    obj("", "after" to integer(0, Long.MAX_VALUE), "limit" to integer(1, WORK_LIMIT)),
+                    write::notedWorks,
+                ),
+                Tool(
                     "book",
                     "Editions, synopsis, cycle order and chapters. Use the textEdition item for reading and quotes.",
                     obj("source item", *item),
@@ -168,6 +175,8 @@ class Arguments(private val args: Map<*, *>) {
     fun entries(name: String) = (args[name] as? List<*>).orEmpty().map { Arguments(it as Map<*, *>) }
 
     fun offsets() = args["offsets"] as? Map<*, *>
+
+    fun cursor() = (args["after"] as? Number)?.toLong() ?: 0L
 }
 
 class Schema(val spec: Map<String, Any>, val check: (Any?, String) -> Unit)
@@ -208,6 +217,7 @@ private fun array(element: Schema, max: Int, min: Int = 1) =
     }
 
 private const val TOP_LIMIT = 50L
+private const val WORK_LIMIT = 200L
 private const val FIELD_LIMIT = 2000L
 private const val STATEMENT_LIMIT = 500L
 private const val MAX_TEXT = 50000L

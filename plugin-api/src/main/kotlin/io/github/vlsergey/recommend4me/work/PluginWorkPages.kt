@@ -6,6 +6,9 @@ import io.github.vlsergey.recommend4me.item.ItemKey
 interface PluginWorkPages {
     fun books(rated: Boolean, order: BookOrder, offset: Int, limit: Int): BookPage
 
+    /** Current editions of a page of normalized works. Only items of installed sources can be opened. */
+    fun editionsOf(works: Collection<Long>): Map<Long, List<ItemKey>>
+
     fun edition(item: ItemKey): WorkEdition
 
     fun chapter(item: ItemKey, part: String): String
