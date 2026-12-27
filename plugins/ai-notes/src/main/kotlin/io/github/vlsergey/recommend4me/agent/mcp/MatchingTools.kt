@@ -26,7 +26,7 @@ class MatchingTools(
     fun statements(args: Arguments): Any {
         val facet = args.optional("facet")
         val rows = evidence(args.item()).filter { facet == null || it.facet == facet }
-        return slice(rows, args, EVIDENCE_SIZE) { it }
+        return slice(rows, args, args.int("limit", EVIDENCE_SIZE)) { it }
     }
 
     fun save(args: Arguments): Any {

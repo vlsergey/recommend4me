@@ -189,6 +189,26 @@ class TaggingMcpSteps(private val stores: Stores, private val json: JsonMapper, 
         assertTrue(field["rows"].any { it["saidBy"]?.asString() == "ai-notes/${AgentNoteSteps.MATCHER}" })
     }
 
+    @Then("the MCP client can page through tag answers and statements or verify them in one request each")
+    fun readPages() {
+        val tags = item + ("facet" to "tags")
+        for ((name, maximum) in mapOf("field" to FIELD_LIMIT, "statements" to STATEMENT_LIMIT)) {
+            val rows = call(name, tags)["rows"].toList()
+            assertTrue(rows.size >= 2)
+            val first = call(name, tags + ("limit" to 1))
+            assertEquals(rows.first(), first["rows"].single())
+            assertEquals(1, first["next"].asInt())
+            val rest = call(name, tags + mapOf("start" to first["next"].asInt(), "limit" to maximum))
+            assertEquals(rows.drop(1), rest["rows"].toList())
+            assertTrue(rest["next"] == null || rest["next"].isNull)
+            assertEquals(rows, call(name, tags + ("limit" to maximum))["rows"].toList())
+            for (invalid in listOf(0, maximum + 1)) call(name, tags + ("limit" to invalid), true)
+        }
+        val offers = tags + ("offersOnly" to true)
+        val expected = call("field", offers)["rows"].take(1)
+        assertEquals(expected, call("field", offers + ("limit" to 1))["rows"].toList())
+    }
+
     @When("the MCP matcher identifies fan fiction from {string} and the selected kind is {string}")
     fun matchKind(quote: String, selected: String) {
         val field = item + ("facet" to "kind")
@@ -266,5 +286,7 @@ class TaggingMcpSteps(private val stores: Stores, private val json: JsonMapper, 
         const val VERSION = "2025-11-25"
         const val READER = "reader-of-tests"
         const val MAX_DIGEST_LENGTH = 100_000
+        const val FIELD_LIMIT = 2000
+        const val STATEMENT_LIMIT = 500
     }
 }

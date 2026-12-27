@@ -352,6 +352,11 @@ as JSON text in `content`. Check `isError` before relying on it. Treat site word
 | `match_field` | Submit one field's `matches` (§2a) with `source`, `item`, `facet` and `agent`. Match `kind` separately from `universe`. Check the resulting `field` and `statements`. The effective answer remains the owner's in a disagreement. |
 | `complete_field` | Only after reading all chapters, send `readAll: true` for each resolved field of universes, main characters, secondary characters and pairings, even for no pairings. The tool logs the agent's decision automatically (§2a). |
 
+For a local check of many answers, `field` and `statements` accept an optional page `limit` (1–2000 and 1–500,
+respectively). Follow `next` even with a large limit. Each request builds the work's field or evidence again.
+Compare the rows locally and show the agent only differences. When reading the response directly, keep the
+defaults of 60 values and 25 statements to save context.
+
 After a connection failure read back the statements and the field. Where nothing else changed, repeating the
 same matches also fills missing journal entries. The answers in the dictionaries, the evidence and the journal
 are separate writes. Report any unresolved proposals and owner disagreements. Review dictionary changes under §9.

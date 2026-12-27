@@ -40,6 +40,7 @@ Feature: The notes and the decisions of the AI agents
       | amcp2 | At sea      |
     And the MCP reader reads the first chapter as "Mcpsky and Mcpboat." and a false quotation saves nothing
     When the MCP reader submits "Mcpsky" and "Mcpboat" and the matcher answers their tags twice
+    Then the MCP client can page through tag answers and statements or verify them in one request each
     And the MCP reader marks all pairings named after reading the entire work
     Then the answers on the work "amcp" of "notesite" are said by:
       | field | value   | by                        | answer |

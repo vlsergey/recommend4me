@@ -78,7 +78,7 @@ class ReadingTools(private val pages: PluginWorkPages) {
         val f = pages.field(args.item(), args.text("facet"))
         val values = f.values.filter { !args.flag("offersOnly") || (it.corrected == null && !it.implied) }
         return mapOf("complete" to f.complete, "completeSaidBy" to f.saidBy, "said" to f.words) +
-            slice(values, args, FIELD_SIZE) { v ->
+            slice(values, args, args.int("limit", FIELD_SIZE)) { v ->
                 mapOf(
                         "key" to v.key,
                         "name" to v.name,

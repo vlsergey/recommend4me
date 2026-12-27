@@ -50,7 +50,14 @@ class TaggingTools(read: ReadingTools, write: MatchingTools, digests: DigestTool
                 Tool(
                     "field",
                     "Site evidence, answers and offers. Omitted saidBy on an answer means the owner.",
-                    obj("source item facet", *item, "facet" to field, "offersOnly" to boolean, "start" to offset),
+                    obj(
+                        "source item facet",
+                        *item,
+                        "facet" to field,
+                        "offersOnly" to boolean,
+                        "start" to offset,
+                        "limit" to integer(1, FIELD_LIMIT),
+                    ),
                     read::field,
                 ),
                 Tool(
@@ -68,7 +75,13 @@ class TaggingTools(read: ReadingTools, write: MatchingTools, digests: DigestTool
                 Tool(
                     "statements",
                     "Saved evidence and matches. Page with start.",
-                    obj("source item", *item, "facet" to field, "start" to offset),
+                    obj(
+                        "source item",
+                        *item,
+                        "facet" to field,
+                        "start" to offset,
+                        "limit" to integer(1, STATEMENT_LIMIT),
+                    ),
                     write::statements,
                 ),
                 Tool(
@@ -193,6 +206,8 @@ private fun array(element: Schema, max: Int, min: Int = 1) =
     }
 
 private const val TOP_LIMIT = 50L
+private const val FIELD_LIMIT = 2000L
+private const val STATEMENT_LIMIT = 500L
 private const val MAX_TEXT = 50000L
 private const val MAX_NAMES = 20
 private const val SEARCH_LIMIT = 25L
