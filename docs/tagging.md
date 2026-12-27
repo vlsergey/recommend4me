@@ -619,6 +619,7 @@ of an offstage deed alone gives no acting role. Distinguish each story universe 
 - **narration** and **form** — Who narrates, whose eyes do we see through, in what person and tense? What
   changes? Note register, swearing, other languages, structure, length and format (drabble, novel, letters,
   chat), inserted texts, songs, wordplay, parody, references and author appearances.
+  For letters and messages, say whether anyone replies and which messages the reader sees verbatim.
 - **ending** — How does each storyline end for the leads? Is it happy, tragic or mixed? Distinguish an
   open ending from a cliffhanger. Keep portion boundaries, open questions and gaps in the digest.
 
