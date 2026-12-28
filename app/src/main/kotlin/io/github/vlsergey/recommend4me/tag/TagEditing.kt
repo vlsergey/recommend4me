@@ -62,7 +62,11 @@ class TagEditing(
                 TagRelation.DESCENDANT,
                 TagRelation.ANCESTOR -> Unit
             }
-            refuseGeneralUnderUniverse(t, listOf(a, b))
+            // A site may give the parent a fandom after several general children were linked to it.
+            // Taking a link back or telling two tags apart must still let us remove those links one by one.
+            if (relation != TagRelation.NONE && relation != TagRelation.DIFFERENT) {
+                refuseGeneralUnderUniverse(t, listOf(a, b))
+            }
             if (saidBy == null) t.owners(listOf(a, b))
         }
         if (relation == TagRelation.MERGED) {

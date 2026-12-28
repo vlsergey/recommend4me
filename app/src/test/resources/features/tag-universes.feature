@@ -124,6 +124,11 @@ Feature: The groups of the tags and the tags of a universe
       | work | title       | tags      | annotation          | fandoms             |
       | tw9  | Ishval told | twishvala | The war in the east | twishval:Twishval   |
     When the background has run
+    And the user says on the screens of the tags of "ao3":
+      | tag          | says     | what                                            |
+      | first kill   | is under | ishbal \| ishval civil war (fullmetal alchemist) |
+      | gun violence | is under | ishbal \| ishval civil war (fullmetal alchemist) |
+      | betrayal     | is under | ishbal \| ishval civil war (fullmetal alchemist) |
     And the extension sends the page "https://archiveofourown.org/tags/Ishbal%20%7C%20Ishval%20Civil%20War%20(Fullmetal%20Alchemist)" saved as "source-ao3/pages/tag-fandoms.html"
     # Of the three fandoms the site puts it in, the two of the work read are bound to universes: those, said by AO3
     Then the tag "ishbal | ishval civil war (fullmetal alchemist)" of "ao3" is of the universes:
@@ -134,6 +139,18 @@ Feature: The groups of the tags and the tags of a universe
       | universe                                               | tag                                             | listed |
       | fandom Fullmetal Alchemist: Brotherhood & Manga of ao3 | ishbal \| ishval civil war (fullmetal alchemist) | yes    |
       | fandom twishval of tagverse                            | ishbal \| ishval civil war (fullmetal alchemist) | no     |
+    # The site gave the parent its fandoms after these links were made. They can be taken back one at a time.
+    When the user says on the screens of the tags of "ao3":
+      | tag          | says              | what                                            |
+      | first kill   | is unrelated to   | ishbal \| ishval civil war (fullmetal alchemist) |
+      | gun violence | is different from | ishbal \| ishval civil war (fullmetal alchemist) |
+      | betrayal     | is unrelated to   | ishbal \| ishval civil war (fullmetal alchemist) |
+    Then the tag "first kill" of "ao3" shows:
+      | above | none |
+    And the tag "gun violence" of "ao3" shows:
+      | above | none |
+    And the tag "betrayal" of "ao3" shows:
+      | above | none |
     # Bound by hand to one of them by the owner and to another universe by an agent: every word kept, with who said it
     When the user sorts the tags of "ao3":
       | tag                                             | universe                                            | said by          |
