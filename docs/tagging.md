@@ -671,8 +671,8 @@ of an offstage deed alone gives no acting role. Distinguish each story universe 
   length, format (drabble, novel, letters, chat), inserted texts, songs, wordplay, parody, references and author appearances.
   Track who contacts whom and how, even on a one-sided call. Distinguish what the reader sees
   verbatim from what a character sends, reads or answers.
-- **ending** — How does each storyline end for the leads? Is it happy, tragic or mixed? Distinguish an
-  open ending from a cliffhanger. Keep portion boundaries, open questions and gaps in the digest.
+- **ending** — How does each storyline end for the leads? Is it happy, tragic or mixed? What stays open?
+  Where does suspense carry across chapter breaks? Keep reading gaps and portion boundaries in the digest.
 
 ### Composer
 
@@ -696,11 +696,14 @@ Check publication details (`service`) once per work, even for a single portion. 
 `book.series` to identify the version and its position on each site. Attribute publication claims to their
 source. A volume number says nothing about when the story takes place.
 
-Before judging the overall ending, check whether the story reaches its conclusion. Compare the available
-chapters with each edition's publication status when known. A paused translation or a work in progress
-can leave plot lines unresolved without establishing an open ending.
+Compare the last available chapter with each edition's publication status. Distinguish a deliberate open
+ending, a final cliffhanger and an unfinished text. A later chapter can resolve an earlier cliffhanger.
 
 ### Matcher
+
+Check what a familiar term means in this world before matching its spelling. Compare the actions,
+origin and abilities described in the text with the tag and its parents. A genetically engineered
+hybrid called a chimera need not be a creature from mythology.
 
 Check earlier labels against the composer's clarifications for the same people and time.
 Distinguish kinship, adoption, stepfamilies and comparisons. A mentor described as «как отец»
@@ -771,6 +774,8 @@ The agents decide by these alone; every decision quotes the rule it follows.
    translations, and distinguish namesakes. Each parent must follow from the child's meaning in every work.
    For example, several generations attend the same school. A first year at Hogwarts can be Lily's,
    Harry's or Rose's. Match Harry's school years separately when the story establishes that era.
+   Check ages independently of roles. «Дети-солдаты» can include teenagers, so only the military
+   role follows automatically when «Дети» and «Подростки» denote separate age groups.
    Try a counterexample. A scene aboard a landed spaceship still takes place on a spaceship.
    Match the space setting separately when the scene takes place in orbit or beyond.
    Likewise, growing up without a father does not establish that a single parent raised the child.
