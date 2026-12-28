@@ -514,7 +514,11 @@ A reader never holds a long work whole; a work is read in portions and composed.
    `parts` in order with `read_part`, following `next` within each part. Join the parts in order into
    portions of about 60 000 tokens of text; a part longer than that is cut at a paragraph, the next piece beginning
    two paragraphs before the cut. A work of no kept text is read by its annotation and the sites' words alone, its
-   statements saying so. Mark any missing chapters in the digest and leave `readAll` unset.
+   statements saying so. When the author explicitly refers to a borrowed canon, compare the fandoms
+   and character names across editions to identify it. The names alone establish no scene, role or pairing.
+   Leave `readAll` unset when chapters are missing. Give each uninterrupted run of chapters its own
+   digest range and mention the gaps. For example, if only chapters 1 and 5 are available, save
+   two single-chapter digests. A range from 1 through 5 would hide the gap on resumption.
 2. **Readers of portions, side by side.** Each gets its portion, the work's annotation, the sites' words (as hints),
    and where the portion stands ("chapters 12–18 of 40") —
    never the other portions. Use the [reader checklist](#reader) with the [evidence rules](#evidence-and-omissions).
@@ -532,9 +536,10 @@ A reader never holds a long work whole; a work is read in portions and composed.
    places), the fates as the whole work tells them (a death undone later is a temporary death — said so, not dropped; an injury healed is said so), a statement repeated
    by portions kept once with its first clear permitted evidence. To settle an open question, the composer
    returns only to the passages the digests point to.
-4. **A work that grows** (chapters added on a site) is read from its first part not read yet: the portions after it,
-   then the composer again over all the digests. A statement keeps the part it quotes, a digest the parts it covers,
-   so what was read is known.
+4. **A work that grows.** Compare the current chapter list with the saved ranges for that edition.
+   Read newly available chapters in order, including gaps before the last saved chapter. Check gaps
+   mentioned in older digests even if their ranges span them. Keep the portions already read and give
+   the composer all the digests in story order. Revisit conclusions affected by the new passages.
 5. **What is important enough to say is measured by a window, never by the whole work** (owner, 2026-12-09: what is
    important for a size — 10k, 100k tokens — is taken as important a priori). A statement is made of what matters
    within the stretch of text of its window — a portion, about 60 000 tokens (owner: "60k tokens is fine too") — as it would in a work of that
@@ -580,6 +585,9 @@ The tagging session runs this short review, including for a single portion. Keep
    Search names and aliases in the languages of the sources first. Even a single proposal can match an
    existing tag. For a familiar word with an unclear meaning, check the site's definition and examples.
    On fanfics.me, «Снег» can identify a film. A snowfall in a chapter needs its own weather tag.
+   If a description and the works using the word suggest different meanings, compare the fandoms
+   declared by those works and the source keys on each edition. Keep the general meaning of existing
+   answers separate from the site variant until its meaning is clear (§9.8).
    Compare what happened in each work. A live camera feed establishes video surveillance.
    A plan to install cameras alone leaves it unconfirmed.
    Before matching, compare direct `ai-notes/` answers in `field` with all pages of `statements` for that
