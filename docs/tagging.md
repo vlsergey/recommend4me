@@ -444,7 +444,11 @@ advance. Assess reading, classifying, stating a fact and quoting it separately.
    continue with other works while the session reviews proposals, updates the hierarchy and follows up with the
    data session on missing canonical characters. Compare each portion with earlier open proposals and existing
    tags of the relevant groups and universes. Before creating a tag, search Russian and English names,
-   including site variants and ungrouped tags (`misc`).
+   including site variants and ungrouped tags (`misc`). If `lookup` fills its limit for a candidate
+   name, check the remaining matches in the dictionary before treating the name as absent.
+   Page through `GET /api/tags` with that `query`, `offset` and `limit` up to `total`.
+   Compare the displayed names and the site's own words. A popular substring can push an exact
+   match such as AO3's `Rain` beyond the first page. Only the normalizer needs this check.
    Check the site's description and example works for the meaning and universe, even for an exact name match.
    In a filtered list, check which works actually carry that site's word. Compare their stated fandoms
    and confirmed universes. An empty fandom list leaves the source silent. A model suggestion alone
@@ -765,6 +769,8 @@ The agents decide by these alone; every decision quotes the rule it follows.
    rule. A tag made also gets its children among the existing tags. Count distinct normalized works. Multiple
    chapters, site copies or statements of one work count once. Compare the evidence behind variant names and
    translations, and distinguish namesakes. Each parent must follow from the child's meaning in every work.
+   For example, several generations attend the same school. A first year at Hogwarts can be Lily's,
+   Harry's or Rose's. Match Harry's school years separately when the story establishes that era.
    Try a counterexample. A scene aboard a landed spaceship still takes place on a spaceship.
    Match the space setting separately when the scene takes place in orbit or beyond.
    Likewise, growing up without a father does not establish that a single parent raised the child.
