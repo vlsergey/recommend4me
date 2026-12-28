@@ -577,7 +577,9 @@ The tagging session runs this short review, including for a single portion. Keep
    Cross-check the affected works against the local evidence. Recover missing statements from all pages
    and recheck completion. After a recovery or a merge, regroup open proposals across the entire set
    by meaning and current work ID. Two older works may now establish a recurrence without the latest book.
-   Check existing names and aliases first. Even a single proposal can match a tag already in the dictionary.
+   Search names and aliases in the languages of the sources first. Even a single proposal can match an
+   existing tag. For a familiar word with an unclear meaning, check the site's definition and examples.
+   On fanfics.me, «Снег» can identify a film. A snowfall in a chapter needs its own weather tag.
    Compare what happened in each work. A live camera feed establishes video surveillance.
    A plan to install cameras alone leaves it unconfirmed.
    Before matching, compare direct `ai-notes/` answers in `field` with all pages of `statements` for that
@@ -619,7 +621,7 @@ comparisons and denials. Attribute beliefs and note later corrections.
 - **events** — What happens in order, from brief encounters to turning points? Group only what one passage supports.
 - **place** and **time** — Where and when does each scene unfold, even briefly or in a flashback?
   Track moves, rooms and vehicles. Note dates, duration, time of day, seasons, holidays, eras, school years,
-  jumps and parallel timelines. Distinguish a deadline from the date of the event.
+  jumps and parallel timelines. Distinguish the date of the scene from a date recalled or a deadline.
 - **society** — Which groups, institutions and social circles shape a scene? Give names, members and leaders.
 - **situations** — What do people actually do together or alone? Notice ordinary routines, journeys, shared
   spaces, gestures, physical contact, care and the objects used, as well as confrontations.
@@ -651,7 +653,8 @@ of an offstage deed alone gives no acting role. Distinguish each story universe 
 - **themes**, **genre** and **tone** — Which questions, conflicts and feelings recur? What genres fit the
   story? How does the mood shift, including humour or comfort within darker scenes?
 - **direction** — Which of джен, гет, слэш, фемслэш or смешанная predominates? Which are only elements?
-- **narration** and **form** — Track narrator, viewpoint, person and tense. Where does a character's own
+- **narration** and **form** — Track narrator, viewpoint, person and tense. When someone recalls the past,
+  does the story show the earlier scene or stay with the speaker? Where does a character's own
   wording enter the narration outside direct speech? Note register, swearing, other languages, structure,
   length, format (drabble, novel, letters, chat), inserted texts, songs, wordplay, parody, references and author appearances.
   Track who contacts whom and how, even on a one-sided call. Distinguish what the reader sees
@@ -704,6 +707,7 @@ Check secondary plots even when one genre or pairing predominates. A reader's ge
 Check what drives each plot against the genre's definition. A single investigation can support
 «Элементы детектива». When solving the mystery drives a sustained plot, check «Детектив» independently.
 Apply the same distinction to the hierarchy under §9.3. A tag for elements of a genre cannot imply the genre.
+Check tone separately. A dark joke can establish «Чёрный юмор» even in a tragedy.
 
 Match characters and pairings using the universes' vocabulary (`CharacterVocabulary`) and spelling variants.
 Keep original characters separate from
