@@ -19,6 +19,7 @@ every start with the user's own data.
 | `dictionary_note` | what an AI keeps in mind of a tag or of a universe — what it means, what it is of, how it is told apart — and where that was learnt: of one of them, by its number |
 | `agent_decision` | every decision an agent made by the rules of the dictionary: its kind, the keys decided of and what was decided (JSON), the rule and the version of the instruction, why, the reviewer's verdict, when a later one undid it |
 | `work_field_decision` | a field marked complete, linked to its decision even when no statements exist. The normalized work, field and date identify one mark. Both works retain the link after a split. |
+| `statement_decision` | Each statement number in a decision's subject, once per decision. The journal keeps this link after a statement is removed. Only surviving statements link the decision to a work. |
 
 The diagram is made of the migrations by `PluginDatabaseTest` of the application: change it with them.
 
@@ -46,6 +47,10 @@ erDiagram
         VARCHAR source "null"
         VARCHAR agent
         TIMESTAMPTZ said_at
+    }
+    statement_decision {
+        BIGINT statement PK
+        BIGINT decision PK, FK
     }
     universe_fact {
         BIGINT id PK
@@ -102,6 +107,7 @@ erDiagram
         BOOLEAN has
         VARCHAR why "null"
     }
+    agent_decision ||--o{ statement_decision : "decision"
     agent_decision ||--o{ work_field_decision : "decision"
     work_statement ||--o{ work_statement_value : "statement"
 ```

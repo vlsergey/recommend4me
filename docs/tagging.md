@@ -120,7 +120,9 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   rule of §9 it follows (its number and the instruction's version); `why`; `agent` (the model); `reviewed` — the
   reviewer's verdict (agreed, changed, sent to a second reviewer) and `reviewer`; `decided_at`; `undone_at` — when a
   later decision replaced it. Shown on the tags screen as a tag's history of decisions, and as the list of a rule's
-  decisions.
+  decisions. `statement_decision` indexes the statement numbers in each subject. For a work's history,
+  follow its current statements and show a shared decision once. For a retry of `match_field`, check the
+  latest active match of each submitted statement. Removing a statement leaves the journal intact.
 - **Shown** in a tab of the screen of a work of its own, "AI notes" (owner, 2026-12-09: nothing of it in the work's
   fields, nor in the extension): the statements field by field, the tags' by group in the groups' order, each with its
   quote, its place as a link opening the chapter at the quote, its values or its proposal, a spoiler group's behind the
@@ -585,7 +587,10 @@ The tagging session runs this short review, including for a single portion. Keep
 1. **Verify the result.** Before saving matches, collect the distinct tag keys across portions and
    follow each parent chain once for the work. Keep the list of supporting statements per key.
    Recheck affected paths after dictionary changes. A repeated key saves a lookup, but each
-   statement still needs its own evidence.
+   statement still needs its own evidence. For a proposal without a clear answer, check nearby
+   statements about the same episode before requesting a reread. One can name a mysterious sign
+   while the next quotes someone trying to decipher it. Match the attempt where it is shown.
+   A successful reading needs separate evidence.
    If the owner rejected any ancestor, keep the evidence and report the conflict without adding the tag.
    Before removing a parent, find works that inherit it through that link. Match the parent to its own
    evidence when no other path supplies it. For example, a Floo call shows use of the network.
@@ -640,9 +645,9 @@ words. Leave the dictionary and canon comparisons to the matcher (owner, 2026-12
 Check all topics per portion. Record each fact once, scoped to a scene or chapter where needed.
 Split claims needing different evidence. Omit empty headings. Report absence only when established.
 
-**Follow the scenes.** Who did what to whom, how, where and when? What changed, why, and who gives that
-explanation? Keep cause and effect together. Distinguish action from memory, hearsay, plans, dreams,
-comparisons and denials. Attribute beliefs and note later corrections.
+**Follow the scenes.** Who did what to whom, how, where and when? For a request or order, who
+gave it and what did the recipient actually do? Keep cause and effect together. Separate events
+from memories, hearsay, plans, dreams, comparisons and denials. Attribute beliefs and later corrections.
 
 - **events** — What happens in order, from brief encounters to turning points? Group only what one passage supports.
 - **place** and **time** — Where and when does each scene unfold, even briefly or in a flashback?
@@ -681,8 +686,9 @@ of an offstage deed alone gives no acting role. Distinguish each story universe 
 - **direction** — Which of джен, гет, слэш, фемслэш or смешанная predominates? Which are only elements?
 - **narration** and **form** — Track narrator, viewpoint, person and tense. When someone recalls the past,
   does the story show the earlier scene or stay with the speaker? Where does a character's own
-  wording enter the narration outside direct speech? Note register, swearing, other languages, structure,
-  length, format (drabble, novel, letters, chat), inserted texts, songs, wordplay, parody, references and author appearances.
+  wording enter the narration outside direct speech? For swearing and other languages, distinguish words
+  on the page, including thoughts, from reports of speech. Note register, structure, length, format
+  (drabble, novel, letters, chat), inserted texts, songs, wordplay, parody, references and author appearances.
   Track who contacts whom and how, even on a one-sided call. Distinguish what the reader sees
   verbatim from what a character sends, reads or answers.
 - **ending** — How does each storyline end for the leads? Is it happy, tragic or mixed? What stays open?

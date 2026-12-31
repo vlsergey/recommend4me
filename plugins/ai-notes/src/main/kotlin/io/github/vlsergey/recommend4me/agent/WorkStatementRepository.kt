@@ -79,8 +79,11 @@ class NewStatement(
  */
 class WorkStatementRepository(private val db: DSLContext) {
 
-    /** The statements of the work [work], as said. */
-    fun ofWork(work: Long): List<StatementRow> = read(WORK_STATEMENT.WORK.eq(work))
+    /** The statements of the work [work], as said. A matcher can ask for just the field being changed. */
+    fun ofWork(work: Long, facet: String? = null): List<StatementRow> {
+        val ofWork = WORK_STATEMENT.WORK.eq(work)
+        return read(if (facet == null) ofWork else ofWork.and(WORK_STATEMENT.FACET.eq(facet)))
+    }
 
     /** Only the statements just matched, in the order the matcher sent them. */
     fun matched(work: Long, ids: List<Long>): List<StatementRow> {

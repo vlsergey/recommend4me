@@ -106,21 +106,17 @@ class MatchingTools(
                 StatementMatch(entry.number("id"), entry.strings("values"), no, entry.optional("proposed"))
             }
         val facet = args.text("facet")
-        val ids = evidence(key).filter { it.facet == facet }.map { it.id }.toSet()
-        require(matches.all { it.id in ids }) { "Select statements of this work and field" }
         val request = StatementMatchesRequest(agent, matches)
-        val saved = notes.matchWorkStatements(key.source, key.id, request).body!!
-        val decisions = record(key, saved, agent)
+        val saved = notes.match(key, request, facet)
+        val decisions = record(saved, agent)
         return mapOf("ids" to saved.map { it.id }, "decisionsWritten" to decisions)
     }
 
     /** Repeating an interrupted batch can fill missing decisions without repeating the decisions already kept. */
-    private fun record(key: ItemKey, saved: List<WorkStatement>, agent: String): Int {
+    private fun record(saved: List<WorkStatement>, agent: String): Int {
         val kind = AgentDecisionKind.STATEMENT_MATCHED
         val latest =
-            log.listWorkDecisions(key.source, key.id)
-                .body!!
-                .filter { it.kind == kind && it.undoneAt == null }
+            log.activeMatches(saved.map { it.id })
                 .flatMap { d -> d.subject.statements.orEmpty().map { it to d } }
                 .asReversed()
                 .toMap()

@@ -2,6 +2,7 @@ package io.github.vlsergey.recommend4me.agent
 
 import db.agents.V3__statement_characters_numbered
 import db.agents.V4__statement_characters_parted
+import db.agents.V8__decisions_by_statement
 import io.github.vlsergey.recommend4me.agent.mcp.DigestTools
 import io.github.vlsergey.recommend4me.agent.mcp.MatchingTools
 import io.github.vlsergey.recommend4me.agent.mcp.McpController
@@ -32,7 +33,14 @@ class AiNotesAutoConfiguration {
 
     @Bean
     fun aiNotesDatabase(): PluginDatabase =
-        PluginDatabase(DATABASE, listOf(V3__statement_characters_numbered(), V4__statement_characters_parted()))
+        PluginDatabase(
+            DATABASE,
+            listOf(
+                V3__statement_characters_numbered(),
+                V4__statement_characters_parted(),
+                V8__decisions_by_statement(),
+            ),
+        )
 
     /** The tab of the screen of a work: the statements by group, the digests, the work's decisions. */
     @Bean fun aiNotesTab(): WorkTab = WorkTab(ID, "notes", "Tab.notes")

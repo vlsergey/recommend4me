@@ -343,6 +343,34 @@ Feature: The notes and the decisions of the AI agents
       | The Pilot flies the wing |
       | It happens in open space |
 
+  Scenario: One journal entry follows both statements, even after a split and an undo
+    Given the extension sends the works of "notesite":
+      | work  | title       | annotation  |
+      | link1 | The crossing | The bridge. |
+      | link2 | Another copy | The ferry.  |
+    When a reader says of the work "link1" of "notesite":
+      | field | group | text          | quote       | part |
+      | tags  | place | The bridge    | The bridge. | p0   |
+      | tags  | place | The two banks |             |      |
+    And the agents decide of the statements "The bridge, The two banks" of the work "link1" of "notesite": "River bank"
+    And the decision "River bank" is undone
+    Then the decisions of the work "link1" of "notesite" are:
+      | kind             | why        | undone | reviewed |
+      | statementMatched | River bank | yes    |          |
+    When the user says the work "link1" of "notesite" and the work "link2" of "notesite" of "agentbooks" are one work
+    And the user says of the pairs of works of "agentbooks":
+      | first             | second            | word      |
+      | link2 of notesite | link1 of notesite | DIFFERENT |
+    Then the decisions of the work "link2" of "notesite" are:
+      | kind             | why        | undone | reviewed |
+      | statementMatched | River bank | yes    |          |
+    When the statement "The two banks" of the work "link2" of "notesite" is deleted
+    Then the decisions of the work "link2" of "notesite" are:
+      | kind | why | undone | reviewed |
+    And the decisions of the work "link1" of "notesite" are:
+      | kind             | why        | undone | reviewed |
+      | statementMatched | River bank | yes    |          |
+
   Scenario: Digests written, read, kept as the works are merged, deleted
     Given the extension sends the works of "notesite":
       | work | title     | tags    | annotation        |

@@ -46,9 +46,11 @@ class AgentDecisionsController(
 
     override fun listWorkDecisions(source: String, item: Long): ResponseEntity<List<AgentDecision>> {
         val work = works.workOf(ItemKey(source, item))
-        val statements = notes.statements.ofWork(work).map { it.id }
-        return ResponseEntity.ok(decisions.ofWork(work, statements).map(::shown))
+        return ResponseEntity.ok(decisions.ofWork(work).map(::shown))
     }
+
+    internal fun activeMatches(ids: List<Long>): List<AgentDecision> =
+        decisions.activeOn(ids, AgentDecisionKind.STATEMENT_MATCHED.value).map(::shown)
 
     override fun addAgentDecisions(newAgentDecision: List<NewAgentDecision>): ResponseEntity<List<AgentDecision>> {
         val written = newAgentDecision.map {
@@ -63,6 +65,7 @@ class AgentDecisionsController(
                 it.reviewed?.value,
                 it.reviewer,
                 completedField(it),
+                it.subject.statements.orEmpty(),
             )
         }
         val ids = decisions.add(written, Instant.now())

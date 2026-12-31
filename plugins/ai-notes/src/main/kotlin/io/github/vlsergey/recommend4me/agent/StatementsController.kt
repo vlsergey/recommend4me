@@ -68,7 +68,8 @@ class StatementsController(
         val key = ItemKey(source, item)
         val work = works.workOf(key)
         val statement = statements.find(work, id) ?: throw NoSuchElementException("No statement $id of the work $work")
-        answers.answer(key, work, listOf(MatchedStatement(id, emptyList(), emptyList(), null)), statement.reader)
+        val clear = MatchedStatement(id, emptyList(), emptyList(), null)
+        answers.answer(key, work, listOf(clear), statement.reader, statement.facet)
         statements.delete(id)
         return ResponseEntity.ok(shown(source, work))
     }
@@ -88,27 +89,27 @@ class StatementsController(
     ): ResponseEntity<WorkStatement> {
         val r = statementValuesRequest
         val entry = StatementMatch(id, r.propertyValues, r.rejected, r.proposed)
-        return ResponseEntity.ok(match(source, item, StatementMatchesRequest(r.matcher, listOf(entry))).single())
+        val batch = StatementMatchesRequest(r.matcher, listOf(entry))
+        return ResponseEntity.ok(match(ItemKey(source, item), batch).single())
     }
 
     override fun matchWorkStatements(
         source: String,
         item: Long,
         statementMatchesRequest: StatementMatchesRequest,
-    ): ResponseEntity<List<WorkStatement>> = ResponseEntity.ok(match(source, item, statementMatchesRequest))
+    ): ResponseEntity<List<WorkStatement>> = ResponseEntity.ok(match(ItemKey(source, item), statementMatchesRequest))
 
-    private fun match(source: String, item: Long, request: StatementMatchesRequest): List<WorkStatement> {
+    internal fun match(key: ItemKey, request: StatementMatchesRequest, facet: String? = null): List<WorkStatement> {
         require(request.matcher.isNotBlank()) { "Name the matcher" }
-        val key = ItemKey(source, item)
         val work = works.workOf(key)
         val matches =
             request.matches.map { m ->
                 val rejected = m.rejected.orEmpty().distinctBy { it.key }.map { Rejection(it.key, it.why) }
                 MatchedStatement(m.id, m.propertyValues.distinct(), rejected, m.proposed)
             }
-        answers.answer(key, work, matches, request.matcher)
+        answers.answer(key, work, matches, request.matcher, facet)
         statements.match(matches, Instant.now())
-        return named(source, statements.matched(work, matches.map { it.id }))
+        return named(key.source, statements.matched(work, matches.map { it.id }))
     }
 
     /**

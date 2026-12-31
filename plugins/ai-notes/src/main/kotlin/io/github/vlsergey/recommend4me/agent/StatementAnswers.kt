@@ -31,11 +31,12 @@ class StatementAnswers(
      * Answer once for the field. Only statements outside the batch still support their previous values. The core checks
      * all the new answers together before writing any of them.
      */
-    fun answer(key: ItemKey, work: Long, matches: List<MatchedStatement>, matcher: String) {
+    fun answer(key: ItemKey, work: Long, matches: List<MatchedStatement>, matcher: String, expected: String?) {
         require(matches.isNotEmpty()) { "No statements to match" }
         val ids = matches.mapTo(mutableSetOf()) { it.id }
         require(ids.size == matches.size) { "A statement may be matched only once in a batch" }
-        val rows = statements.ofWork(work).associateBy { it.id }
+        val rows = statements.ofWork(work, expected).associateBy { it.id }
+        if (expected != null) require(rows.keys.containsAll(ids)) { "Select statements of this work and field" }
         val facets = ids.map { rows[it]?.facet ?: throw NoSuchElementException("No statement $it of the work $work") }
         val facet = requireNotNull(facets.distinct().singleOrNull()) { "Match one field at a time" }
         val kept = rows.values.filter { it.facet == facet && it.id !in ids }

@@ -243,7 +243,10 @@ class TaggingMcpSteps(
             mapOf("id" to ids[i].asLong(), "values" to listOf(key))
         }
         val batch = item + mapOf("agent" to AgentNoteSteps.MATCHER, "facet" to "tags", "matches" to matches)
+        call("match_field", batch + ("facet" to "characters"), true)
         assertEquals(matches.size, call("match_field", batch)["decisionsWritten"].asInt())
+        val subset = batch + ("matches" to listOf(matches.last()))
+        assertEquals(0, call("match_field", subset)["decisionsWritten"].asInt())
         assertEquals(0, call("match_field", batch)["decisionsWritten"].asInt())
         assertEquals(matches.size, call("statements", item)["rows"].size())
         val field = call("field", item + ("facet" to "tags"))
