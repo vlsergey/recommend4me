@@ -455,10 +455,13 @@ advance. Assess reading, classifying, stating a fact and quoting it separately.
    Compare the displayed names and the site's own words. A popular substring can push an exact
    match such as AO3's `Rain` beyond the first page. Only the normalizer needs this check.
    Check the site's description and example works for the meaning and universe, even for an exact name match.
-   In a filtered list, check which works actually carry that site's word. Compare their stated fandoms
-   and confirmed universes. An empty fandom list leaves the source silent. A model suggestion alone
-   cannot establish a different universe. For example, «Руины» can name a place in Undertale or describe
-   ruined buildings in many worlds. Separate the site's usage from the meaning of earlier answers (§9.8–9).
+   A filtered list can include works that match another variant. Check the exact word on each example
+   from that site. Even «Экспедиции» and «Экспедиция» on fanfics.me refer to different storylines.
+   Compare the stated fandoms with all confirmed universes, including the owner's answers.
+   An empty fandom list leaves the source silent. A model suggestion alone cannot establish a different
+   universe. A site can also use a word linked to a fandom on original works.
+   Where earlier answers use the general meaning, keep their key, separate the narrower site variant
+   and compare the complete set of answers before and after the split (§9.8–9).
    For a tag with several site variants, check `universes[].siteTags` on `GET /api/tags/one`.
    It lists which keys on each site supply each universe. Check those variants before moving a binding.
    An unused variant can still supply a universe. A manual binding has its own author (§3).
