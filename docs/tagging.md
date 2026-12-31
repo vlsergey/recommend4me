@@ -790,6 +790,10 @@ Distinguish irony in narration from a character's quip. When a mentor teases a p
 check the pupil's own words before assigning «Самоирония».
 
 Match characters and pairings using the universes' vocabulary (`CharacterVocabulary`) and spelling variants.
+Batch the names for the field where the characters belong. For unresolved names, try the catalogue's
+other scripts and common romanizations before sending a request. Check the universe and role again.
+For example, a search for «Гато» may find «Нагато», while `Gatō` finds the employer of the two guards.
+Keep a possible identity separate from a missing entry, even when the name has an exact match.
 Keep original characters separate from
 [missing canonical characters](#missing-canonical-characters). Preserve the owner's answers and report disagreements.
 
