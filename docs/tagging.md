@@ -560,7 +560,8 @@ A reader never holds a long work whole; a work is read in portions and composed.
    matching. Check those offers and up to three later rounds (§7). Revisit decisions when evidence or the
    hierarchy changes. A score or site word alone warrants neither acceptance nor rejection.
 
-   - Check saved facts across groups, including synonyms, broader and narrower meanings. Fix missed matches.
+   - Search saved statements, proposals and their supporting quotes across groups. A paraphrase may omit
+     a field of study or a place name. Verify the claim in context before matching it.
    - When a passage could settle an open question, ask the reader about it in neutral terms without showing
      candidates. Correct a missed fact under the existing question. For a genuine gap, **update §8** and
      check affected works. Prefer broadening one prompt to listing tags. Replace redundant wording and
@@ -581,6 +582,8 @@ The tagging session runs this short review, including for a single portion. Keep
    Before removing a parent, find works that inherit it through that link. Match the parent to its own
    evidence when no other path supplies it. For example, a Floo call shows use of the network.
    A journey through a fireplace can also support teleportation on the same work.
+   When specializing a match, remove a redundant parent from that statement alone. Preserve independent
+   evidence elsewhere. Verify that the parent is still direct or inherited on the work.
    When resuming, reconcile `noted_works` with the local record by edition. A missing entry or a
    difference in counts calls for a fresh read. Equal counts alone cannot confirm the contents.
    Cross-check the affected works against the local evidence. Recover missing statements from all pages
@@ -643,8 +646,8 @@ comparisons and denials. Attribute beliefs and note later corrections.
 - **relationships** — Trace family, friendship, rivalry, authority and romance. Who helps, hurts or wants whom?
   Who initiates contact? How does each side respond, including after a refusal?
   How quickly do relationships change and where do they stand at the end?
-- **harm** — Who suffers what injury, illness, deprivation, violence or death? How, with what treatment,
-  lasting effects, recovery or reversal?
+- **harm** — Who suffers what injury, illness, deprivation, violence or death? Which causes are known?
+  Trace treatment, lasting effects, recovery in progress and the final outcome.
 - **sex** — What is depicted or mentioned, how explicitly, and who is involved? Record age at the time and
   what establishes consent or its absence where known. Distinguish events from threats, fantasies and references.
 
@@ -710,6 +713,8 @@ origin and abilities described in the text with the tag and its parents. A genet
 hybrid called a chimera need not be a creature from mythology.
 
 Check earlier labels against the composer's clarifications for the same people and time.
+Separate the condition from its cause. Nerve damage can follow disease or injury. An isolated fright
+in a confined space can occur even when the narrator explicitly rules out a pre-existing phobia.
 Distinguish kinship, adoption, stepfamilies and comparisons. A mentor described as «как отец»
 supports «Отцовская фигура». His death alone cannot establish parental loss. If a couple adopted a child together,
 a passing reference to a stepparent cannot override the adoption.
