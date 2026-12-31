@@ -595,8 +595,11 @@ The tagging session runs this short review, including for a single portion. Keep
    Compare what happened in each work. A live camera feed establishes video surveillance.
    A plan to install cameras alone leaves it unconfirmed.
    Before matching, compare direct `ai-notes/` answers in `field` with all pages of `statements` for that
-   field. Check accepted and rejected keys separately. For a key with no statement, check renamed
-   or merged values and recover its evidence in the same batch when supported (§2a).
+   field. Compare accepted and rejected keys in both directions. After a merge, also intersect the two
+   sets **across statements of the same work**. A single visible answer can hide a refusal inherited
+   from a narrower meaning. Compare its original reason with the surviving tag and the positive evidence.
+   For a key with no statement, check renamed or merged values and recover its evidence in the same batch
+   when supported (§2a). Recheck affected works by key and show the reviewer only the differences.
    Record and verify any withdrawals. After a hierarchy change, check the reverse direction too.
    A rejected parent can hide a supported child. Check whether the child reappeared and review
    the owner's answers and the evidence before restoring it. Verify both the child and the former parent.
@@ -688,13 +691,14 @@ Both members of a pairing with a main character are main. Everyone else who acte
 is **secondary** (owner, 2026-12-09).
 
 After reading, compare the cast with the sites. Note agreement, changed roles, inactive names and missing leads.
-Before combining or dropping cast and pairing entries, compare their actions and dialogue with `tags`.
-Keep missing facts about named beings, objects and relationship milestones once with their original evidence.
-For example, a couple's names belong in `pairings`. Keep their first kiss in `tags` if no fact covers it yet.
+Compare cast and pairing entries with `tags`, including entries you keep. Carry over each missing
+fact about a role, place, event or relationship once with its own evidence. A line that identifies a
+speaker may also establish a coma or a journey. Check that the words support each claim.
 
 Check publication details (`service`) once per work, even for a single portion. Use `book.editions` and
 `book.series` to identify the version and its position on each site. Attribute publication claims to their
-source. A volume number says nothing about when the story takes place.
+source. A title can explicitly give the school year. A volume number alone cannot establish it.
+When a collection repeats a volume's synopsis, count the shared passage once for recurrence (§9.7).
 
 Compare the last available chapter with each edition's publication status. Distinguish a deliberate open
 ending, a final cliffhanger and an unfinished text. A later chapter can resolve an earlier cliffhanger.
