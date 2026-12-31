@@ -522,7 +522,10 @@ continue. Keep tagging while it processes the request.
 3. Record the delivery receipt and statement IDs in `wd-sent.jsonl`. Check `wd-done.jsonl` for results.
    If delivery is uncertain, check the receiving session before retrying. Report any undelivered request and
    retry it on resumption. Keep the queue, receipts and evidence under `data/claude-sessions/tagging/` outside Git.
-4. Verify the saved answers through MCP. Leave affected fields open while identities or pairings remain unresolved.
+4. Verify the saved answers through MCP. One reply about a character may also resolve a pairing.
+   Read each affected statement and field, including the pairing when reported. Check both members
+   and the author of the answer. Count a shared pairing once even when both partners were requested.
+   Leave affected fields open while identities or pairings remain unresolved.
    Report requests sent and catalogue updates completed separately.
 
 ## 7a. A work larger than a reader's context
@@ -649,6 +652,8 @@ The tagging session runs this short review, including for a single portion. Keep
    Compare saved statements, fields and digests with the portions read.
    Check changed answers and their authors, inherited tags, contradictions and unresolved names.
    Read back the selected `kind` and the completion and author of `pairings` independently.
+   Reconcile catalogue replies with these readings before closing a field. A catalogue entry alone
+   leaves the work's answer unverified.
    Record what is missing for either unresolved field and track outstanding catalogue requests.
 2. **Find the cause.** Review missed offers, refusals and corrections against the evidence. Locate the first
    mistake in reading, combining facts, matching, the dictionary or saving. Separate genuine uncertainty
@@ -725,7 +730,8 @@ of an offstage deed alone gives no acting role. Distinguish each story universe 
 
 Use the [portion rules](#7a-a-work-larger-than-a-readers-context). Resolve identities and outcomes in story
 order, keeping flashbacks and framing scenes distinct. When accounts conflict, preserve who said what
-and when. Pass every matcher a short list of later clarifications that affect earlier portions.
+and when. Give each matcher the later clarifications that affect its portion, with the relevant
+statement numbers. Share corrections that change the whole story with every matcher.
 Identify the people involved, the time the fact holds and the evidence. Check claims such as “never”
 or “nowhere” against the other portions for counterexamples. If someone withholds a name in one
 conversation, say from whom. Leave unresolved details open.
