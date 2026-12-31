@@ -34,7 +34,7 @@ class TagSortsController(
     override fun groupTags(tagGroupRequest: TagGroupRequest): ResponseEntity<List<TagInfo>> {
         val t = tags.requiredScope()
         val r = tagGroupRequest
-        return editing.group(t, r.tags, r.group.value)?.let { ResponseEntity.ok(showing.of(it)) }
+        return editing.group(t, r.tags, r.group.value, r.saidBy)?.let { ResponseEntity.ok(showing.of(it)) }
             ?: Refusal.NO_SUCH_TAG.notFound("No tag of ${r.tags}")
     }
 

@@ -10328,6 +10328,11 @@ components:
         bound:
           type: boolean
           description: True - the tag bound to the entry besides the ones it is; false - no more to it
+        saidBy:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Agent editing the dictionary. Omit for an edit by the owner.
 
     TagRef:
       type: object
@@ -10424,6 +10429,11 @@ components:
             type: string
         group:
           $ref: '#/components/schemas/TagGroupKey'
+        saidBy:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Agent editing the dictionary. Omit for an edit by the owner.
 
     TagUniverseRequest:
       type: object
@@ -10560,6 +10570,11 @@ components:
           type: string
         name:
           type: string
+        saidBy:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Agent editing the dictionary. Omit for an edit by the owner.
 
     SimilarTagPage:
       type: object
@@ -10585,6 +10600,11 @@ components:
         tag:
           type: string
           description: The key of the normalized tag to bind it to; none - a new one of its own
+        saidBy:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Agent editing the dictionary. Omit for an edit by the owner.
 
     LocalName:
       type: object

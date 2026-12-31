@@ -102,9 +102,9 @@ class TagsController(
 
     override fun nameTag(tagNameRequest: TagNameRequest): ResponseEntity<TagInfo> {
         val (t, facet) = scope()
-        return editing.name(t, facet, tagNameRequest.tag, tagNameRequest.name)?.let {
-            ResponseEntity.ok(showing.of(it))
-        } ?: Refusal.NO_SUCH_TAG.notFound("No tag ${tagNameRequest.tag}")
+        val r = tagNameRequest
+        return editing.name(t, facet, r.tag, r.name, r.saidBy)?.let { ResponseEntity.ok(showing.of(it)) }
+            ?: Refusal.NO_SUCH_TAG.notFound("No tag ${r.tag}")
     }
 
     override fun keepOutTag(tagKeptOutRequest: TagKeptOutRequest): ResponseEntity<TagInfo> {
@@ -131,7 +131,7 @@ class TagsController(
     override fun bindSiteTag(tagBindingRequest: TagBindingRequest): ResponseEntity<TagInfo> {
         val (t, facet) = scope()
         val r = tagBindingRequest
-        return editing.bind(t, facet, SiteTagRef(r.source, r.siteTag), r.tag)?.let {
+        return editing.bind(t, facet, SiteTagRef(r.source, r.siteTag), r.tag, r.saidBy)?.let {
             ResponseEntity.ok(showing.of(it))
         } ?: Refusal.NO_SUCH_TAG.notFound("No tag ${r.tag} or ${r.source}:${r.siteTag}")
     }

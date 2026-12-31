@@ -13,8 +13,8 @@ private val log = LoggerFactory.getLogger(TagEditing::class.java)
  * THE USER'S WORD ON THE NORMALIZED TAGS: the user merges normalized tags — binds the sites' tags of one to another —
  * takes a site's tag out to a tag of its own, puts tags under others, tells two apart, names a tag, ignores one, says
  * one keeps its works out of the library. The word is written and answered at once; what follows of it is worked out in
- * the background ([TagRenaming.changed]). A tag an AI agent made the owner's word makes the owner's
- * ([TagRepository.owners]): a rule changes it no more (docs/tagging.md, section 9, rule 9).
+ * the background ([TagRenaming.changed]). An agent identifies itself in saidBy. Only the owner's own edit makes a tag
+ * the owner's ([TagRepository.owners], docs/tagging.md, section 2a).
  */
 @Service
 class TagEditing(
@@ -83,11 +83,11 @@ class TagEditing(
      * The tags [keys] put in the [group] (docs/tagging.md, section 2): how they are shown alone, nothing worked out
      * anew. Null when one of them is no tag.
      */
-    fun group(scope: TagScope, keys: List<String>, group: String): List<NamedTag>? {
+    fun group(scope: TagScope, keys: List<String>, group: String, saidBy: String?): List<NamedTag>? {
         val ids = keys.mapNotNull(scope::existing).takeIf { it.size == keys.size } ?: return null
         scope.tags.transaction { t ->
             t.sorts.setGroup(ids, group)
-            t.owners(ids)
+            if (saidBy == null) t.owners(ids)
         }
         log.info("{}: {} tags put in the group {}", scope.id, ids.size, group)
         return tags.namingOf(scope, ids).inOrder(ids)
@@ -124,16 +124,16 @@ class TagEditing(
      * The site's tag [site] bound to the normalized tag [tag] — to a new one of its own when null: taken out of the tag
      * it was. The user's answers stay with the tags they were given on. Returns the tag it is bound to now.
      */
-    fun bind(scope: TagScope, facet: String, site: SiteTagRef, tag: String?): NamedTag? {
+    fun bind(scope: TagScope, facet: String, site: SiteTagRef, tag: String?, saidBy: String?): NamedTag? {
         val was = scope.tags.bindingsOf(site.source, listOf(site.tag))[site.tag]
         val known = tag?.let(scope::existing)
         if (was == null || (tag != null && known == null)) return null
         // A new tag of its own and the site's tag bound to it, both or neither
         val to =
             scope.tags.transaction { t ->
-                (known ?: t.create()).also {
+                (known ?: t.create(saidBy = saidBy)).also {
                     t.bind(site, it, Instant.now())
-                    t.owners(listOf(it))
+                    if (known != null && saidBy == null) t.owners(listOf(known))
                 }
             }
         log.info("{}: {} of {} bound to tag {}, was {}", scope.id, site.tag, site.source, to, was)
@@ -146,11 +146,11 @@ class TagEditing(
      * name worked out, which it is no part of: nothing counted or worked out anew (user, 2026-10-16); the tag's works
      * read again, its name being what they are found by.
      */
-    fun name(scope: TagScope, facet: String, tag: String, name: String?): NamedTag? {
+    fun name(scope: TagScope, facet: String, tag: String, name: String?, saidBy: String?): NamedTag? {
         val id = scope.existing(tag) ?: return null
         scope.tags.transaction { t ->
             t.name(id, name?.trim()?.takeIf { it.isNotEmpty() })
-            t.owners(listOf(id))
+            if (saidBy == null) t.owners(listOf(id))
         }
         tags.told(scope)
         events.publishEvent(TagNameChangeEvent(facet, tag))

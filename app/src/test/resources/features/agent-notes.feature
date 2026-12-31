@@ -822,6 +822,26 @@ Feature: The notes and the decisions of the AI agents
       | Ak east dock   | place | U2 of fake by ai-notes/matcher-of-tests | Akport    | ai-notes/matcher-of-tests |
       | Ak quay        | place | U2 of fake by ai-notes/matcher-of-tests | Ak east dock         | ai-notes/matcher-of-tests |
 
+  Scenario: A dictionary edit preserves the maker of each existing tag and records who split off a new one
+    Given the extension sends the works of "notesite":
+      | work   | title        | tags      | annotation                 |
+      | akedit | A quiet pier | aklanding | Ships gather by the pier.  |
+    And the background has run
+    When an agent makes the tags of "notesite":
+      | name        | group  | universes | above |
+      | Ak seashore | themes |           |       |
+    And a second agent sorts and renames "Ak seashore" to "Ak pier" and binds and unbinds a catalogue entry
+    And a second agent moves "aklanding" of "notesite" to "Ak pier" and splits it off as "Ak slip"
+    Then the tags made are shown:
+      | name    | group | universes | above | made                      |
+      | Ak pier | place |           |       | ai-notes/matcher-of-tests |
+      | Ak slip | misc  |           |       | ai-notes/editor-of-tests  |
+    When the user names the tag made "Ak pier" "Ak jetty"
+    And a second agent sorts and renames "Ak jetty" to "Ak dock" and binds and unbinds a catalogue entry
+    Then the tags made are shown:
+      | name    | group | universes | above | made     |
+      | Ak dock | place |           |       | the user |
+
   Scenario: An agent sets a work's universes, a crossover's second one beside the first, never over the user's word
     Given the user adds the universe "U2" of "fake"
     And the user adds the universe "U3" of "fake"

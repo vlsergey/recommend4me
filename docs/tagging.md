@@ -245,6 +245,11 @@ is in `agents` alone; a decision undone there is undone in the dictionaries by t
   works out — makes it the owner's (rule 9 of §9). The plugins' API: `PluginTags.make`. A tag is never made by an
   answer naming it on a work taken back at once, as the matcher did while there was no way of its own: that answer was
   the owner's.
+- **Editing a tag as an agent.** Send `saidBy` with the agent's name on each dictionary edit, including
+  `PUT /api/tags/name`, `/group`, `/binding`, `/entry`, `/universe` and `/relation` under `/api/tags`.
+  Edits by another agent preserve the original maker. When an agent splits a site's word into a
+  new tag, the new tag records that agent. Omitting `saidBy` means the owner made the edit.
+  Use the plugin's journal to record who made each change and its evidence.
 - **The owner's** (core API): `PUT /api/items/{source}/{item}/corrections/marks` `{facet, character, mark, marked}` —
   a character the work has not by an answer answered first —, answering the facet as every answer does; `FacetValueInfo`
   and `ValueAnswer` carry `saidBy` and `marks` (`[{character, characterName, mark, saidBy}]`, of a pairing its
@@ -604,8 +609,17 @@ The tagging session runs this short review, including for a single portion. Keep
    Before merging tags or moving site variants, compare answers by work on both keys. Resolve conflicts
    before merging. Afterward check the union on the surviving key, or the unchanged answers on each
    key for a variant move. Refresh affected statement IDs in the working record from the application.
+   Verify the maker of each surviving tag as well. Compare the meanings of catalogue entries even
+   when their labels are identical. For example, a Hogwarts astronomy exam establishes a school
+   subject. An explanation of stellar evolution can establish a scientific discipline independently.
+   When moving an entry, verify its new binding before removing the old one. Read both tags back
+   and check their remaining entries, names, groups and parents.
    When resuming, reconcile `noted_works` with the local record by edition. A missing entry or a
    difference in counts calls for a fresh read. Equal counts alone cannot confirm the contents.
+   To check an earlier quotation, use the statement's own `source`, `item` and `part` with `read_part`.
+   The edition now selected by `book` may have different chapter boundaries. Keep the edition in
+   the local chapter key. Verify the quoted words in context and check repeated occurrences before
+   relying on an offset. If the original is unavailable, record which edition supplied the check.
    Cross-check the affected works against the local evidence. Recover missing statements from all pages
    and recheck completion. After a recovery or a merge, regroup open proposals across the entire set
    by meaning and current work ID. Two older works may now establish a recurrence without the latest book.

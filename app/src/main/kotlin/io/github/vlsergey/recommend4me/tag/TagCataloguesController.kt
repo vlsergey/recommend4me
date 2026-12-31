@@ -55,7 +55,7 @@ class TagCataloguesController(
     override fun bindTagEntry(tagEntryRequest: TagEntryRequest): ResponseEntity<TagInfo> {
         val t = tags.requiredScope()
         val r = tagEntryRequest
-        return orNotFound { entries.bindEntry(t, t.facet, r.tag, r.catalogue, r.entry, r.bound) }
+        return orNotFound { entries.bindEntry(t, r.tag, r.catalogue, r.entry, r.bound, r.saidBy) }
     }
 
     override fun listHierarchyOffers(): ResponseEntity<ApiHierarchyOffers> {

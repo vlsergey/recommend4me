@@ -100,10 +100,11 @@ class TagRepository(private val db: DSLContext) {
             }
             .toMap()
 
-    /** A new normalized tag, named by the user when [name] is given; its id. */
-    fun create(name: String? = null): Long =
+    /** Keep the maker in the same insert for a named tag and for a site's word split into a tag of its own. */
+    fun create(name: String? = null, saidBy: String? = null): Long =
         db.insertInto(NORMALIZED_TAG)
             .set(NORMALIZED_TAG.NAME, name?.take(NAME_WIDTH))
+            .set(NORMALIZED_TAG.SAID_BY, saidBy)
             .returningResult(NORMALIZED_TAG.ID)
             .fetchOne()!!
             .value1()!!
@@ -152,11 +153,6 @@ class TagRepository(private val db: DSLContext) {
     }
 
     // --- Who made a tag ---
-
-    /** The tag [id] said made by the AI agent [agent] (docs/tagging.md, section 2a). */
-    fun madeBy(id: Long, agent: String) {
-        db.update(NORMALIZED_TAG).set(NORMALIZED_TAG.SAID_BY, agent).where(NORMALIZED_TAG.ID.eq(id)).execute()
-    }
 
     /** The tags [ids] the owner's, by the owner's word on them: the agent that made one made it no more. */
     fun owners(ids: Collection<Long>) {

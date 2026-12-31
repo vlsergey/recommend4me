@@ -5,14 +5,21 @@ import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import io.github.vlsergey.recommend4me.api.ainotes.model.AgentTag
 import io.github.vlsergey.recommend4me.api.ainotes.model.NewAgentTag
+import io.github.vlsergey.recommend4me.api.model.TagBindingRequest
+import io.github.vlsergey.recommend4me.api.model.TagEntryRequest
+import io.github.vlsergey.recommend4me.api.model.TagGroupKey
+import io.github.vlsergey.recommend4me.api.model.TagGroupRequest
 import io.github.vlsergey.recommend4me.api.model.TagNameRequest
 import io.github.vlsergey.recommend4me.api.model.TagRelation
 import io.github.vlsergey.recommend4me.api.model.TagRelationRequest
 import io.github.vlsergey.recommend4me.scenario.tag.tagOf
 import io.github.vlsergey.recommend4me.scenario.universe.UniverseSteps
 import io.github.vlsergey.recommend4me.source.Stores
+import io.github.vlsergey.recommend4me.tag.TagCataloguesController
+import io.github.vlsergey.recommend4me.tag.TagSortsController
 import io.github.vlsergey.recommend4me.tag.TagsController
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import org.springframework.http.HttpMethod
 import org.springframework.web.context.WebApplicationContext
 import tools.jackson.core.type.TypeReference
@@ -25,6 +32,8 @@ import tools.jackson.databind.json.JsonMapper
 class AgentTagSteps(
     private val stores: Stores,
     private val tags: TagsController,
+    private val sorts: TagSortsController,
+    private val catalogues: TagCataloguesController,
     private val universes: UniverseSteps,
     json: JsonMapper,
     context: WebApplicationContext,
@@ -113,6 +122,37 @@ class AgentTagSteps(
         tags.relateTags(TagRelationRequest(keyOf(source, made), keyOf(source, above), TagRelation.PARENT, by))
     }
 
+    @When("a second agent sorts and renames {string} to {string} and binds and unbinds a catalogue entry")
+    fun revise(tag: String, name: String) {
+        val key = made.getValue(tag)
+        val by = tags.getTag(key).body!!.saidBy
+        val group = TagGroupRequest(listOf(key), TagGroupKey.forValue("place"), EDITOR)
+        assertEquals(by, sorts.groupTags(group).body!!.single().saidBy)
+        assertEquals(by, tags.nameTag(TagNameRequest(key, name, EDITOR)).body!!.saidBy)
+        for (bind in listOf(true, false)) {
+            val entry = TagEntryRequest(key, "fake", "E1", bind, EDITOR)
+            val result = catalogues.bindTagEntry(entry).body!!
+            assertEquals(by, result.saidBy)
+            assertEquals(bind, result.catalogueEntries.any { it.catalogue == "fake" && it.entry == "E1" })
+        }
+        made[name] = key
+    }
+
+    @When("a second agent moves {string} of {string} to {string} and splits it off as {string}")
+    fun split(word: String, source: String, target: String, name: String) {
+        val key = made.getValue(target)
+        val by = tags.getTag(key).body!!.saidBy
+        val bind = TagBindingRequest(source, word, key, EDITOR)
+        assertEquals(by, tags.bindSiteTag(bind).body!!.saidBy)
+        assertEquals(key, stores.tagOf(source, word))
+        val split = tags.bindSiteTag(TagBindingRequest(source, word, saidBy = EDITOR)).body!!
+        assertNotEquals(key, split.key)
+        assertEquals(EDITOR, split.saidBy)
+        assertEquals(split.key, stores.tagOf(source, word))
+        assertEquals(EDITOR, tags.nameTag(TagNameRequest(split.key, name, EDITOR)).body!!.saidBy)
+        made[name] = split.key
+    }
+
     /** The user names the tag made [made] anew on its screen: [name], the name it is shown by after. */
     @When("the user names the tag made {string} {string}")
     fun names(tag: String, name: String) {
@@ -123,6 +163,7 @@ class AgentTagSteps(
 
     private companion object {
         const val TAGS = "/tags"
+        const val EDITOR = "ai-notes/editor-of-tests"
         const val USER = "the user"
         val MADE = object : TypeReference<AgentTag>() {}
     }

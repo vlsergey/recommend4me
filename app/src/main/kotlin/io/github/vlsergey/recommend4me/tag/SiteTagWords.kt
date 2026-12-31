@@ -137,7 +137,7 @@ class SiteTagWords(
                 TagRelation.MERGED,
                 saidBy = null,
             )
-        else editing.bind(scope, scope.facet, ref, TagRepository.key(other))
+        else editing.bind(scope, scope.facet, ref, TagRepository.key(other), saidBy = null)
         log.info("{} of {}, a synonym of {}: of tag {} now, was {}", said.key, said.source, said.other, other, tag)
     }
 

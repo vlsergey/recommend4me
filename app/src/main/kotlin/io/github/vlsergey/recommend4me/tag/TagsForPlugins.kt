@@ -57,8 +57,7 @@ class TagsForPlugins(
         // Made whole or not at all: a general tag under a tag of a universe refuses it
         val made =
             scope.tags.transaction { t ->
-                val id = t.create(named)
-                t.madeBy(id, saidBy)
+                val id = t.create(named, saidBy)
                 t.sorts.setGroup(listOf(id), group)
                 universes.distinct().forEach { t.handUniverses.bind(listOf(id), it, saidBy, now) }
                 above.distinct().forEach { t.relations.setParent(id, it, true, now) }

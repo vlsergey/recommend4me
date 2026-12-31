@@ -48,15 +48,15 @@ class TagEntries(
      * The tag [tag] bound to the entry [entry] of [catalogue] besides the ones it is — the entry read of the catalogue
      * now and kept; the label of the one bound first the tag's name unless the user named it — or, [bound] false, no
      * more to it: its name alone worked out again, of the statistics kept ([entriesChanged]). The tag's works are read
-     * again: its name is what the model reads. The owner's word, it makes a tag an AI agent made the owner's.
+     * again: its name is what the model reads. An edit by [saidBy] leaves the original maker of the tag in place.
      */
     fun bindEntry(
         scope: TagScope,
-        facet: String,
         tag: String,
         catalogue: String,
         entry: String,
         bound: Boolean,
+        saidBy: String?,
     ): NamedTag? {
         val id = scope.existing(tag) ?: return null
         val now = Instant.now()
@@ -81,9 +81,9 @@ class TagEntries(
             // What it is a kind of: the binding stands without it, read again from the tag's card
             above.readAboveOf(scope, source, read.id)
         }
-        scope.tags.owners(listOf(id))
-        entriesChanged(scope, facet, tag)
-        return tags.one(scope, facet, tag)
+        if (saidBy == null) scope.tags.owners(listOf(id))
+        entriesChanged(scope, scope.facet, tag)
+        return tags.one(scope, scope.facet, tag)
     }
 
     /**
