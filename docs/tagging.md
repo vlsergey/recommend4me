@@ -623,8 +623,14 @@ The tagging session runs this short review, including for a single portion. Keep
    Cross-check the affected works against the local evidence. Recover missing statements from all pages
    and recheck completion. After a recovery or a merge, regroup open proposals across the entire set
    by meaning and current work ID. Two older works may now establish a recurrence without the latest book.
+   For each new tag, check every statement cited in the journal, even after two works qualify.
+   A school transfer alone may leave the pupil's reception by a new class unknown. Correct a weak
+   citation even if another scene supports the tag. Follow merges to the current key and verify the
+   direct or inherited match on each supporting work. Report unsaved matches separately.
    Search names and aliases in the languages of the sources first. Even a single proposal can match an
-   existing tag. For a familiar word with an unclear meaning, check the site's definition and examples.
+   existing tag. Search for the trait as well as the people who have it («Долгожители», «Долголетие»).
+   A prediction of a long life alone establishes neither. For a familiar word with an unclear meaning,
+   check the site's definition and examples.
    On fanfics.me, «Снег» can identify a film. A snowfall in a chapter needs its own weather tag.
    If a description and the works using the word suggest different meanings, compare the fandoms
    declared by those works and the source keys on each edition. Keep the general meaning of existing
