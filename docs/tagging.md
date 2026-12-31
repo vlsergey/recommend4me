@@ -362,9 +362,12 @@ respectively). Follow `next` even with a large limit. Each request builds the wo
 Compare the rows locally and show the agent only differences. When reading the response directly, keep the
 defaults of 60 values and 25 statements to save context.
 
-After a connection failure read back the statements and the field. Where nothing else changed, repeating the
-same matches also fills missing journal entries. The answers in the dictionaries, the evidence and the journal
-are separate writes. Report any unresolved proposals and owner disagreements. Review dictionary changes under §9.
+If a source times out, pause requests to it across portions. Keep working on saved evidence.
+After recovery, read back the statements and the field. For a dictionary change check the name, site
+bindings, hierarchy and affected answers. An error can arrive after a write has taken effect.
+Resume at the first missing step. Where nothing else changed, repeating the same matches also fills
+missing journal entries. The dictionary, evidence and journal use separate writes.
+Report unresolved proposals and owner disagreements. Review dictionary changes under §9.
 
 Three steps — a reader, a matcher, the normalization — never one agent reading and matching.
 
@@ -484,9 +487,11 @@ advance. Assess reading, classifying, stating a fact and quoting it separately.
    If the evidence conflicts, have a reader check just the relevant passages and save the clarification.
    For example, a mentor arranging meals and lodging in exchange for work does not by itself establish
    financial dependence. If the supporting works change, correct the decision record as well as the matches.
-   Batch by work and field, preserve unrelated matches and rejections, and remove a proposal only when its
-   meaning is covered. Check both `statements` and `field` after writing. Report dictionary changes separately
-   from verified matches and keep any unresolved work for the next portion.
+   Batch by work and field and preserve unrelated matches and rejections. Retire a proposal when its
+   meaning is covered. If one passage promises a lesson and another shows it, link the teaching to
+   the lesson and clear the duplicate proposal on the promise. Check both `statements` and `field` after
+   writing. Report dictionary changes separately from verified matches and keep unresolved work
+   for the next portion.
 
 A first run over the top 100 works tries the questionnaires and shows what the dictionary lacks; the owner's
 corrections of it make the rules of the large runs.
@@ -577,7 +582,10 @@ A reader never holds a long work whole; a work is read in portions and composed.
 
 The tagging session runs this short review, including for a single portion. Keep it out of the reader's prompt.
 
-1. **Verify the result.** Before matching, follow every parent chain of a proposed tag.
+1. **Verify the result.** Before saving matches, collect the distinct tag keys across portions and
+   follow each parent chain once for the work. Keep the list of supporting statements per key.
+   Recheck affected paths after dictionary changes. A repeated key saves a lookup, but each
+   statement still needs its own evidence.
    If the owner rejected any ancestor, keep the evidence and report the conflict without adding the tag.
    Before removing a parent, find works that inherit it through that link. Match the parent to its own
    evidence when no other path supplies it. For example, a Floo call shows use of the network.
@@ -703,8 +711,14 @@ Check publication details (`service`) once per work, even for a single portion. 
 source. A title can explicitly give the school year. A volume number alone cannot establish it.
 When a collection repeats a volume's synopsis, count the shared passage once for recurrence (§9.7).
 
-Compare the last available chapter with each edition's publication status. Distinguish a deliberate open
-ending, a final cliffhanger and an unfinished text. A later chapter can resolve an earlier cliffhanger.
+Compare the author's account of borrowed material with the events. A figure from a legend who guides
+the protagonists can establish a second universe. A quotation or a comparison alone cannot.
+Carry the supporting episode into the universe field even if it also establishes a character.
+
+Compare the last available chapter with each edition's publication status. Record chapter coverage
+separately. Having all listed chapters leaves publication status unknown unless the source states it.
+Distinguish a deliberate open ending, a final cliffhanger and an unfinished text.
+A later chapter can resolve an earlier cliffhanger.
 
 ### Matcher
 
