@@ -586,8 +586,9 @@ The tagging session runs this short review, including for a single portion. Keep
 
 1. **Verify the result.** Before saving matches, collect the distinct tag keys across portions and
    follow each parent chain once for the work. Keep the list of supporting statements per key.
-   Recheck affected paths after dictionary changes. A repeated key saves a lookup, but each
-   statement still needs its own evidence. For a proposal without a clear answer, check nearby
+   Recheck affected paths after dictionary changes. Share the lookup across works. Keep the
+   comparison that justifies a new tag in the dictionary journal. In each match, describe only
+   what that work's statement supports. For a proposal without a clear answer, check nearby
    statements about the same episode before requesting a reread. One can name a mysterious sign
    while the next quotes someone trying to decipher it. Match the attempt where it is shown.
    A successful reading needs separate evidence.
@@ -710,7 +711,8 @@ is **secondary** (owner, 2026-12-09).
 After reading, compare the cast with the sites. Note agreement, changed roles, inactive names and missing leads.
 Compare cast and pairing entries with `tags`, including entries you keep. Carry over each missing
 fact about a role, place, event or relationship once with its own evidence. A line that identifies a
-speaker may also establish a coma or a journey. Check that the words support each claim.
+speaker may also establish a coma or a journey. A talking object may enter the cast through
+its dialogue and qualify as an artefact through a separate scene showing its use.
 
 Check publication details (`service`) once per work, even for a single portion. Use `book.editions` and
 `book.series` to identify the version and its position on each site. Attribute publication claims to their
