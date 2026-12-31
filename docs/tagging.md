@@ -601,6 +601,9 @@ The tagging session runs this short review, including for a single portion. Keep
    A journey through a fireplace can also support teleportation on the same work.
    When specializing a match, remove a redundant parent from that statement alone. Preserve independent
    evidence elsewhere. Verify that the parent is still direct or inherited on the work.
+   Before merging tags or moving site variants, compare answers by work on both keys. Resolve conflicts
+   before merging. Afterward check the union on the surviving key, or the unchanged answers on each
+   key for a variant move. Refresh affected statement IDs in the working record from the application.
    When resuming, reconcile `noted_works` with the local record by edition. A missing entry or a
    difference in counts calls for a fresh read. Equal counts alone cannot confirm the contents.
    Cross-check the affected works against the local evidence. Recover missing statements from all pages
@@ -685,8 +688,8 @@ of an offstage deed alone gives no acting role. Distinguish each story universe 
   What rules, history, powers and institutions shape it? Who has, uses or merely fears a power?
   What drives the plot, such as a secret identity, a time loop or a change of worlds? What breaks the rules?
   On `tags` statements give the relevant `group`. Leave it unset for world facts and events.
-- **themes**, **genre** and **tone** — Which questions, conflicts and feelings recur? What genres fit the
-  story? How does the mood shift, including humour or comfort within darker scenes?
+- **themes**, **genre** and **tone** — Which questions, conflicts and feelings recur? What genres fit?
+  Where do humour or comfort change the mood? For irony, who makes the joke and about whom?
 - **direction** — Which of джен, гет, слэш, фемслэш or смешанная predominates? Which are only elements?
 - **narration** and **form** — Track narrator, viewpoint, person and tense. When someone recalls the past,
   does the story show the earlier scene or stay with the speaker? Where does a character's own
@@ -757,6 +760,8 @@ Check what drives each plot against the genre's definition. A single investigati
 «Элементы детектива». When solving the mystery drives a sustained plot, check «Детектив» independently.
 Apply the same distinction to the hierarchy under §9.3. A tag for elements of a genre cannot imply the genre.
 Check tone separately. A dark joke can establish «Чёрный юмор» even in a tragedy.
+Distinguish irony in narration from a character's quip. When a mentor teases a pupil,
+check the pupil's own words before assigning «Самоирония».
 
 Match characters and pairings using the universes' vocabulary (`CharacterVocabulary`) and spelling variants.
 Keep original characters separate from
